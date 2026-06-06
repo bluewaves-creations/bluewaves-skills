@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 # Add the converter scripts directory to path
-SCRIPTS_DIR = Path(__file__).parent.parent / "plugins" / "shaping-room-converter" / "skills" / "doc-converter" / "scripts"
+SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 from convert import (
