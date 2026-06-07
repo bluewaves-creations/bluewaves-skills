@@ -21,8 +21,6 @@ from convert import (
     infer_source_category,
     classify_type,
     convert_xlsx,
-    convert_docx,
-    convert_pptx,
     convert_csv,
     results,
 )
@@ -169,20 +167,15 @@ class TestPruneEmptyColumns:
         result = prune_empty_columns(rows)
         assert len(result[0]) == 3
 
-    def test_sparsity_threshold(self):
-        # Create a wide table where columns 5-19 have only 1 value in 100 rows
-        # Phase 1 won't remove them (they have 1 value), but Phase 2 should
-        # since 1/100 = 1% < 5% threshold
+    def test_keeps_sparse_columns_after_cap_removal(self):
+        # With MAX_COLS removed, prune_empty_columns only drops ALL-empty columns;
+        # sparse-but-nonempty columns are kept (no 5%/15-col Phase-2 trim).
         rows = [["h" + str(i) for i in range(20)]]
-        # First data row has values in all 20 columns
         rows.append(["val"] * 20)
-        # Remaining 98 rows only have values in first 5 columns
         for _ in range(98):
-            row = ["val"] * 5 + [None] * 15
-            rows.append(row)
+            rows.append(["val"] * 5 + [None] * 15)
         result = prune_empty_columns(rows)
-        # Sparse columns (5-19) have 2 values out of 100 rows = 2% < 5%
-        assert len(result[0]) <= 15
+        assert len(result[0]) == 20   # all 20 columns retained
 
     def test_normalizes_ragged_rows(self):
         rows = [
@@ -208,12 +201,16 @@ class TestRowsToTable:
         assert "| --- | --- |" in result
         assert "| A | 1 |" in result
 
-    def test_wide_table_splits(self):
+    def test_wide_table_no_split(self):
+        # MAX_COLS cap removed: wide tables render in full, no "Columns N-M" split.
         header = [f"Col{i}" for i in range(20)]
         data = [str(i) for i in range(20)]
         rows = [header, data]
         result = rows_to_table(rows)
-        assert "Columns" in result  # Should have split indicator
+        assert "Columns" not in result        # no chunk-split indicator
+        assert "| Col0 |" in result           # first column present
+        assert "| Col19 |" in result          # 20th column present in one header row
+        assert result.count("\n") == 2        # header, separator, one data row
 
     def test_all_empty_rows(self):
         rows = [[None, None], [None, None]]
@@ -279,47 +276,6 @@ class TestEndToEndXLSX:
         assert "title:" in content
         assert "format_version:" in content
         assert "Alice" in content
-
-
-class TestEndToEndDOCX:
-    def test_basic_docx(self, tmp_project):
-        from docx import Document
-        doc = Document()
-        doc.add_heading("Test Document", level=0)
-        doc.add_paragraph("This is a test paragraph.")
-
-        docx_path = tmp_project / "sources" / "data" / "test.docx"
-        doc.save(docx_path)
-
-        output_dir = tmp_project / "library" / "data"
-        assert convert_docx(docx_path, output_dir, tmp_project)
-
-        output_file = output_dir / "test.md"
-        assert output_file.exists()
-
-        content = output_file.read_text()
-        assert "test paragraph" in content
-
-
-class TestEndToEndPPTX:
-    def test_basic_pptx(self, tmp_project):
-        from pptx import Presentation
-        prs = Presentation()
-        slide = prs.slides.add_slide(prs.slide_layouts[0])
-        slide.shapes.title.text = "Test Slide"
-
-        pptx_path = tmp_project / "sources" / "data" / "test.pptx"
-        prs.save(pptx_path)
-
-        output_dir = tmp_project / "library" / "data"
-        assert convert_pptx(pptx_path, output_dir, tmp_project)
-
-        output_file = output_dir / "test.md"
-        assert output_file.exists()
-
-        content = output_file.read_text()
-        assert "Test Slide" in content
-        assert "slides_count:" in content
 
 
 class TestEndToEndCSV:

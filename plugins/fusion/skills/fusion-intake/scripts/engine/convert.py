@@ -3,13 +3,11 @@
 # requires-python = ">=3.11"
 # dependencies = [
 #   "openpyxl>=3.1.0",
-#   "python-docx>=1.1.0",
-#   "python-pptx>=0.6.23",
 #   "PyYAML>=6.0",
 # ]
 #
 # [tool.uv.optional-dependencies]
-# pdf = ["pymupdf>=1.24.0", "pdfplumber>=0.11.0"]
+# pdf = ["pymupdf>=1.24.0"]
 # test = ["pytest>=8.0"]
 # ///
 """
@@ -35,24 +33,6 @@ from datetime import datetime
 from typing import Dict, List, Any, Optional, Tuple
 
 import openpyxl
-from docx import Document
-from pptx import Presentation
-
-# Optional PDF support (A5: pymupdf with pdfplumber fallback)
-HAS_PDF = False
-HAS_PDFPLUMBER = False
-try:
-    import fitz  # pymupdf
-    HAS_PDF = True
-except ImportError:
-    pass
-
-if not HAS_PDF:
-    try:
-        import pdfplumber
-        HAS_PDFPLUMBER = True
-    except ImportError:
-        pass
 
 TODAY = datetime.now().strftime("%Y-%m-%d")
 
@@ -145,13 +125,6 @@ def prune_empty_columns(rows: List[List]) -> List[List]:
     # Phase 1: Drop columns with zero fill
     keep_cols = [i for i in range(col_count) if col_fill[i] > 0]
 
-    # Phase 2: If still >15 columns, apply sparsity threshold (5% fill rate)
-    if len(keep_cols) > 15 and total_rows > 5:
-        threshold = max(1, int(total_rows * 0.05))
-        dense_cols = [i for i in keep_cols if col_fill[i] >= threshold]
-        if len(dense_cols) >= 3:
-            keep_cols = dense_cols
-
     if not keep_cols:
         return []
 
@@ -159,7 +132,7 @@ def prune_empty_columns(rows: List[List]) -> List[List]:
 
 
 def rows_to_table(rows: List[List]) -> str:
-    """Convert rows to markdown table with column pruning."""
+    """Convert rows to a single markdown table (no column cap). Drops all-empty columns."""
     if not rows:
         return "*No data*"
     rows = [r for r in rows if any(sanitize_cell_errors(c) is not None and str(sanitize_cell_errors(c)).strip() for c in r)]
@@ -171,26 +144,12 @@ def rows_to_table(rows: List[List]) -> str:
         return "*No data*"
 
     col_count = len(rows[0])
-    MAX_COLS = 15
-    if col_count <= MAX_COLS:
-        string_rows = [[cell_to_string(c) for c in row] for row in rows]
-        lines = []
-        lines.append('| ' + ' | '.join(string_rows[0]) + ' |')
-        lines.append('| ' + ' | '.join(['---'] * col_count) + ' |')
-        for row in string_rows[1:]:
-            lines.append('| ' + ' | '.join(row) + ' |')
-    else:
-        lines = []
-        for chunk_start in range(0, col_count, MAX_COLS):
-            chunk_end = min(chunk_start + MAX_COLS, col_count)
-            if chunk_start > 0:
-                lines.append(f'\n*Columns {chunk_start + 1}-{chunk_end}:*\n')
-            chunk_count = chunk_end - chunk_start
-            string_rows = [[cell_to_string(row[c]) for c in range(chunk_start, chunk_end)] for row in rows]
-            lines.append('| ' + ' | '.join(string_rows[0]) + ' |')
-            lines.append('| ' + ' | '.join(['---'] * chunk_count) + ' |')
-            for row in string_rows[1:]:
-                lines.append('| ' + ' | '.join(row) + ' |')
+    string_rows = [[cell_to_string(c) for c in row] for row in rows]
+    lines = []
+    lines.append('| ' + ' | '.join(string_rows[0]) + ' |')
+    lines.append('| ' + ' | '.join(['---'] * col_count) + ' |')
+    for row in string_rows[1:]:
+        lines.append('| ' + ' | '.join(row) + ' |')
     return '\n'.join(lines)
 
 
@@ -313,158 +272,6 @@ def _convert_generic_xlsx(wb, display_name: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# DOCX converter
-# ---------------------------------------------------------------------------
-
-def convert_docx(file_path: Path, output_dir: Path, project_root: Path,
-                 source_category: str = None, doc_type: str = None,
-                 filename_prefixes: list = None, filename_override: str = None) -> bool:
-    """Convert DOCX file to markdown."""
-    try:
-        doc = Document(file_path)
-        filename = filename_override or sanitize_filename(file_path.stem, prefixes=filename_prefixes)
-        display_name = file_path.stem
-
-        if source_category is None:
-            source_category = infer_source_category(file_path, project_root / "sources")
-        if doc_type is None:
-            doc_type = classify_type(file_path, source_category)
-
-        source_path = compute_source_path(file_path, project_root)
-
-        yaml_data = {
-            "title": display_name,
-            "type": doc_type,
-            "source_file": file_path.name,
-            "source_path": source_path,
-            "source_category": source_category,
-            "converted_date": TODAY,
-            "format_version": "2.0",
-        }
-
-        content = [f"# {display_name}\n"]
-        for para in doc.paragraphs:
-            text = para.text.strip()
-            if not text:
-                continue
-            style_name = para.style.name.lower() if para.style else ""
-            if 'heading 1' in style_name:
-                content.append(f"## {text}\n")
-            elif 'heading 2' in style_name:
-                content.append(f"### {text}\n")
-            elif 'heading 3' in style_name:
-                content.append(f"#### {text}\n")
-            elif 'title' in style_name:
-                content.append(f"## {text}\n")
-            else:
-                content.append(f"{text}\n")
-
-        for table in doc.tables:
-            rows = []
-            for row in table.rows:
-                row_data = [cell.text.strip() for cell in row.cells]
-                rows.append(row_data)
-            if rows:
-                content.append("\n" + rows_to_table(rows) + "\n")
-
-        output_dir.mkdir(parents=True, exist_ok=True)
-        output_file = output_dir / f"{filename}.md"
-        with open(output_file, 'w', encoding='utf-8') as f:
-            f.write("---\n")
-            f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True, sort_keys=False))
-            f.write("---\n\n")
-            f.write('\n'.join(content))
-
-        results["success"].append(str(output_file))
-        return True
-    except Exception as e:
-        results["errors"].append({"file": str(file_path), "error": str(e)})
-        return False
-
-
-# ---------------------------------------------------------------------------
-# PPTX converter
-# ---------------------------------------------------------------------------
-
-def convert_pptx(file_path: Path, output_dir: Path, project_root: Path,
-                 source_category: str = None,
-                 filename_prefixes: list = None, filename_override: str = None) -> bool:
-    """Convert PPTX file to markdown."""
-    try:
-        prs = Presentation(file_path)
-        filename = filename_override or sanitize_filename(file_path.stem, prefixes=filename_prefixes)
-        display_name = file_path.stem
-
-        if source_category is None:
-            source_category = infer_source_category(file_path, project_root / "sources")
-
-        source_path = compute_source_path(file_path, project_root)
-
-        yaml_data = {
-            "title": display_name,
-            "type": "presentation",
-            "slides_count": len(prs.slides),
-            "source_file": file_path.name,
-            "source_path": source_path,
-            "source_category": source_category,
-            "converted_date": TODAY,
-            "format_version": "2.0",
-        }
-
-        content = [f"# {display_name}\n"]
-        content.append(f"*{len(prs.slides)} slides*\n")
-
-        toc = ["## Table of Contents\n"]
-        for i, slide in enumerate(prs.slides, 1):
-            title = "Untitled Slide"
-            if slide.shapes.title:
-                title = slide.shapes.title.text.strip() or title
-            toc.append(f"{i}. [{title}](#slide-{i})")
-        content.append('\n'.join(toc))
-        content.append("\n---\n")
-
-        for i, slide in enumerate(prs.slides, 1):
-            title = "Untitled Slide"
-            if slide.shapes.title:
-                title = slide.shapes.title.text.strip() or title
-            content.append(f"## Slide {i}: {title}\n")
-
-            texts = []
-            for shape in slide.shapes:
-                if hasattr(shape, "text") and shape.text.strip():
-                    if shape != slide.shapes.title:
-                        texts.append(shape.text.strip())
-
-            if texts:
-                for text in texts:
-                    lines = text.split('\n')
-                    for line in lines:
-                        if line.strip():
-                            content.append(f"- {line.strip()}")
-                content.append("")
-
-            if slide.has_notes_slide and slide.notes_slide.notes_text_frame:
-                notes = slide.notes_slide.notes_text_frame.text.strip()
-                if notes:
-                    content.append(f"\n**Speaker Notes:** {notes}\n")
-            content.append("\n---\n")
-
-        output_dir.mkdir(parents=True, exist_ok=True)
-        output_file = output_dir / f"{filename}.md"
-        with open(output_file, 'w', encoding='utf-8') as f:
-            f.write("---\n")
-            f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True, sort_keys=False))
-            f.write("---\n\n")
-            f.write('\n'.join(content))
-
-        results["success"].append(str(output_file))
-        return True
-    except Exception as e:
-        results["errors"].append({"file": str(file_path), "error": str(e)})
-        return False
-
-
-# ---------------------------------------------------------------------------
 # CSV converter
 # ---------------------------------------------------------------------------
 
@@ -510,81 +317,6 @@ def convert_csv(file_path: Path, output_dir: Path, project_root: Path,
             f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True, sort_keys=False))
             f.write("---\n\n")
             f.write(content)
-
-        results["success"].append(str(output_file))
-        return True
-    except Exception as e:
-        results["errors"].append({"file": str(file_path), "error": str(e)})
-        return False
-
-
-# ---------------------------------------------------------------------------
-# PDF converter (optional)
-# ---------------------------------------------------------------------------
-
-def convert_pdf(file_path: Path, output_dir: Path, project_root: Path,
-                source_category: str = None, doc_type: str = None,
-                filename_prefixes: list = None, filename_override: str = None) -> bool:
-    """Convert PDF file to markdown (requires pymupdf or pdfplumber)."""
-    if not HAS_PDF and not HAS_PDFPLUMBER:
-        results["warnings"].append(f"PDF support not available (install pymupdf or pdfplumber): {file_path}")
-        return False
-
-    try:
-        filename = filename_override or sanitize_filename(file_path.stem, prefixes=filename_prefixes)
-        display_name = file_path.stem
-
-        if source_category is None:
-            source_category = infer_source_category(file_path, project_root / "sources")
-        if doc_type is None:
-            doc_type = classify_type(file_path, source_category)
-
-        source_path = compute_source_path(file_path, project_root)
-
-        yaml_data = {
-            "title": display_name,
-            "type": doc_type,
-            "page_count": 0,
-            "source_file": file_path.name,
-            "source_path": source_path,
-            "source_category": source_category,
-            "converted_date": TODAY,
-            "format_version": "2.0",
-        }
-
-        content = [f"# {display_name}\n"]
-
-        # Try pymupdf first, fall back to pdfplumber
-        if HAS_PDF:
-            doc = fitz.open(file_path)
-            yaml_data["page_count"] = len(doc)
-            content.append(f"*{len(doc)} pages*\n")
-            for i, page in enumerate(doc, 1):
-                text = page.get_text().strip()
-                if text:
-                    content.append(f"## Page {i}\n")
-                    content.append(text)
-                    content.append("")
-            doc.close()
-        elif HAS_PDFPLUMBER:
-            pdf = pdfplumber.open(file_path)
-            yaml_data["page_count"] = len(pdf.pages)
-            content.append(f"*{len(pdf.pages)} pages*\n")
-            for i, page in enumerate(pdf.pages, 1):
-                text = page.extract_text()
-                if text and text.strip():
-                    content.append(f"## Page {i}\n")
-                    content.append(text.strip())
-                    content.append("")
-            pdf.close()
-
-        output_dir.mkdir(parents=True, exist_ok=True)
-        output_file = output_dir / f"{filename}.md"
-        with open(output_file, 'w', encoding='utf-8') as f:
-            f.write("---\n")
-            f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True, sort_keys=False))
-            f.write("---\n\n")
-            f.write('\n'.join(content))
 
         results["success"].append(str(output_file))
         return True
@@ -735,17 +467,8 @@ def run_reprocess(project_root: Path, dry_run: bool = False, category: str = Non
 
         if ext == '.xlsx':
             convert_xlsx(file_path, entry['output_dir'], project_root, **common)
-        elif ext == '.docx':
-            convert_docx(file_path, entry['output_dir'], project_root, **common)
-        elif ext == '.pptx':
-            convert_pptx(file_path, entry['output_dir'], project_root,
-                        source_category=entry['source_category'],
-                        filename_prefixes=filename_prefixes,
-                        filename_override=entry.get('filename_override'))
         elif ext == '.csv':
             convert_csv(file_path, entry['output_dir'], project_root, **common)
-        elif ext == '.pdf':
-            convert_pdf(file_path, entry['output_dir'], project_root, **common)
 
 
 # ---------------------------------------------------------------------------
@@ -906,16 +629,8 @@ Examples:
 
             if ext == '.xlsx':
                 convert_xlsx(file_path, out_dir, project_root, **common)
-            elif ext == '.docx':
-                convert_docx(file_path, out_dir, project_root, **common)
-            elif ext == '.pptx':
-                convert_pptx(file_path, out_dir, project_root,
-                            source_category=common.get('source_category'),
-                            filename_prefixes=filename_prefixes or None)
             elif ext == '.csv':
                 convert_csv(file_path, out_dir, project_root, **common)
-            elif ext == '.pdf':
-                convert_pdf(file_path, out_dir, project_root, **common)
 
     if not args.dry_run and not args.no_report:
         print("\nGenerating report...")
