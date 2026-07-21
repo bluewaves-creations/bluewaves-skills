@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Runs the doc-converter test suite with the union of the scripts' PEP 723
+# dependency sets (tests import prepare.py/convert.py/extractors directly,
+# so uv must supply their deps too). Tests marked `soffice` auto-skip when
+# LibreOffice is not on PATH (see conftest.py).
+#
+#   bash skills/doc-converter/tests/run.sh [extra pytest args]
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+exec uv run \
+  --with pytest \
+  --with pyyaml \
+  --with pymupdf \
+  --with openpyxl \
+  --with python-docx \
+  --with python-pptx \
+  --with pdfplumber \
+  --with beautifulsoup4 \
+  --with markdownify \
+  --with striprtf \
+  --with extract-msg \
+  pytest tests/ -q "$@"
