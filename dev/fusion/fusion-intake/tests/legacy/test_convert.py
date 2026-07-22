@@ -1,12 +1,23 @@
 """Unit tests for the Shaping Room document converter."""
 
 import os
+import re
+import subprocess
 import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
 
 import pytest
+import yaml
+
+# The Shaping Room notary (`shaping check`) refuses any format_version that
+# is not strict three-part semver — "2.0" blocks a room's first commit.
+SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def front_matter(content: str) -> dict:
+    return yaml.safe_load(content.split("---\n")[1])
 
 # Add the converter scripts directory to path
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
@@ -274,7 +285,8 @@ class TestEndToEndXLSX:
         content = output_file.read_text()
         assert "---" in content
         assert "title:" in content
-        assert "format_version:" in content
+        fv = front_matter(content)["format_version"]
+        assert isinstance(fv, str) and SEMVER_RE.match(fv), fv
         assert "Alice" in content
 
 
@@ -292,6 +304,19 @@ class TestEndToEndCSV:
         content = output_file.read_text()
         assert "Alice" in content
         assert "| Name | Score |" in content
+        fv = front_matter(content)["format_version"]
+        assert isinstance(fv, str) and SEMVER_RE.match(fv), fv
+
+
+class TestScriptHeader:
+    def test_pep723_header_is_runnable(self):
+        # The documented invocation is `uv run convert.py …` — a malformed
+        # inline-metadata block fails at TOML parse time, before any
+        # conversion. --help exercises exactly that startup path.
+        result = subprocess.run(
+            ["uv", "run", str(SCRIPTS_DIR / "convert.py"), "--help"],
+            capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
 
 
 class TestDryRun:

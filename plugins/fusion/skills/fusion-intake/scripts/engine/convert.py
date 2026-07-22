@@ -5,10 +5,6 @@
 #   "openpyxl>=3.1.0",
 #   "PyYAML>=6.0",
 # ]
-#
-# [tool.uv.optional-dependencies]
-# pdf = ["pymupdf>=1.24.0"]
-# test = ["pytest>=8.0"]
 # ///
 """
 Document Conversion Script v2.0
@@ -222,7 +218,7 @@ def convert_xlsx(file_path: Path, output_dir: Path, project_root: Path,
             "source_path": source_path,
             "source_category": source_category,
             "converted_date": TODAY,
-            "format_version": "2.0",
+            "format_version": "2.0.0",
         }
 
         # Check extractor registry
@@ -297,7 +293,7 @@ def convert_csv(file_path: Path, output_dir: Path, project_root: Path,
             "source_path": source_path,
             "source_category": source_category,
             "converted_date": TODAY,
-            "format_version": "2.0",
+            "format_version": "2.0.0",
         }
 
         with open(file_path, 'r', encoding='utf-8-sig') as f:
