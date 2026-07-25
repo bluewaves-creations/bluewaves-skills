@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pytest"]
+# ///
 """Shared pytest config for doc-converter Stage-1 tests."""
 
 import shutil
