@@ -69,14 +69,24 @@ pkg="craftsman-plugin"
 man="$pkg/.claude-plugin/plugin.json"
 if [ ! -f "$man" ]; then
   err "$man missing (plugin manifest, C19)"
+elif command -v python3 >/dev/null 2>&1; then
+  # Authoritative: valid JSON with every top-level field present and non-empty.
+  msg=$(python3 - "$man" <<'PY'
+import json, sys
+try:
+    m = json.load(open(sys.argv[1]))
+except Exception:
+    print("is not valid JSON"); sys.exit(1)
+for k in ("name", "description", "version", "author"):
+    if not m.get(k):
+        print(f'missing or empty required field "{k}"'); sys.exit(1)
+PY
+) || err "$man $msg (C20)"
 else
+  # python3 absent: best-effort presence check (no JSON parser in pure bash).
   for field in name description version author; do
     grep -q "\"$field\"" "$man" || err "$man missing required field \"$field\" (C20)"
   done
-  if command -v python3 >/dev/null 2>&1; then
-    python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$man" >/dev/null 2>&1 \
-      || err "$man is not valid JSON (C20)"
-  fi
 fi
 if [ ! -d "$pkg/skills" ]; then
   err "$pkg/skills missing — run scripts/package.sh (C19)"

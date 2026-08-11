@@ -21,6 +21,7 @@ dst="$root/craftsman-plugin/skills"
 rm -rf "$dst"
 mkdir -p "$dst"
 fail=0
+n=0
 for dir in "$src"/*/; do
   [ -d "$dir" ] || continue
   name=$(basename "$dir")
@@ -28,8 +29,10 @@ for dir in "$src"/*/; do
   diff -r "$dir" "$dst/$name" >/dev/null \
     && echo "  $name -> craftsman-plugin/skills/$name" \
     || { echo "FAIL: $name differs after copy"; fail=1; }
+  n=$((n + 1))
 done
 
+[ "$n" -gt 0 ] || { echo "FAIL: no skills found in $src"; fail=1; }
 diff -r "$src" "$dst" >/dev/null \
   || { echo "FAIL: craftsman-plugin/skills does not mirror skills/"; fail=1; }
 
