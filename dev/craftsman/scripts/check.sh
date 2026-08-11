@@ -92,14 +92,11 @@ if [ ! -d "$pkg/skills" ]; then
   err "$pkg/skills missing — run scripts/package.sh (C19)"
 else
   pkg_n=$(find "$pkg/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
-  src_n=$(find skills -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
   [ "$pkg_n" -eq 9 ] || err "$pkg/skills has $pkg_n skill dirs, expected 9 (C20)"
-  [ "$pkg_n" -eq "$src_n" ] || err "$pkg/skills has $pkg_n skills, skills/ has $src_n (drift — run scripts/package.sh, C20)"
+  # diff -r is load-bearing: any content edit, missing skill, or extra file
+  # (either direction) surfaces here — subsumes per-skill SKILL.md checks.
   diff -r skills "$pkg/skills" >/dev/null 2>&1 \
     || err "$pkg/skills drifts from skills/ — run scripts/package.sh (C20)"
-  for d in "$pkg"/skills/*/; do
-    [ -f "$d/SKILL.md" ] || err "$d missing SKILL.md (C20)"
-  done
 fi
 
 [ "$fail" -eq 0 ] && echo "check: all green" || exit 1

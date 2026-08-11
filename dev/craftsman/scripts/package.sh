@@ -18,7 +18,7 @@ src="$root/skills"
 dst="$root/craftsman-plugin/skills"
 [ -d "$src" ] || { echo "FAIL: $src not found (run from a craftsman clone)"; exit 1; }
 
-rm -rf "$dst"
+rm -rf "${dst:?}"
 mkdir -p "$dst"
 fail=0
 n=0
@@ -26,9 +26,7 @@ for dir in "$src"/*/; do
   [ -d "$dir" ] || continue
   name=$(basename "$dir")
   cp -R "$dir" "$dst/$name"
-  diff -r "$dir" "$dst/$name" >/dev/null \
-    && echo "  $name -> craftsman-plugin/skills/$name" \
-    || { echo "FAIL: $name differs after copy"; fail=1; }
+  echo "  $name -> craftsman-plugin/skills/$name"
   n=$((n + 1))
 done
 
