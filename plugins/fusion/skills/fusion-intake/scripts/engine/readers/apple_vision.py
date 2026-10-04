@@ -13,7 +13,7 @@ import platform
 import sys
 from pathlib import Path
 
-import fitz
+import pymupdf
 
 from readers import clamp_box
 
@@ -38,7 +38,7 @@ def read_pdf(path: Path) -> dict[int, dict]:
 
     version = platform.mac_ver()[0]
     out: dict[int, dict] = {}
-    with fitz.open(path) as doc:
+    with pymupdf.open(path) as doc:
         for number, page in enumerate(doc, start=1):
             pix = page.get_pixmap(dpi=DPI, alpha=False)
             image = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)

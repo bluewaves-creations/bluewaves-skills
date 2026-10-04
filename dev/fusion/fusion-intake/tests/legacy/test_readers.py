@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-import fitz
+import pymupdf
 import pytest
 
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
@@ -25,7 +25,7 @@ WORD = "Métropole"
 
 def _pdf(path: Path, pages: list[list[tuple[float, float, str]]]) -> Path:
     """A PDF whose text sits at known points — the ground truth for boxes."""
-    doc = fitz.open()
+    doc = pymupdf.open()
     for items in pages:
         page = doc.new_page(width=595, height=842)
         for x, y, text in items:
@@ -60,7 +60,7 @@ class TestTextLayer:
         first = readings[1]
         assert first["reader"] == "text layer"
         assert first["engine"] == "pymupdf"
-        assert first["version"] == fitz.VersionBind
+        assert first["version"] == pymupdf.VersionBind
         assert first["lineage"] == "pdf-text"
 
     def test_boxes_are_page_fractions_from_the_top_left(self, two_page_pdf):

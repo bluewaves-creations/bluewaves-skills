@@ -9,7 +9,7 @@ Lineage `pdf-text`: independent of any OCR because it never sees the image.
 
 from pathlib import Path
 
-import fitz
+import pymupdf
 
 from readers import clamp_box
 
@@ -19,7 +19,7 @@ READER, ENGINE, LINEAGE = "text layer", "pymupdf", "pdf-text"
 def read_pdf(path: Path) -> dict[int, dict]:
     """1-based page number -> reading; pages with no text are absent."""
     out: dict[int, dict] = {}
-    with fitz.open(path) as doc:
+    with pymupdf.open(path) as doc:
         for number, page in enumerate(doc, start=1):
             rect = page.rect
             regions = []
@@ -34,6 +34,6 @@ def read_pdf(path: Path) -> dict[int, dict]:
                     "text": text,
                 })
             if regions:
-                out[number] = {"reader": READER, "engine": ENGINE, "version": fitz.VersionBind,
+                out[number] = {"reader": READER, "engine": ENGINE, "version": pymupdf.VersionBind,
                                "lineage": LINEAGE, "regions": regions}
     return out

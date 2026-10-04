@@ -27,7 +27,7 @@ import os
 import sys
 from pathlib import Path
 
-import fitz
+import pymupdf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -46,7 +46,7 @@ def _sha256(path: Path) -> str:
 
 
 def read_pdf(path: Path) -> list[dict]:
-    with fitz.open(path) as doc:
+    with pymupdf.open(path) as doc:
         count = doc.page_count
     per_reader = [textlayer.read_pdf(path)]
     if apple_vision.available():
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         units = reader(args.input)
-    except (fitz.FileDataError, fitz.EmptyFileError, FileNotFoundError, IsADirectoryError) as exc:
+    except (pymupdf.FileDataError, pymupdf.EmptyFileError, FileNotFoundError, IsADirectoryError) as exc:
         print(f"read.py: {args.input.name}: unreadable ({exc})", file=sys.stderr)
         return 1
     _write_atomic(args.out, {
