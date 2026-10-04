@@ -17,7 +17,7 @@ no readings, so nothing goes silently missing.
     uv run <doc-converter>/scripts/read.py --input rapport.pdf --out rapport.readings.json \
         [--policy local-only|local-preferred|cloud-ok]
 
-Exit: 0 written · 1 the source could not be read · 2 no reader for its type.
+Exit: 0 written · 1 the source could not be read (unreadable, encrypted) · 2 no reader for its type.
 """
 
 import argparse
@@ -45,8 +45,15 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+class Unreadable(Exception):
+    """A supported source that cannot be read; the message is the reason."""
+
+
 def read_pdf(path: Path) -> list[dict]:
     with pymupdf.open(path) as doc:
+        # an encrypted PDF opens but refuses every page load — refuse up front
+        if doc.needs_pass:
+            raise Unreadable("encrypted")
         count = doc.page_count
     per_reader = [textlayer.read_pdf(path)]
     if apple_vision.available():
@@ -81,6 +88,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         units = reader(args.input)
+    except Unreadable as exc:
+        print(f"read.py: {args.input.name}: {exc}", file=sys.stderr)
+        return 1
     except (pymupdf.FileDataError, pymupdf.EmptyFileError, FileNotFoundError, IsADirectoryError) as exc:
         print(f"read.py: {args.input.name}: unreadable ({exc})", file=sys.stderr)
         return 1

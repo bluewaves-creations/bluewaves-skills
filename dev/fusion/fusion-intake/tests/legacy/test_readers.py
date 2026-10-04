@@ -5,6 +5,7 @@
 """Readers and the readings record (C88): each reader reads alone, names its
 engine/version/lineage, and boxes regions in the one declared space."""
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -166,3 +167,30 @@ class TestReadingsRecord:
         assert "corrupt.pdf" in streams.err and "unreadable" in streams.err
         assert "Traceback" not in streams.err
         assert not out.exists()
+
+    def test_an_encrypted_pdf_is_refused_as_encrypted(self, tmp_path, capsys):
+        src = tmp_path / "offre.pdf"
+        doc = pymupdf.open()
+        doc.new_page().insert_text((60, 120), "secret", fontsize=28)
+        doc.save(src, encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="u", owner_pw="o")
+        out = tmp_path / "r.json"
+        code, streams = self._run(["--input", str(src), "--out", str(out)], capsys)
+        assert code == 1
+        assert "offre.pdf: encrypted" in streams.err
+        assert "Traceback" not in streams.err
+        assert not out.exists()
+
+    def test_a_page_no_reader_could_read_is_still_listed(self, tmp_path, capsys, monkeypatch):
+        monkeypatch.setattr(apple_vision, "is_mac", lambda: False)
+        pdf = _pdf(tmp_path / "blank.pdf", [[(60, 120, "x")], []])
+        out = tmp_path / "r.json"
+        self._run(["--input", str(pdf), "--out", str(out)], capsys)
+        units = json.loads(out.read_text(encoding="utf-8"))["units"]
+        assert [(u["id"], len(u["readings"])) for u in units] == [("p1", 1), ("p2", 0)]
+
+    def test_the_hash_is_the_source_bytes_and_no_temp_file_remains(self, two_page_pdf, tmp_path, capsys):
+        out = tmp_path / "r.json"
+        self._run(["--input", str(two_page_pdf), "--out", str(out)], capsys)
+        rec = json.loads(out.read_text(encoding="utf-8"))
+        assert rec["source"]["sha256"] == hashlib.sha256(two_page_pdf.read_bytes()).hexdigest()
+        assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
