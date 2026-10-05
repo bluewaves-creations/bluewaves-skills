@@ -22,5 +22,6 @@ exec uv run \
   --with striprtf \
   --with extract-msg \
   --with pillow \
+  --with pillow-heif \
   --with "ocrmac; sys_platform == 'darwin'" \
   pytest tests/ -q "$@"

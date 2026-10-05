@@ -1,0 +1,248 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pytest"]
+# ///
+"""Images as sources (C56 image row, C61): every frame is a unit (`f1…`),
+read upright by the pixels' two readers — Apple OCR on a Mac, and Qwen.
+HTTP is stubbed — no test calls a model."""
+
+import base64
+import builtins
+import io
+import json
+import sys
+from pathlib import Path
+
+import pymupdf
+import pytest
+from PIL import Image
+
+SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import judge  # noqa: E402
+import read  # noqa: E402
+import readers  # noqa: E402
+from readers import apple_vision, qwen  # noqa: E402
+
+needs_mac = pytest.mark.skipif(not apple_vision.is_mac(), reason="Apple Vision needs macOS")
+M5 = {"endpoint": "http://m5.local:8000/v1", "model": "qwen3.8-27b"}
+# EXIF Orientation 6: the camera was turned; shown upright, the image turns 90° clockwise
+ROTATED_RIGHT = 6
+
+
+def _text(words: str, size: tuple[int, int] = (1200, 400)) -> Image.Image:
+    """Black words on white, drawn by PyMuPDF so OCR has a real font to read."""
+    doc = pymupdf.open()
+    page = doc.new_page(width=size[0] / 2, height=size[1] / 2)
+    page.insert_text((20, size[1] / 4 + 10), words, fontsize=36)
+    pix = page.get_pixmap(dpi=144, alpha=False)
+    return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+
+
+def _tiff(path: Path, words: list[str]) -> Path:
+    first, *rest = [_text(w) for w in words]
+    first.save(path, save_all=True, append_images=rest, compression="tiff_deflate")
+    return path
+
+
+def _qwen(monkeypatch, tmp_path, answers: list[str]) -> list[dict]:
+    """Qwen on the M5, answering in turn; returns the requests it was sent."""
+    roles = tmp_path / "roles.yaml"
+    roles.write_text(f"reader:\n  qwen:\n    - endpoint: {M5['endpoint']}\n      model: {M5['model']}\n",
+                     encoding="utf-8")
+    monkeypatch.setenv("SHAPING_ROLES", str(roles))
+    made: list[dict] = []
+    queue = list(answers)
+
+    def _post(url, headers, body, timeout):
+        made.append(body)
+        return {"choices": [{"message": {"content": queue.pop(0) if queue else "NONE"}}]}
+
+    monkeypatch.setattr(qwen, "_post", _post)
+    return made
+
+
+def _shown(body: dict) -> Image.Image:
+    url = body["messages"][0]["content"][1]["image_url"]["url"]
+    return Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1])))
+
+
+def _read(src: Path, tmp_path: Path, *extra: str) -> tuple[int, dict | None]:
+    out = tmp_path / "r.json"
+    code = read.main(["--input", str(src), "--out", str(out), "--policy", "local-only", *extra])
+    return code, json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+
+
+class TestFrames:
+    @pytest.mark.parametrize("mac", [False, pytest.param(True, marks=needs_mac)])
+    def test_every_frame_of_a_tiff_is_a_unit_read_by_two_readers(self, tmp_path, monkeypatch, mac):
+        monkeypatch.setattr(apple_vision, "is_mac", lambda: mac)
+        _qwen(monkeypatch, tmp_path, ["Alpha 11", "Beta 22", "Gamma 33"])
+        code, rec = _read(_tiff(tmp_path / "scan.tiff", ["Alpha 11", "Beta 22", "Gamma 33"]), tmp_path)
+        assert code == 0 and rec is not None
+        assert [(u["id"], u["kind"]) for u in rec["units"]] == [("f1", "frame"), ("f2", "frame"),
+                                                                ("f3", "frame")]
+        for unit, words in zip(rec["units"], ["Alpha 11", "Beta 22", "Gamma 33"], strict=True):
+            lineages = sorted(r["lineage"] for r in unit["readings"])
+            # no text layer: the pixels' readers alone, nothing made up for a missing one
+            assert lineages == (["apple-vision-ocr", "qwen3.8-27b"] if mac else ["qwen3.8-27b"])
+            for r in unit["readings"]:
+                assert words in " ".join(g["text"] for g in r["regions"])
+
+    def test_a_single_image_is_one_frame(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(apple_vision, "is_mac", lambda: False)
+        _qwen(monkeypatch, tmp_path, ["Alpha 11"])
+        _text("Alpha 11").save(tmp_path / "photo.png")
+        code, rec = _read(tmp_path / "photo.png", tmp_path)
+        assert code == 0 and [u["id"] for u in rec["units"]] == ["f1"]
+
+    def test_a_jpegs_preview_frames_are_not_pages(self, tmp_path):
+        # a camera JPEG (MPO) carries the same shot again as a preview: one frame
+        shot = _text("Alpha 11")
+        shot.save(tmp_path / "photo.jpg", format="MPO", save_all=True, append_images=[shot.resize((300, 100))])
+        assert Image.open(tmp_path / "photo.jpg").n_frames == 2
+        with readers.open_source(tmp_path / "photo.jpg") as source:
+            assert len(source) == 1
+
+    def test_a_frame_is_one_figure_as_a_scanned_page_is(self, tmp_path, monkeypatch):
+        # ADR "a scanned page": the whole frame is asked for estimates once
+        monkeypatch.setattr(apple_vision, "is_mac", lambda: False)
+        made = _qwen(monkeypatch, tmp_path, ["Alpha 11", "NONE"])
+        _text("Alpha 11").save(tmp_path / "photo.png")
+        code, rec = _read(tmp_path / "photo.png", tmp_path)
+        assert code == 0
+        assert [body["messages"][0]["content"][0]["text"] for body in made] == [qwen.BRIEF,
+                                                                                qwen.ESTIMATE_BRIEF]
+        assert [e["values"] for e in rec["units"][0]["estimates"]] == [[]]
+
+
+class TestUpright:
+    def _rotated(self, path: Path) -> Path:
+        # stored sideways, as a phone held on its side writes it
+        exif = Image.Exif()
+        exif[0x0112] = ROTATED_RIGHT
+        _text("Alpha 11").rotate(90, expand=True).save(path, exif=exif)
+        return path
+
+    def test_a_rotated_jpg_is_shown_upright(self, tmp_path):
+        with readers.open_source(self._rotated(tmp_path / "photo.jpg")) as source:
+            picture = source.picture(1, readers.DPI)
+            shown = Image.open(io.BytesIO(source.png(1)))
+        assert picture.width > picture.height and shown.width > shown.height
+
+    @needs_mac
+    def test_a_rotated_jpg_reads_upright(self, tmp_path):
+        reading = apple_vision.read(self._rotated(tmp_path / "photo.jpg"))[1]
+        assert "Alpha 11" in [g["text"] for g in reading["regions"]]
+
+
+class TestPixels:
+    def test_transparency_is_shown_on_white(self, tmp_path):
+        # black words on a transparent ground: flattened on black they vanish
+        words = _text("Alpha 11").convert("L")
+        clear = Image.new("RGBA", words.size, (0, 0, 0, 0))
+        clear.putalpha(words.point(lambda v: 255 - v))
+        clear.save(tmp_path / "logo.png")
+        with readers.open_source(tmp_path / "logo.png") as source:
+            picture = source.picture(1, readers.DPI)
+        assert picture.mode == "RGB" and picture.getpixel((0, 0)) == (255, 255, 255)
+        assert min(picture.convert("L").getdata()) < 64
+
+    def test_a_16_bit_scan_keeps_its_contrast(self, tmp_path):
+        deep = _text("Alpha 11").convert("L").point(lambda v: v * 257, mode="I").convert("I;16")
+        deep.save(tmp_path / "scan.tiff")
+        with readers.open_source(tmp_path / "scan.tiff") as source:
+            grey = source.picture(1, readers.DPI).convert("L")
+        assert grey.getpixel((0, 0)) > 240 and min(grey.getdata()) < 64
+
+    def test_a_large_photo_is_shown_to_a_model_at_a_bounded_size(self, tmp_path):
+        _text("Alpha 11", size=(6000, 2000)).save(tmp_path / "big.png")
+        with readers.open_source(tmp_path / "big.png") as source:
+            whole = Image.open(io.BytesIO(source.png(1)))
+            crop = Image.open(io.BytesIO(source.png(1, [0.0, 0.0, 0.5, 0.5])))
+            # OCR reads every pixel: only what goes over the wire is bounded
+            assert source.picture(1, readers.DPI).size == (6000, 2000)
+        assert max(whole.size) == readers.MODEL_SIDE and max(crop.size) <= readers.MODEL_SIDE
+
+    def test_a_crop_is_the_stretch_with_a_margin(self, tmp_path):
+        _text("Alpha 11").save(tmp_path / "photo.png")
+        with readers.open_source(tmp_path / "photo.png") as source:
+            crop = Image.open(io.BytesIO(source.png(1, [0.25, 0.25, 0.75, 0.75])))
+        assert crop.size == (round(1200 * 0.52), round(400 * 0.52))
+
+
+class TestRefusals:
+    def test_a_corrupt_image_is_unreadable_without_a_record(self, tmp_path, capsys):
+        (tmp_path / "photo.png").write_bytes(b"\x89PNG\r\n\x1a\n not really")
+        code, rec = _read(tmp_path / "photo.png", tmp_path)
+        err = capsys.readouterr().err
+        assert code == 1 and rec is None
+        assert "photo.png: unreadable" in err and "Traceback" not in err
+
+    def test_a_truncated_image_is_unreadable(self, tmp_path, capsys):
+        buf = io.BytesIO()
+        _text("Alpha 11").save(buf, format="PNG")
+        (tmp_path / "photo.png").write_bytes(buf.getvalue()[: len(buf.getvalue()) // 2])
+        code, rec = _read(tmp_path / "photo.png", tmp_path)
+        assert code == 1 and rec is None and "photo.png: unreadable" in capsys.readouterr().err
+
+    def test_an_image_too_large_to_decode_safely_is_refused(self, tmp_path, monkeypatch, capsys):
+        _text("Alpha 11").save(tmp_path / "photo.png")
+        # Pillow's own bomb guard, lowered so a small file trips it
+        monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)
+        code, rec = _read(tmp_path / "photo.png", tmp_path)
+        assert code == 1 and rec is None and "photo.png: too large to read" in capsys.readouterr().err
+
+    def test_a_third_reading_of_an_image_is_refused_by_name(self, tmp_path, capsys):
+        # Apple OCR and Qwen are already its two readers: Qwen again would be
+        # the same lineage, and settle nothing
+        _text("Alpha 11").save(tmp_path / "photo.png")
+        regions = tmp_path / "d.json"
+        regions.write_text(json.dumps([{"unit": "f1", "bbox": [0, 0, 1, 1], "readings": {}}]))
+        code, rec = _read(tmp_path / "photo.png", tmp_path, "--regions", str(regions))
+        assert code == 2 and rec is None
+        assert "photo.png: no third reader for an image" in capsys.readouterr().err
+
+
+class TestHeic:
+    def test_heic_reads_through_pillow_heif(self, tmp_path, monkeypatch):
+        import pillow_heif
+        monkeypatch.setattr(apple_vision, "is_mac", lambda: False)
+        made = _qwen(monkeypatch, tmp_path, ["Alpha 11"])
+        pillow_heif.from_pillow(_text("Alpha 11")).save(tmp_path / "photo.heic", quality=90)
+        code, rec = _read(tmp_path / "photo.heic", tmp_path)
+        assert code == 0 and [u["id"] for u in rec["units"]] == ["f1"]
+        assert [r["regions"] for r in rec["units"][0]["readings"]] == [[{"bbox": None, "text": "Alpha 11"}]]
+        assert _shown(made[0]).size == (1200, 400)
+
+    def test_heic_without_pillow_heif_is_refused_by_name(self, tmp_path, monkeypatch, capsys):
+        real = builtins.__import__
+
+        def _no_heif(name, *args, **kwargs):
+            if name.startswith("pillow_heif"):
+                raise ImportError(name)
+            return real(name, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "__import__", _no_heif)
+        (tmp_path / "photo.heic").write_bytes(b"\0" * 64)
+        code, rec = _read(tmp_path / "photo.heic", tmp_path)
+        assert code == 2 and rec is None
+        assert "photo.heic: needs pillow-heif" in capsys.readouterr().err
+
+
+class TestJudge:
+    def test_a_frame_is_shown_to_the_judge(self, tmp_path, monkeypatch):
+        import judges
+        _text("Alpha 11").save(tmp_path / "photo.png")
+        shown: list[bytes] = []
+        monkeypatch.setattr(judges, "judges", lambda policy: ["a judge"])
+        monkeypatch.setattr(judges, "ask", lambda found, png, readings, label, strikes:
+                            shown.append(png) or None)
+        entries = tmp_path / "d.json"
+        entries.write_text(json.dumps([{"unit": "f1", "bbox": [0.0, 0.0, 0.5, 1.0], "kind": "reading",
+                                        "readings": {"Apple OCR": "Alpha 11", "qwen3.8-27b": "Alpha 17"}}]))
+        with pytest.raises(read.Refused, match="no judge answered"):
+            judge.judge_source(tmp_path / "photo.png", "cloud-ok", entries)
+        (png,) = shown
+        assert Image.open(io.BytesIO(png)).size == (round(1200 * 0.51), 400)

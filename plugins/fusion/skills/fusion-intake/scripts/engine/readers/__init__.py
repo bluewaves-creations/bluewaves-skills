@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0"]
+# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0", "pillow-heif>=1.0"]
 # ///
 """Readers — each reads a source alone and names itself.
 
@@ -15,11 +15,13 @@ The pixel readers (Apple OCR, Qwen), the second estimator and the judge
 see a source through `open_source`: its units as pictures, numbered from 1.
 """
 
+import io
+from collections.abc import Callable
 from pathlib import Path
 from typing import Self
 
 import pymupdf
-from PIL import Image
+from PIL import Image, ImageOps
 
 # Page fractions (0–1) of width and height, origin top-left, corners
 # [x0, y0, x1, y1]. Every reader converts into it; nothing downstream does.
@@ -113,5 +115,118 @@ class PdfSource:
         return figures(self._doc[n - 1])
 
 
-def open_source(path: Path) -> PdfSource:
-    return PdfSource(path)
+# the frames of these are pages of content; a JPEG's other frames (MPO) are
+# the same shot again, as a preview or a depth map
+IMAGES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".heic", ".heif"}
+_ONE_FRAME = {".jpg", ".jpeg"}
+_HEIF = {".heic", ".heif"}
+# what goes over the wire: a 48 MP photo's long side brought to a 150-DPI A4
+# page's order, enough to read print; OCR on this machine reads every pixel
+MODEL_SIDE = 2048
+# 16-bit greys, which RGB conversion would clip to white
+_DEEP = {"I", "I;16", "I;16B", "I;16L", "I;16N"}
+
+
+class Unreadable(Exception):
+    """A supported source that cannot be read; the message is the reason."""
+
+
+# what Pillow raises on a file it cannot decode: not an image, cut short, or
+# a broken chunk (PNG raises SyntaxError for those)
+_UNDECODABLE = (OSError, SyntaxError, ValueError, EOFError)
+
+
+def _decoded[T](decode: Callable[[], T]) -> T:
+    try:
+        return decode()
+    except Image.DecompressionBombError:
+        # Pillow's guard against a small file that inflates past memory
+        raise Unreadable("too large to read") from None
+    except _UNDECODABLE as exc:
+        raise Unreadable(f"unreadable ({exc})") from None
+
+
+class NeedsLibrary(Exception):
+    """A type this machine has no decoder for; the message names it."""
+
+
+def _upright(frame: Image.Image) -> Image.Image:
+    """The frame as printed: turned by its orientation tag, flattened on
+    white (black words on a clear ground vanish on black), 16-bit scaled."""
+    frame = ImageOps.exif_transpose(frame)
+    if frame.mode in _DEEP:
+        # convert("L") clips a 16-bit grey to white: scale it down instead
+        frame = frame.convert("I").point(lambda v: v / 257).convert("L")
+    if frame.mode in ("RGBA", "LA", "PA") or "transparency" in frame.info:
+        rgba = frame.convert("RGBA")
+        ground = Image.new("RGB", rgba.size, "white")
+        ground.paste(rgba, mask=rgba.getchannel("A"))
+        return ground
+    return frame.convert("RGB")
+
+
+def _bounded(image: Image.Image) -> bytes:
+    if max(image.size) > MODEL_SIDE:
+        image = image.copy()
+        image.thumbnail((MODEL_SIDE, MODEL_SIDE), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    image.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+class ImageSource:
+    """An image's frames: unit n is frame n, upright."""
+
+    prefix, kind = "f", "frame"
+
+    def __init__(self, path: Path) -> None:
+        suffix = path.suffix.lower()
+        if suffix in _HEIF:
+            try:
+                from pillow_heif import register_heif_opener
+            except ImportError:
+                raise NeedsLibrary("needs pillow-heif") from None
+            register_heif_opener()
+        self._image = _decoded(lambda: Image.open(path))
+        self._count = 1 if suffix in _ONE_FRAME else getattr(self._image, "n_frames", 1)
+        # one frame decoded at a time: a 100-page TIFF never sits in memory whole
+        self._frame: tuple[int, Image.Image] | None = None
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._image.close()
+
+    def __len__(self) -> int:
+        return self._count
+
+    def picture(self, n: int, dpi: int) -> Image.Image:
+        """Frame n at its own resolution: an image has no DPI to render at."""
+        if self._frame is None or self._frame[0] != n:
+            self._frame = (n, _decoded(lambda: self._seek_upright(n)))
+        return self._frame[1]
+
+    def _seek_upright(self, n: int) -> Image.Image:
+        self._image.seek(n - 1)
+        return _upright(self._image)
+
+    def png(self, n: int, box: list[float] | None = None) -> bytes:
+        frame = self.picture(n, DPI)
+        if box is None:
+            return _bounded(frame)
+        x0, y0, x1, y1 = _margined(box)
+        w, h = frame.size
+        return _bounded(frame.crop((round(x0 * w), round(y0 * h), round(x1 * w), round(y1 * h))))
+
+    def figures(self, n: int) -> list[list[float]]:
+        # a frame is one picture, as a scanned page is: asked once, whole
+        # (ADR 2026-10-06 "a scanned page")
+        return [[0.0, 0.0, 1.0, 1.0]]
+
+
+Source = PdfSource | ImageSource
+
+
+def open_source(path: Path) -> Source:
+    return ImageSource(path) if path.suffix.lower() in IMAGES else PdfSource(path)
