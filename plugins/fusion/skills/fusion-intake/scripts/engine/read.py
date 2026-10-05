@@ -45,7 +45,7 @@ SCHEMA = "shaping.readings/1"
 POLICIES = ("local-only", "local-preferred", "cloud-ok")
 
 
-def _sha256(path: Path) -> str:
+def sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -64,7 +64,7 @@ class Refused(Exception):
 Requests = dict[int, list[list[float] | None]]
 
 
-def _page_count(path: Path) -> int:
+def page_count(path: Path) -> int:
     with pymupdf.open(path) as doc:
         # an encrypted PDF opens but refuses every page load — refuse up front
         if doc.needs_pass:
@@ -73,7 +73,7 @@ def _page_count(path: Path) -> int:
 
 
 def read_pdf(path: Path, policy: str, requests: Requests | None) -> list[dict]:
-    count = _page_count(path)
+    count = page_count(path)
     if requests is not None:
         if requests and not qwen.endpoints(policy):
             raise Refused(f"no third reader available under {policy} (see roles.yaml)")
@@ -140,10 +140,10 @@ def load_requests(path: Path, count: int) -> Requests:
 
 
 READERS = {".pdf": read_pdf}
-COUNTS = {".pdf": _page_count}
+COUNTS = {".pdf": page_count}
 
 
-def _write_atomic(out: Path, payload: dict) -> None:
+def write_atomic(out: Path, payload: dict) -> None:
     # a half-written record would read as a document with missing pages
     tmp = out.with_name(f".{out.name}.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -177,11 +177,11 @@ def main(argv: list[str] | None = None) -> int:
     except (pymupdf.FileDataError, pymupdf.EmptyFileError, FileNotFoundError, IsADirectoryError) as exc:
         print(f"read.py: {args.input.name}: unreadable ({exc})", file=sys.stderr)
         return 1
-    _write_atomic(args.out, {
+    write_atomic(args.out, {
         "schema": SCHEMA,
         "space": SPACE,
         "policy": args.policy,
-        "source": {"path": str(args.input), "sha256": _sha256(args.input)},
+        "source": {"path": str(args.input), "sha256": sha256(args.input)},
         "units": units,
     })
     return 0
