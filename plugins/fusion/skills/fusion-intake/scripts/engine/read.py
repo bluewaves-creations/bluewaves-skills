@@ -78,6 +78,9 @@ def read_pdf(path: Path, policy: str, requests: Requests | None) -> list[dict]:
         if requests and not qwen.endpoints(policy):
             raise Refused(f"no third reader available under {policy} (see roles.yaml)")
         third = qwen.read_pdf(path, policy, requests)
+        if requests and not third:
+            # configured, yet nothing read: an empty record would pass for an answer
+            raise Refused(f"no third reader answered under {policy}")
         return [{"id": f"p{n}", "kind": "page", "readings": [third[n]] if n in third else []}
                 for n in sorted(requests) if n <= count]
     per_reader = [textlayer.read_pdf(path)]
