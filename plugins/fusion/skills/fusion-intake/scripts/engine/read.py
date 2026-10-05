@@ -39,6 +39,7 @@ import pymupdf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import estimates as second_estimates  # noqa: E402
 from models import POLICIES, PolicyError, policy_for  # noqa: E402
 from readers import SPACE, apple_vision, qwen, textlayer  # noqa: E402
 
@@ -86,17 +87,18 @@ def read_pdf(path: Path, policy: str, requests: Requests | None) -> list[dict]:
     per_reader = [textlayer.read_pdf(path)]
     if apple_vision.available():
         per_reader.append(apple_vision.read_pdf(path))
-    estimates: dict[int, dict] = {}
+    per_model: list[dict[int, dict]] = []
     if qwen.endpoints(policy):
         # one tally: an M5 the transcription found down is not asked again for estimates
         strikes: dict[str, int] = {}
         per_reader.append(qwen.read_pdf(path, policy, strikes=strikes))
-        estimates = qwen.estimate_pdf(path, policy, strikes)
+        first = qwen.estimate_pdf(path, policy, strikes)
+        per_model = [first, second_estimates.second(path, policy, first)]
     return [
         {"id": f"p{n}", "kind": "page",
          "readings": [r[n] for r in per_reader if n in r]}
         # estimates beside the readings, never among them: no reader prints one (C95)
-        | ({"estimates": [estimates[n]]} if n in estimates else {})
+        | ({"estimates": found} if (found := [e[n] for e in per_model if n in e]) else {})
         for n in range(1, count + 1)
     ]
 
