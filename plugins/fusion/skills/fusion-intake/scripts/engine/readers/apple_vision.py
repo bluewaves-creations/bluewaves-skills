@@ -13,9 +13,7 @@ import platform
 import sys
 from pathlib import Path
 
-import pymupdf
-
-from readers import clamp_box
+from readers import clamp_box, open_source
 
 READER, ENGINE, LINEAGE = "Apple OCR", "apple-vision", "apple-vision-ocr"
 # One fixed setting: a second DPI would be the same lineage, never a second reader.
@@ -31,18 +29,15 @@ def available() -> bool:
     return is_mac()
 
 
-def read_pdf(path: Path) -> dict[int, dict]:
-    """1-based page number -> reading; pages where Vision sees no text are absent."""
+def read(path: Path) -> dict[int, dict]:
+    """1-based unit number -> reading; units where Vision sees no text are absent."""
     from ocrmac import ocrmac  # pyobjc exists only on macOS
-    from PIL import Image
 
     version = platform.mac_ver()[0]
     out: dict[int, dict] = {}
-    with pymupdf.open(path) as doc:
-        for number, page in enumerate(doc, start=1):
-            pix = page.get_pixmap(dpi=DPI, alpha=False)
-            image = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
-            lines = ocrmac.text_from_image(image, recognition_level="accurate",
+    with open_source(path) as source:
+        for number in range(1, len(source) + 1):
+            lines = ocrmac.text_from_image(source.picture(number, DPI), recognition_level="accurate",
                                            language_preference=LANGUAGES)
             regions = []
             for text, _confidence, (x, y, w, h) in lines:

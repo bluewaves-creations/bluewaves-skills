@@ -79,7 +79,7 @@ def read_pdf(path: Path, policy: str, requests: Requests | None) -> list[dict]:
     if requests is not None:
         if requests and not qwen.endpoints(policy):
             raise Refused(f"no third reader available under {policy} (see roles.yaml)")
-        third = qwen.read_pdf(path, policy, requests)
+        third = qwen.read(path, policy, requests)
         if requests and not third:
             # configured, yet nothing read: an empty record would pass for an answer
             raise Refused(f"no third reader answered under {policy}")
@@ -87,7 +87,7 @@ def read_pdf(path: Path, policy: str, requests: Requests | None) -> list[dict]:
                 for n in sorted(requests) if n <= count]
     per_reader = [textlayer.read_pdf(path)]
     if apple_vision.available():
-        per_reader.append(apple_vision.read_pdf(path))
+        per_reader.append(apple_vision.read(path))
     per_model: list[dict[int, dict]] = []
     if qwen.endpoints(policy):
         # checked before any page is sent: a bad entry found after the night's
@@ -95,8 +95,8 @@ def read_pdf(path: Path, policy: str, requests: Requests | None) -> list[dict]:
         seconds = judges.judges(policy)
         # one tally: an M5 the transcription found down is not asked again for estimates
         strikes: dict[str, int] = {}
-        per_reader.append(qwen.read_pdf(path, policy, strikes=strikes))
-        first = qwen.estimate_pdf(path, policy, strikes)
+        per_reader.append(qwen.read(path, policy, strikes=strikes))
+        first = qwen.estimate(path, policy, strikes)
         per_model = [first, second_estimates.second(path, policy, first, seconds)]
     return [
         {"id": f"p{n}", "kind": "page",

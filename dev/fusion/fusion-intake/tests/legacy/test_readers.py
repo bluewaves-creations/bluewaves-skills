@@ -88,7 +88,7 @@ class TestAppleVision:
 
     @needs_mac
     def test_reading_names_engine_version_lineage(self, two_page_pdf):
-        reading = apple_vision.read_pdf(two_page_pdf)[1]
+        reading = apple_vision.read(two_page_pdf)[1]
         assert reading["reader"] == "Apple OCR"
         assert reading["engine"] == "apple-vision"
         assert reading["version"]  # the macOS version that served Vision
@@ -99,7 +99,7 @@ class TestAppleVision:
         # pins the one space: a flipped y-axis or a raw (x, y, w, h) box
         # would put Vision's box far from the text layer's
         text_box = _region(textlayer.read_pdf(two_page_pdf)[1], WORD)["bbox"]
-        vision_box = _region(apple_vision.read_pdf(two_page_pdf)[1], WORD)["bbox"]
+        vision_box = _region(apple_vision.read(two_page_pdf)[1], WORD)["bbox"]
         assert _iou(text_box, vision_box) >= 0.5
 
 
