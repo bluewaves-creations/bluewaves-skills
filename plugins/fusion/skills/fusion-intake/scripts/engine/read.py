@@ -48,6 +48,7 @@ import estimates as second_estimates  # noqa: E402
 import judges  # noqa: E402
 from models import POLICIES, PolicyError, policy_for  # noqa: E402
 from readers import (  # noqa: E402
+    DPI,
     IMAGES,
     SPACE,
     NeedsLibrary,
@@ -91,6 +92,10 @@ def units_of(path: Path) -> tuple[str, int]:
 
 def frame_count(path: Path) -> int:
     with open_source(path) as source:
+        # every frame decoded up front: with no pixel reader on this machine,
+        # nothing else would, and a cut file would pass for unread frames
+        for n in range(1, len(source) + 1):
+            source.picture(n, DPI)
         return len(source)
 
 

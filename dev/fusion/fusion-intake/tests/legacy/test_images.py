@@ -180,7 +180,11 @@ class TestRefusals:
         assert code == 1 and rec is None
         assert "photo.png: unreadable" in err and "Traceback" not in err
 
-    def test_a_truncated_image_is_unreadable(self, tmp_path, capsys):
+    @pytest.mark.parametrize("mac", [False, pytest.param(True, marks=needs_mac)])
+    def test_a_truncated_image_is_unreadable(self, tmp_path, monkeypatch, capsys, mac):
+        # with no pixel reader at all (ubuntu, no roles), nothing else decodes
+        # the frames: a cut file must still never pass for an unread one
+        monkeypatch.setattr(apple_vision, "is_mac", lambda: mac)
         buf = io.BytesIO()
         _text("Alpha 11").save(buf, format="PNG")
         (tmp_path / "photo.png").write_bytes(buf.getvalue()[: len(buf.getvalue()) // 2])
