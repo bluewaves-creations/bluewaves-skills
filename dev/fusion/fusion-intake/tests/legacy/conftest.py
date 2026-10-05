@@ -35,3 +35,9 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if "soffice" in item.keywords:
             item.add_marker(skip)
+
+
+@pytest.fixture(autouse=True)
+def no_roles(tmp_path, monkeypatch):
+    # a real ~/.config/shaping/roles.yaml would send test pages to a model
+    monkeypatch.setenv("SHAPING_ROLES", str(tmp_path / "no-roles.yaml"))

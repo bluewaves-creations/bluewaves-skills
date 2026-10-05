@@ -5,6 +5,7 @@
 #   "pymupdf>=1.24.0",
 #   "pillow>=10.0",
 #   "ocrmac>=1.0.1; sys_platform == 'darwin'",
+#   "pyyaml>=6.0",
 # ]
 # ///
 """Read a source with every independent reader available — no reconciling.
@@ -15,9 +16,16 @@ reads every unit alone; a unit no reader could read is still listed, with
 no readings, so nothing goes silently missing.
 
     uv run <doc-converter>/scripts/read.py --input rapport.pdf --out rapport.readings.json \
-        [--policy local-only|local-preferred|cloud-ok]
+        [--policy local-only|local-preferred|cloud-ok] [--regions disagreements.json]
 
-Exit: 0 written · 1 the source could not be read (unreadable, encrypted) · 2 no reader for its type.
+`--regions` takes what `shaping verify --json` printed (the object or its
+`disagreements` array) and re-reads only those stretches, with the third
+reader (Qwen) alone. A `locale` judgment is skipped: another reader would
+print the same `1,234`.
+
+Exit: 0 written · 1 the source could not be read (unreadable, encrypted) ·
+2 no reader for its type, a broken roles.yaml or --regions file, or no
+third reader to re-read with.
 """
 
 import argparse
@@ -31,7 +39,7 @@ import pymupdf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from readers import SPACE, apple_vision, textlayer  # noqa: E402
+from readers import SPACE, apple_vision, qwen, textlayer  # noqa: E402
 
 SCHEMA = "shaping.readings/1"
 POLICIES = ("local-only", "local-preferred", "cloud-ok")
@@ -49,15 +57,34 @@ class Unreadable(Exception):
     """A supported source that cannot be read; the message is the reason."""
 
 
-def read_pdf(path: Path) -> list[dict]:
+class Refused(Exception):
+    """The run cannot start as asked; the message says why."""
+
+
+Requests = dict[int, list[list[float] | None]]
+
+
+def _page_count(path: Path) -> int:
     with pymupdf.open(path) as doc:
         # an encrypted PDF opens but refuses every page load — refuse up front
         if doc.needs_pass:
             raise Unreadable("encrypted")
-        count = doc.page_count
+        return doc.page_count
+
+
+def read_pdf(path: Path, policy: str, requests: Requests | None) -> list[dict]:
+    count = _page_count(path)
+    if requests is not None:
+        if requests and not qwen.endpoints(policy):
+            raise Refused(f"no third reader available under {policy} (see roles.yaml)")
+        third = qwen.read_pdf(path, policy, requests)
+        return [{"id": f"p{n}", "kind": "page", "readings": [third[n]] if n in third else []}
+                for n in sorted(requests) if n <= count]
     per_reader = [textlayer.read_pdf(path)]
     if apple_vision.available():
         per_reader.append(apple_vision.read_pdf(path))
+    if qwen.endpoints(policy):
+        per_reader.append(qwen.read_pdf(path, policy))
     return [
         {"id": f"p{n}", "kind": "page",
          "readings": [r[n] for r in per_reader if n in r]}
@@ -65,7 +92,42 @@ def read_pdf(path: Path) -> list[dict]:
     ]
 
 
+def _box(raw: object) -> list[float] | None:
+    if raw is None:
+        return None
+    if (not isinstance(raw, list) or len(raw) != 4
+            or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in raw)):
+        raise Refused("--regions: a bbox is not four numbers")
+    x0, y0, x1, y1 = raw
+    if not (0 <= x0 <= x1 <= 1 and 0 <= y0 <= y1 <= 1):
+        raise Refused(f"--regions: bbox {raw} is outside {SPACE} corners")
+    return [float(v) for v in raw]
+
+
+def load_requests(path: Path, count: int) -> Requests:
+    """The stretches to re-read per page, from `shaping verify --json`."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise Refused(f"--regions {path.name}: unreadable ({exc.__class__.__name__})") from exc
+    if isinstance(raw, dict) and isinstance(raw.get("disagreements"), list):
+        raw = raw["disagreements"]
+    if not isinstance(raw, list):
+        raise Refused(f"--regions {path.name}: not a list of disagreements")
+    requests: Requests = {}
+    for entry in raw:
+        unit = entry.get("unit") if isinstance(entry, dict) else None
+        page = int(unit[1:]) if isinstance(unit, str) and unit[:1] == "p" and unit[1:].isdigit() else 0
+        if not 1 <= page <= count:
+            raise Refused(f"--regions {path.name}: {unit!r} is no page of this source")
+        box = _box(entry.get("bbox"))
+        if entry.get("kind") != "locale":
+            requests.setdefault(page, []).append(box)
+    return requests
+
+
 READERS = {".pdf": read_pdf}
+COUNTS = {".pdf": _page_count}
 
 
 def _write_atomic(out: Path, payload: dict) -> None:
@@ -80,14 +142,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--input", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--policy", choices=POLICIES, default="local-preferred")
+    ap.add_argument("--regions", type=Path,
+                    help="re-read only these stretches (`shaping verify --json` output)")
     args = ap.parse_args(argv)
 
-    reader = READERS.get(args.input.suffix.lower())
+    suffix = args.input.suffix.lower()
+    reader = READERS.get(suffix)
     if reader is None:
         print(f"read.py: {args.input.name}: no reader for this type", file=sys.stderr)
         return 2
     try:
-        units = reader(args.input)
+        requests = (None if args.regions is None
+                    else load_requests(args.regions, COUNTS[suffix](args.input)))
+        units = reader(args.input, args.policy, requests)
+    except (Refused, qwen.RolesError) as exc:
+        print(f"read.py: {args.input.name}: {exc}", file=sys.stderr)
+        return 2
     except Unreadable as exc:
         print(f"read.py: {args.input.name}: {exc}", file=sys.stderr)
         return 1
