@@ -121,7 +121,9 @@ def load_requests(path: Path, count: int) -> Requests:
         if not 1 <= page <= count:
             raise Refused(f"--regions {path.name}: {unit!r} is no page of this source")
         box = _box(entry.get("bbox"))
-        if entry.get("kind") != "locale":
+        # a locale judgment needs no other reader, and a re-read that cannot
+        # be placed on the page settles nothing: neither is sent
+        if entry.get("kind") != "locale" and box is not None:
             requests.setdefault(page, []).append(box)
     return requests
 
