@@ -39,10 +39,10 @@ import pymupdf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from models import POLICIES, PolicyError, policy_for  # noqa: E402
 from readers import SPACE, apple_vision, qwen, textlayer  # noqa: E402
 
 SCHEMA = "shaping.readings/1"
-POLICIES = ("local-only", "local-preferred", "cloud-ok")
 
 
 def sha256(path: Path) -> str:
@@ -154,7 +154,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--input", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--policy", choices=POLICIES, default="local-preferred")
+    ap.add_argument("--policy", choices=POLICIES,
+                    help="default: the room's (shaping-room.yaml), else local-preferred; "
+                         "never looser than the room's")
     ap.add_argument("--regions", type=Path,
                     help="re-read only these stretches (`shaping verify --json` output)")
     args = ap.parse_args(argv)
@@ -165,10 +167,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"read.py: {args.input.name}: no reader for this type", file=sys.stderr)
         return 2
     try:
+        args.policy = policy_for(args.input, args.policy)
         requests = (None if args.regions is None
                     else load_requests(args.regions, COUNTS[suffix](args.input)))
         units = reader(args.input, args.policy, requests)
-    except (Refused, qwen.RolesError) as exc:
+    except (Refused, PolicyError, qwen.RolesError) as exc:
         print(f"read.py: {args.input.name}: {exc}", file=sys.stderr)
         return 2
     except Unreadable as exc:
