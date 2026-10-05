@@ -95,39 +95,47 @@ def read_pdf(path: Path, policy: str, requests: Requests | None) -> list[dict]:
     ]
 
 
-def _box(raw: object) -> list[float] | None:
+def _box(raw: object, flag: str) -> list[float] | None:
     if raw is None:
         return None
     if (not isinstance(raw, list) or len(raw) != 4
             or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in raw)):
-        raise Refused("--regions: a bbox is not four numbers")
+        raise Refused(f"{flag}: a bbox is not four numbers")
     x0, y0, x1, y1 = raw
     if not (0 <= x0 <= x1 <= 1 and 0 <= y0 <= y1 <= 1):
-        raise Refused(f"--regions: bbox {raw} is outside {SPACE} corners")
+        raise Refused(f"{flag}: bbox {raw} is outside {SPACE} corners")
     return [float(v) for v in raw]
 
 
-def load_requests(path: Path, count: int) -> Requests:
-    """The stretches to re-read per page, from `shaping verify --json`."""
+def load_disagreements(path: Path, count: int, flag: str = "--regions") -> list[tuple[int, dict]]:
+    """(page, entry) for each disagreement `shaping verify --json` printed
+    (the object or its `disagreements` array), its bbox checked."""
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise Refused(f"--regions {path.name}: unreadable ({exc.__class__.__name__})") from exc
+        raise Refused(f"{flag} {path.name}: unreadable ({exc.__class__.__name__})") from exc
     if isinstance(raw, dict) and isinstance(raw.get("disagreements"), list):
         raw = raw["disagreements"]
     if not isinstance(raw, list):
-        raise Refused(f"--regions {path.name}: not a list of disagreements")
-    requests: Requests = {}
+        raise Refused(f"{flag} {path.name}: not a list of disagreements")
+    found = []
     for entry in raw:
         unit = entry.get("unit") if isinstance(entry, dict) else None
         page = int(unit[1:]) if isinstance(unit, str) and unit[:1] == "p" and unit[1:].isdigit() else 0
         if not 1 <= page <= count:
-            raise Refused(f"--regions {path.name}: {unit!r} is no page of this source")
-        box = _box(entry.get("bbox"))
+            raise Refused(f"{flag} {path.name}: {unit!r} is no page of this source")
+        found.append((page, entry | {"bbox": _box(entry.get("bbox"), flag)}))
+    return found
+
+
+def load_requests(path: Path, count: int) -> Requests:
+    """The stretches to re-read per page, from `shaping verify --json`."""
+    requests: Requests = {}
+    for page, entry in load_disagreements(path, count):
         # a locale judgment needs no other reader, and a re-read that cannot
         # be placed on the page settles nothing: neither is sent
-        if entry.get("kind") != "locale" and box is not None:
-            requests.setdefault(page, []).append(box)
+        if entry.get("kind") != "locale" and entry["bbox"] is not None:
+            requests.setdefault(page, []).append(entry["bbox"])
     return requests
 
 
