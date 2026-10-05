@@ -86,11 +86,17 @@ def read_pdf(path: Path, policy: str, requests: Requests | None) -> list[dict]:
     per_reader = [textlayer.read_pdf(path)]
     if apple_vision.available():
         per_reader.append(apple_vision.read_pdf(path))
+    estimates: dict[int, dict] = {}
     if qwen.endpoints(policy):
-        per_reader.append(qwen.read_pdf(path, policy))
+        # one tally: an M5 the transcription found down is not asked again for estimates
+        strikes: dict[str, int] = {}
+        per_reader.append(qwen.read_pdf(path, policy, strikes=strikes))
+        estimates = qwen.estimate_pdf(path, policy, strikes)
     return [
         {"id": f"p{n}", "kind": "page",
          "readings": [r[n] for r in per_reader if n in r]}
+        # estimates beside the readings, never among them: no reader prints one (C95)
+        | ({"estimates": [estimates[n]]} if n in estimates else {})
         for n in range(1, count + 1)
     ]
 
