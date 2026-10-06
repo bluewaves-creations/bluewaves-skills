@@ -310,13 +310,16 @@ def load_requests(path: Path, count: int) -> Requests:
 
 
 def write_record(out: Path, header: dict, units: Iterable[dict]) -> None:
-    """The record as JSON Lines: the header, then one unit per line, so
-    neither side ever holds a large workbook whole (ADR 14.1)."""
+    """The record as JSON Lines: the header, one unit per line, so neither
+    side ever holds a large workbook whole (ADR 14.1), then a last line
+    counting the units — a record cut between two units is never taken
+    for a shorter one."""
     # a half-written record would read as a document with missing pages
     tmp = out.with_name(f".{out.name}.tmp")
     try:
         with tmp.open("w", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(header, ensure_ascii=False) + "\n")
+            count = 0
             for unit in units:
                 # written in chunks, never as one string: a 12 MB string per
                 # block grows the process ~12 MB a block on macOS, while
@@ -325,6 +328,8 @@ def write_record(out: Path, header: dict, units: Iterable[dict]) -> None:
                 f.write("\n")
                 # let the unit go before the next is read: one block held at a time
                 del unit
+                count += 1
+            f.write(json.dumps({"units": count}) + "\n")
         os.replace(tmp, out)
     finally:
         tmp.unlink(missing_ok=True)
@@ -352,8 +357,11 @@ def write_sheets(out: Path, header: dict, path: Path) -> None:
 def load_record(path: Path) -> dict:
     """A record whole, header and units — for tools and tests; the notary
     reads it a unit at a time."""
-    head, *units = path.read_bytes().split(b"\n")
-    return json.loads(head) | {"units": [json.loads(u) for u in units if u]}
+    head, *units, end, _ = path.read_bytes().split(b"\n")
+    found = [json.loads(u) for u in units]
+    if json.loads(end) != {"units": len(found)}:
+        raise ValueError(f"{path.name}: its last line does not count its {len(found)} units")
+    return json.loads(head) | {"units": found}
 
 
 def write_atomic(out: Path, payload: dict) -> None:

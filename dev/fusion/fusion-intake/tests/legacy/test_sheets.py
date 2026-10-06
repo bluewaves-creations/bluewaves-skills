@@ -475,9 +475,11 @@ def test_a_block_with_no_cell_is_not_listed(tmp_path):
 def test_the_record_is_json_lines_one_unit_per_line(tmp_path):
     xlsx = workbook(tmp_path / "big.xlsx", {"S": _numbers(range(1, 10_002))})
     _read(tmp_path, xlsx)
-    head, *units = (tmp_path / "w.readings.jsonl").read_text(encoding="utf-8").split("\n")[:-1]
+    head, *units, end = (tmp_path / "w.readings.jsonl").read_text(encoding="utf-8").split("\n")[:-1]
     assert set(json.loads(head)) == {"schema", "space", "policy", "source"}
     assert [json.loads(u)["id"] for u in units] == ["s1r1", "s1r10001"]
+    # the last line counts the units: a record cut between two is never a shorter one
+    assert json.loads(end) == {"units": 2}
 
 
 def test_a_reader_lacking_a_block_reads_it_empty(tmp_path):
