@@ -8,29 +8,49 @@
 # ///
 """
 Document Conversion Script v2.0
-Converts XLSX, DOCX, PPTX, and CSV files to markdown with YAML front matter.
-Features: extensible extractor registry, progressive disclosure, column pruning.
+Converts workbooks (xlsx, xlsm, xls) and delimited text (csv, tsv) to markdown
+with YAML front matter. A sheet's cells come from its readings record
+(`read.py`, rendered by `sheets_md.py`): every cell as the file stores it,
+never as a library displays it (C89–C92). Without `--readings`, convert runs
+`read.py` itself. Features: extensible extractor registry, progressive
+disclosure.
 
 Usage:
     uv run python convert.py --input ./sources --output ./markdown
+    uv run python convert.py --input ./budget.xlsx --readings budget.readings.jsonl --output ./out
     uv run python convert.py --reprocess --project-root /path/to/project
     uv run python convert.py --input ./data.xlsx --output ./output --dry-run
+
+`converted_date` is today, or the day `SOURCE_DATE_EPOCH` names, so a build
+can be reproduced byte for byte (reproducible-builds.org).
 """
 
 import argparse
-import csv
 import fnmatch
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import yaml
 from pathlib import Path
-from datetime import datetime
-from typing import Dict, List, Any, Optional, Tuple
+from datetime import datetime, timezone
+from typing import Dict, List
 
 import openpyxl
 
-TODAY = datetime.now().strftime("%Y-%m-%d")
+from sheets_md import SHEET_SUFFIXES, RecordError, check_source, render
+import openpyxl
+
+def _today() -> str:
+    epoch = os.environ.get("SOURCE_DATE_EPOCH")
+    if epoch:
+        return datetime.fromtimestamp(int(epoch), timezone.utc).strftime("%Y-%m-%d")
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+TODAY = _today()
+READ = Path(__file__).with_name("read.py")
 
 results = {
     "success": [],
@@ -39,19 +59,9 @@ results = {
     "errors": []
 }
 
-EXCEL_ERRORS = {"#REF!", "#N/A", "#VALUE!", "#DIV/0!", "#NULL!", "#NAME?", "#NUM!"}
-
-
 # ---------------------------------------------------------------------------
 # Infrastructure functions
 # ---------------------------------------------------------------------------
-
-def sanitize_cell_errors(value) -> Any:
-    """Replace Excel error values with empty string."""
-    if isinstance(value, str) and value.strip() in EXCEL_ERRORS:
-        return ""
-    return value
-
 
 def sanitize_filename(name: str, prefix_file: str = None, prefixes: list = None) -> str:
     """Convert name to lowercase hyphenated filename."""
@@ -68,85 +78,13 @@ def sanitize_filename(name: str, prefix_file: str = None, prefixes: list = None)
     for prefix in all_prefixes:
         name = re.sub(re.escape(prefix), '', name, flags=re.IGNORECASE)
 
-    name = re.sub(r'\.(xlsx|docx|pptx|csv|pdf)$', '', name, flags=re.IGNORECASE)
+    name = re.sub(r'\.(xlsx|xlsm|xls|docx|pptx|csv|tsv|pdf)$', '', name, flags=re.IGNORECASE)
     name = name.lower()
     name = re.sub(r'[^\w\s-]', '', name)
     name = re.sub(r'\s+', '-', name.strip())
     name = re.sub(r'-+', '-', name)
     name = name.strip('-')
     return name[:60] if len(name) > 60 else name
-
-
-def cell_to_string(cell) -> str:
-    """Convert cell value to markdown-safe string, sanitizing errors."""
-    cell = sanitize_cell_errors(cell)
-    if cell is None:
-        return ''
-    if isinstance(cell, (int, float)):
-        if isinstance(cell, float) and cell == int(cell):
-            return str(int(cell))
-        if isinstance(cell, float):
-            return f"{cell:.4f}".rstrip('0').rstrip('.')
-        return str(cell)
-    if isinstance(cell, datetime):
-        return cell.strftime('%Y-%m-%d')
-    text = str(cell)
-    text = text.replace('|', '\\|')
-    text = text.replace('\n', '<br>')
-    return text.strip()
-
-
-def prune_empty_columns(rows: List[List]) -> List[List]:
-    """Drop columns where ALL cells are None/empty."""
-    if not rows:
-        return rows
-    col_count = max(len(row) for row in rows)
-    if col_count == 0:
-        return rows
-
-    normalized = []
-    for row in rows:
-        padded = list(row) + [None] * (col_count - len(row))
-        normalized.append(padded)
-
-    col_fill = [0] * col_count
-    total_rows = len(normalized)
-    for col_idx in range(col_count):
-        for row in normalized:
-            val = row[col_idx]
-            val = sanitize_cell_errors(val)
-            if val is not None and str(val).strip():
-                col_fill[col_idx] += 1
-
-    # Phase 1: Drop columns with zero fill
-    keep_cols = [i for i in range(col_count) if col_fill[i] > 0]
-
-    if not keep_cols:
-        return []
-
-    return [[row[c] for c in keep_cols] for row in normalized]
-
-
-def rows_to_table(rows: List[List]) -> str:
-    """Convert rows to a single markdown table (no column cap). Drops all-empty columns."""
-    if not rows:
-        return "*No data*"
-    rows = [r for r in rows if any(sanitize_cell_errors(c) is not None and str(sanitize_cell_errors(c)).strip() for c in r)]
-    if not rows:
-        return "*No data*"
-
-    rows = prune_empty_columns(rows)
-    if not rows or not rows[0]:
-        return "*No data*"
-
-    col_count = len(rows[0])
-    string_rows = [[cell_to_string(c) for c in row] for row in rows]
-    lines = []
-    lines.append('| ' + ' | '.join(string_rows[0]) + ' |')
-    lines.append('| ' + ' | '.join(['---'] * col_count) + ' |')
-    for row in string_rows[1:]:
-        lines.append('| ' + ' | '.join(row) + ' |')
-    return '\n'.join(lines)
 
 
 def infer_source_category(file_path: Path, base_dir: Path) -> str:
@@ -188,93 +126,31 @@ def compute_source_path(file_path: Path, project_root: Path) -> str:
 # Extractor registry
 # ---------------------------------------------------------------------------
 
-from extractors import find_extractor, load_extractors_from_dir
+from extractors import find_extractor, load_extractors_from_dir, registered
 
 
 # ---------------------------------------------------------------------------
-# XLSX converter with progressive disclosure
+# Sheets: workbooks and delimited text, rendered from their readings
 # ---------------------------------------------------------------------------
 
-def convert_xlsx(file_path: Path, output_dir: Path, project_root: Path,
-                 source_category: str = None, doc_type: str = None,
-                 filename_prefixes: list = None, filename_override: str = None) -> bool:
-    """Convert XLSX file to markdown with progressive disclosure."""
-    try:
-        wb = openpyxl.load_workbook(file_path, data_only=True)
-        filename = filename_override or sanitize_filename(file_path.stem, prefixes=filename_prefixes)
-        display_name = file_path.stem
-
-        if source_category is None:
-            source_category = infer_source_category(file_path, project_root / "sources")
-        if doc_type is None:
-            doc_type = classify_type(file_path, source_category)
-
-        source_path = compute_source_path(file_path, project_root)
-
-        yaml_data = {
-            "title": display_name,
-            "type": doc_type,
-            "source_file": file_path.name,
-            "source_path": source_path,
-            "source_category": source_category,
-            "converted_date": TODAY,
-            "format_version": "2.0.0",
-        }
-
-        # Check extractor registry
-        source_path = compute_source_path(file_path, project_root)
-        extractor = find_extractor(file_path, source_category, wb)
-        if extractor:
-            meta = extractor.extract(wb, file_path.name, source_path=source_path)
-            if meta:
-                yaml_data.update(meta)
-            content = extractor.render_summary(yaml_data, display_name)
-            # Append detailed sheet data
-            for sheet_name in wb.sheetnames:
-                ws = wb[sheet_name]
-                rows = list(ws.iter_rows(values_only=True))
-                non_empty = [r for r in rows if any(sanitize_cell_errors(c) is not None and str(sanitize_cell_errors(c)).strip() for c in r)]
-                if non_empty:
-                    content += f"\n\n## {sheet_name}\n\n{rows_to_table(rows)}"
-        else:
-            content = _convert_generic_xlsx(wb, display_name)
-
-        output_dir.mkdir(parents=True, exist_ok=True)
-        output_file = output_dir / f"{filename}.md"
-        with open(output_file, 'w', encoding='utf-8') as f:
-            f.write("---\n")
-            f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True, sort_keys=False))
-            f.write("---\n\n")
-            f.write(content)
-
-        results["success"].append(str(output_file))
-        return True
-    except Exception as e:
-        results["errors"].append({"file": str(file_path), "error": str(e)})
-        return False
+def read_record(file_path: Path, out: Path) -> Path:
+    """`file_path` read by `read.py` into a readings record under `out`."""
+    record = out / f"{file_path.name}.readings.jsonl"
+    run = subprocess.run(["uv", "run", "--quiet", str(READ), "--input", str(file_path),
+                          "--out", str(record)], capture_output=True, text=True)
+    if run.returncode != 0:
+        why = (run.stderr.strip().splitlines() or [f"read.py exited {run.returncode}"])[-1]
+        raise RecordError(f"{file_path.name}: not read ({why})")
+    return record
 
 
-def _convert_generic_xlsx(wb, display_name: str) -> str:
-    """Generic XLSX conversion with pruned columns."""
-    sections = [f"# {display_name}\n"]
-    for sheet_name in wb.sheetnames:
-        ws = wb[sheet_name]
-        rows = list(ws.iter_rows(values_only=True))
-        non_empty = [r for r in rows if any(sanitize_cell_errors(c) is not None and str(sanitize_cell_errors(c)).strip() for c in r)]
-        if non_empty:
-            sections.append(f"## {sheet_name}\n")
-            sections.append(rows_to_table(rows))
-    return '\n\n'.join(sections)
-
-
-# ---------------------------------------------------------------------------
-# CSV converter
-# ---------------------------------------------------------------------------
-
-def convert_csv(file_path: Path, output_dir: Path, project_root: Path,
-                source_category: str = None, doc_type: str = None,
-                filename_prefixes: list = None, filename_override: str = None) -> bool:
-    """Convert CSV file to markdown."""
+def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
+                   source_category: str = None, doc_type: str = None,
+                   filename_prefixes: list = None, filename_override: str = None,
+                   readings: Path = None) -> bool:
+    """A workbook's or a delimited file's library document, its sheets
+    rendered from `readings` — the record of this very file — or from a
+    record `read.py` writes now."""
     try:
         filename = filename_override or sanitize_filename(file_path.stem, prefixes=filename_prefixes)
         display_name = file_path.stem
@@ -296,23 +172,39 @@ def convert_csv(file_path: Path, output_dir: Path, project_root: Path,
             "format_version": "2.0.0",
         }
 
-        with open(file_path, 'r', encoding='utf-8-sig') as f:
-            reader = csv.reader(f)
-            rows = list(reader)
+        # a domain extractor reads its metadata from the workbook; the cells
+        # below still come from the readings alone
+        content = f"# {display_name}\n"
+        if registered() and file_path.suffix.lower() in (".xlsx", ".xlsm"):
+            wb = openpyxl.load_workbook(file_path, data_only=True)
+            try:
+                extractor = find_extractor(file_path, source_category, wb)
+                if extractor:
+                    meta = extractor.extract(wb, file_path.name, source_path=source_path)
+                    if meta:
+                        yaml_data.update(meta)
+                    content = extractor.render_summary(yaml_data, display_name)
+            finally:
+                wb.close()
 
-        content = f"# {display_name}\n\n"
-        if rows:
-            content += rows_to_table(rows)
-        else:
-            content += "*No data*"
-
-        output_dir.mkdir(parents=True, exist_ok=True)
-        output_file = output_dir / f"{filename}.md"
-        with open(output_file, 'w', encoding='utf-8') as f:
-            f.write("---\n")
-            f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True, sort_keys=False))
-            f.write("---\n\n")
-            f.write(content)
+        with tempfile.TemporaryDirectory(prefix="convert-") as tmp:
+            record = Path(readings) if readings else read_record(file_path, Path(tmp))
+            check_source(record, file_path)
+            output_dir.mkdir(parents=True, exist_ok=True)
+            output_file = output_dir / f"{filename}.md"
+            # written beside, then moved: a failure halfway leaves no half document
+            partial = output_dir / f".{filename}.md.partial"
+            try:
+                with open(partial, 'w', encoding='utf-8') as f:
+                    f.write("---\n")
+                    f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True, sort_keys=False))
+                    f.write("---\n\n")
+                    f.write(content.rstrip("\n") + "\n\n")
+                    for chunk in render(record):
+                        f.write(chunk)
+                partial.replace(output_file)
+            finally:
+                partial.unlink(missing_ok=True)
 
         results["success"].append(str(output_file))
         return True
@@ -367,7 +259,7 @@ def build_reprocess_plan(project_root: Path, routing_config: dict = None) -> Lis
         if file_path.name.startswith('.'):
             continue
         ext = file_path.suffix.lower()
-        if ext not in ('.xlsx', '.docx', '.pptx', '.csv', '.pdf'):
+        if ext not in SHEET_SUFFIXES | {'.docx', '.pptx', '.pdf'}:
             continue
 
         rel_path = file_path.relative_to(sources_dir)
@@ -461,10 +353,8 @@ def run_reprocess(project_root: Path, dry_run: bool = False, category: str = Non
             filename_override=entry.get('filename_override'),
         )
 
-        if ext == '.xlsx':
-            convert_xlsx(file_path, entry['output_dir'], project_root, **common)
-        elif ext == '.csv':
-            convert_csv(file_path, entry['output_dir'], project_root, **common)
+        if ext in SHEET_SUFFIXES:
+            convert_sheets(file_path, entry['output_dir'], project_root, **common)
 
 
 # ---------------------------------------------------------------------------
@@ -521,6 +411,8 @@ Examples:
     )
     parser.add_argument("--input", "-i", help="Source directory or file")
     parser.add_argument("--output", "-o", help="Output directory for markdown files")
+    parser.add_argument("--readings", type=Path,
+                        help="The readings record of --input (read.py's); without it, read.py runs")
     parser.add_argument("--type", "-t", choices=["xlsx", "docx", "pptx", "csv", "pdf", "all"], default="all",
                         help="Document type to convert (default: all)")
     parser.add_argument("--reprocess", action="store_true",
@@ -566,6 +458,8 @@ Examples:
         if not input_path.exists():
             print(f"Error: Input path does not exist: {input_path}")
             sys.exit(1)
+        if args.readings and not input_path.is_file():
+            parser.error("--readings is the record of one --input file")
 
         output_path.mkdir(parents=True, exist_ok=True)
 
@@ -591,12 +485,12 @@ Examples:
             files_to_convert.append(input_path)
         else:
             patterns = {
-                "xlsx": ["*.xlsx"],
+                "xlsx": ["*.xlsx", "*.xlsm", "*.xls"],
                 "docx": ["*.docx"],
                 "pptx": ["*.pptx"],
-                "csv": ["*.csv"],
+                "csv": ["*.csv", "*.tsv"],
                 "pdf": ["*.pdf"],
-                "all": ["*.xlsx", "*.docx", "*.pptx", "*.csv", "*.pdf"]
+                "all": [f"*{s}" for s in sorted(SHEET_SUFFIXES)] + ["*.docx", "*.pptx", "*.pdf"]
             }
             for pattern in patterns[args.type]:
                 files_to_convert.extend(input_path.rglob(pattern))
@@ -623,10 +517,8 @@ Examples:
             if route_info.get('output_subdir'):
                 out_dir = project_root / "library" / route_info['output_subdir']
 
-            if ext == '.xlsx':
-                convert_xlsx(file_path, out_dir, project_root, **common)
-            elif ext == '.csv':
-                convert_csv(file_path, out_dir, project_root, **common)
+            if ext in SHEET_SUFFIXES:
+                convert_sheets(file_path, out_dir, project_root, readings=args.readings, **common)
 
     if not args.dry_run and not args.no_report:
         print("\nGenerating report...")

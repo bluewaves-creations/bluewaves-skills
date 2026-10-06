@@ -28,15 +28,10 @@ SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 from convert import (
-    sanitize_cell_errors,
     sanitize_filename,
-    cell_to_string,
-    prune_empty_columns,
-    rows_to_table,
     infer_source_category,
     classify_type,
-    convert_xlsx,
-    convert_csv,
+    convert_sheets,
     results,
 )
 
@@ -61,39 +56,6 @@ def tmp_project(tmp_path):
     (tmp_path / "library" / "data").mkdir(parents=True)
     (tmp_path / "workbench").mkdir()
     return tmp_path
-
-
-# ---------------------------------------------------------------------------
-# Test sanitize_cell_errors
-# ---------------------------------------------------------------------------
-
-class TestSanitizeCellErrors:
-    def test_ref_error(self):
-        assert sanitize_cell_errors("#REF!") == ""
-
-    def test_na_error(self):
-        assert sanitize_cell_errors("#N/A") == ""
-
-    def test_value_error(self):
-        assert sanitize_cell_errors("#VALUE!") == ""
-
-    def test_div_error(self):
-        assert sanitize_cell_errors("#DIV/0!") == ""
-
-    def test_name_error(self):
-        assert sanitize_cell_errors("#NAME?") == ""
-
-    def test_null_error(self):
-        assert sanitize_cell_errors("#NULL!") == ""
-
-    def test_num_error(self):
-        assert sanitize_cell_errors("#NUM!") == ""
-
-    def test_clean_passthrough(self):
-        assert sanitize_cell_errors("Hello") == "Hello"
-        assert sanitize_cell_errors(42) == 42
-        assert sanitize_cell_errors(None) is None
-        assert sanitize_cell_errors(3.14) == 3.14
 
 
 # ---------------------------------------------------------------------------
@@ -124,112 +86,6 @@ class TestSanitizeFilename:
 
     def test_leading_trailing_hyphens(self):
         assert sanitize_filename("-test-") == "test"
-
-
-# ---------------------------------------------------------------------------
-# Test cell_to_string
-# ---------------------------------------------------------------------------
-
-class TestCellToString:
-    def test_none(self):
-        assert cell_to_string(None) == ""
-
-    def test_integer(self):
-        assert cell_to_string(42) == "42"
-
-    def test_float_whole(self):
-        assert cell_to_string(3.0) == "3"
-
-    def test_float_decimal(self):
-        result = cell_to_string(3.14159)
-        assert result == "3.1416"
-
-    def test_datetime(self):
-        dt = datetime(2026, 3, 12)
-        assert cell_to_string(dt) == "2026-03-12"
-
-    def test_pipe_escaping(self):
-        assert cell_to_string("a|b") == "a\\|b"
-
-    def test_newline_to_br(self):
-        assert cell_to_string("line1\nline2") == "line1<br>line2"
-
-    def test_excel_error(self):
-        assert cell_to_string("#REF!") == ""
-
-
-# ---------------------------------------------------------------------------
-# Test prune_empty_columns
-# ---------------------------------------------------------------------------
-
-class TestPruneEmptyColumns:
-    def test_empty_input(self):
-        assert prune_empty_columns([]) == []
-
-    def test_removes_empty_columns(self):
-        rows = [
-            ["a", None, "b"],
-            ["c", None, "d"],
-        ]
-        result = prune_empty_columns(rows)
-        assert result == [["a", "b"], ["c", "d"]]
-
-    def test_keeps_non_empty(self):
-        rows = [
-            ["a", "x", "b"],
-            ["c", "y", "d"],
-        ]
-        result = prune_empty_columns(rows)
-        assert len(result[0]) == 3
-
-    def test_keeps_sparse_columns_after_cap_removal(self):
-        # With MAX_COLS removed, prune_empty_columns only drops ALL-empty columns;
-        # sparse-but-nonempty columns are kept (no 5%/15-col Phase-2 trim).
-        rows = [["h" + str(i) for i in range(20)]]
-        rows.append(["val"] * 20)
-        for _ in range(98):
-            rows.append(["val"] * 5 + [None] * 15)
-        result = prune_empty_columns(rows)
-        assert len(result[0]) == 20   # all 20 columns retained
-
-    def test_normalizes_ragged_rows(self):
-        rows = [
-            ["a", "b", "c"],
-            ["d", "e"],
-        ]
-        result = prune_empty_columns(rows)
-        assert len(result[0]) == len(result[1])
-
-
-# ---------------------------------------------------------------------------
-# Test rows_to_table
-# ---------------------------------------------------------------------------
-
-class TestRowsToTable:
-    def test_empty(self):
-        assert rows_to_table([]) == "*No data*"
-
-    def test_normal(self):
-        rows = [["Name", "Value"], ["A", "1"], ["B", "2"]]
-        result = rows_to_table(rows)
-        assert "| Name | Value |" in result
-        assert "| --- | --- |" in result
-        assert "| A | 1 |" in result
-
-    def test_wide_table_no_split(self):
-        # MAX_COLS cap removed: wide tables render in full, no "Columns N-M" split.
-        header = [f"Col{i}" for i in range(20)]
-        data = [str(i) for i in range(20)]
-        rows = [header, data]
-        result = rows_to_table(rows)
-        assert "Columns" not in result        # no chunk-split indicator
-        assert "| Col0 |" in result           # first column present
-        assert "| Col19 |" in result          # 20th column present in one header row
-        assert result.count("\n") == 2        # header, separator, one data row
-
-    def test_all_empty_rows(self):
-        rows = [[None, None], [None, None]]
-        assert rows_to_table(rows) == "*No data*"
 
 
 # ---------------------------------------------------------------------------
@@ -275,41 +131,116 @@ class TestEndToEndXLSX:
         ws.title = "Data"
         ws.append(["Name", "Score"])
         ws.append(["Alice", 95])
-        ws.append(["Bob", 87])
+        ws.append(["Bob", 0.123456789])
 
         xlsx_path = tmp_project / "sources" / "data" / "test.xlsx"
         wb.save(xlsx_path)
 
         output_dir = tmp_project / "library" / "data"
-        assert convert_xlsx(xlsx_path, output_dir, tmp_project)
+        assert convert_sheets(xlsx_path, output_dir, tmp_project), results["errors"]
 
-        output_file = output_dir / "test.md"
-        assert output_file.exists()
-
-        content = output_file.read_text()
-        assert "---" in content
+        content = (output_dir / "test.md").read_text()
         assert "title:" in content
         fv = front_matter(content)["format_version"]
         assert isinstance(fv, str) and SEMVER_RE.match(fv), fv
-        assert "Alice" in content
+        # C89: read.py's readings, rendered — never openpyxl's four-decimal display
+        assert ("<!-- sheet 1 -->\n\n## Data\n\n| | A | B |\n|---|---|---|\n"
+                "| 1 | Name | Score |\n| 2 | Alice | 95 |\n| 3 | Bob | 0.123456789 |\n") in content
 
 
 class TestEndToEndCSV:
-    def test_basic_csv(self, tmp_project):
+    def test_a_cp1252_csv_waits_for_judgment(self, tmp_project):
         csv_path = tmp_project / "sources" / "data" / "test.csv"
-        csv_path.write_text("Name,Score\nAlice,95\nBob,87\n")
+        csv_path.write_bytes("Ville;Montant\nMétropole;12 €\n".encode("cp1252"))
 
         output_dir = tmp_project / "library" / "data"
-        assert convert_csv(csv_path, output_dir, tmp_project)
+        assert convert_sheets(csv_path, output_dir, tmp_project), results["errors"]
 
-        output_file = output_dir / "test.md"
-        assert output_file.exists()
+        content = (output_dir / "test.md").read_text()
+        # C93 (twin C80, ruled at the batch-15 review): no code page is guessed
+        assert "Not converted: its code page waits for judgment (candidates: cp1252" in content
+        assert "MÃ©tropole" not in content and "Métropole" not in content
 
-        content = output_file.read_text()
-        assert "Alice" in content
-        assert "| Name | Score |" in content
-        fv = front_matter(content)["format_version"]
-        assert isinstance(fv, str) and SEMVER_RE.match(fv), fv
+    def test_a_utf16_tab_file_reads_as_its_utf8_twin(self, tmp_project):
+        text = "Région\tVille\r\nÎle-de-France\tMétropole\r\n"
+        utf16 = tmp_project / "sources" / "data" / "u16.tsv"
+        utf16.write_bytes(b"\xff\xfe" + text.encode("utf-16-le"))
+        utf8 = tmp_project / "sources" / "data" / "u8.tsv"
+        utf8.write_bytes(text.encode("utf-8"))
+        out = tmp_project / "library" / "data"
+        assert convert_sheets(utf16, out, tmp_project), results["errors"]
+        assert convert_sheets(utf8, out, tmp_project), results["errors"]
+        body = [(out / n).read_text().split("<!-- sheet 1 -->")[1].split("\n", 3)[3]
+                for n in ("u16.md", "u8.md")]
+        assert body[0] == body[1] and "| 2 | Île-de-France | Métropole |" in body[0]
+
+
+def _record(source: Path, units: list[dict]) -> list[str]:
+    import hashlib
+    import json
+    head = {"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-preferred",
+            "source": {"path": source.name, "sha256": hashlib.sha256(source.read_bytes()).hexdigest()}}
+    return [json.dumps(x) + "\n" for x in [head, *units, {"units": len(units)}]]
+
+
+class TestGivenReadings:
+    UNIT = {"id": "s1", "kind": "sheet", "name": "S", "readings": [
+        {"reader": "own SpreadsheetML", "engine": "sheetml", "version": "1", "lineage": "sheetml",
+         "regions": [{"ref": "A1", "type": "e", "text": "#REF!"}]}]}
+
+    def test_the_record_given_is_rendered_and_never_read_again(self, tmp_project, monkeypatch):
+        import convert
+        src = tmp_project / "sources" / "data" / "given.xlsx"
+        src.write_bytes(b"not even a workbook")
+        record = tmp_project / "given.readings.jsonl"
+        record.write_text("".join(_record(src, [self.UNIT])))
+        monkeypatch.setattr(convert, "read_record", lambda *a: pytest.fail("read again"))
+        out = tmp_project / "library" / "data"
+        assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
+        assert "| 1 | #REF! |" in (out / "given.md").read_text()
+
+    def test_a_record_of_another_file_is_refused_and_writes_nothing(self, tmp_project):
+        src = tmp_project / "sources" / "data" / "given.xlsx"
+        src.write_bytes(b"one")
+        record = tmp_project / "given.readings.jsonl"
+        record.write_text("".join(_record(src, [self.UNIT])))
+        src.write_bytes(b"two")
+        out = tmp_project / "library" / "data"
+        assert not convert_sheets(src, out, tmp_project, readings=record)
+        assert "another source" in results["errors"][-1]["error"]
+        assert list(out.iterdir()) == []
+
+    def test_a_record_cut_short_leaves_no_half_document(self, tmp_project):
+        src = tmp_project / "sources" / "data" / "given.xlsx"
+        src.write_bytes(b"one")
+        record = tmp_project / "given.readings.jsonl"
+        record.write_text("".join(_record(src, [self.UNIT])[:-1]))
+        out = tmp_project / "library" / "data"
+        assert not convert_sheets(src, out, tmp_project, readings=record)
+        assert "cut short" in results["errors"][-1]["error"]
+        assert list(out.iterdir()) == []
+
+    def test_an_unreadable_source_is_an_error_not_a_document(self, tmp_project):
+        src = tmp_project / "sources" / "data" / "broken.xlsx"
+        src.write_bytes(b"PK not a zip")
+        out = tmp_project / "library" / "data"
+        assert not convert_sheets(src, out, tmp_project)
+        assert "not read" in results["errors"][-1]["error"]
+        assert list(out.iterdir()) == []
+
+    def test_source_date_epoch_fixes_the_converted_date(self, tmp_project):
+        src = tmp_project / "sources" / "data" / "given.xlsx"
+        src.write_bytes(b"one")
+        record = tmp_project / "given.readings.jsonl"
+        record.write_text("".join(_record(src, [self.UNIT])))
+        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "convert.py"),
+                              "--input", str(src), "--readings", str(record),
+                              "--output", str(tmp_project / "out"), "--no-report"],
+                             capture_output=True, text=True,
+                             env=os.environ | {"SOURCE_DATE_EPOCH": "1791244800"})
+        assert run.returncode == 0, run.stderr
+        meta = front_matter((tmp_project / "out" / "given.md").read_text())
+        assert str(meta["converted_date"]) == "2026-10-06"
 
 
 class TestScriptHeader:
