@@ -112,11 +112,17 @@ _MAX_ROW = 1_048_576
 
 class Shape(NamedTuple):
     """What a sheet hides and merges, as a reader found it: rows and
-    columns by number, each merge as (top, left, bottom, right)."""
+    columns by number, each merge as (top, left, bottom, right). A
+    delimited file's rows with more or fewer fields than its header are
+    ragged (C92); `unplaced`: the reader found them but cannot say which
+    rows they are."""
     state: str = "visible"
     hidden_rows: frozenset[int] = frozenset()
     hidden_columns: frozenset[int] = frozenset()
     merged: frozenset[tuple[int, int, int, int]] = frozenset()
+    longer_rows: frozenset[int] = frozenset()
+    shorter_rows: frozenset[int] = frozenset()
+    unplaced: bool = False
 
 
 def letters(n: int) -> str:
@@ -142,14 +148,21 @@ def spans(numbers: Iterable[int], label: Callable[[int], str] = str) -> list[str
 def written(shape: Shape, rows: tuple[int, int] | None = None) -> dict:
     """The shape as both readers write it, each part only when it holds
     something. `rows`: a block's first and last row — it then carries its
-    own hidden rows and the merges whose first cell sits in it, whatever
-    they span; the state and hidden columns are the sheet's, on every block."""
+    own hidden and ragged rows and the merges whose first cell sits in it,
+    whatever they span; the state and hidden columns are the sheet's, on
+    every block."""
     first, last = rows or (1, _MAX_ROW)
     hidden = spans(r for r in shape.hidden_rows if first <= r <= last)
     columns = spans(shape.hidden_columns, letters)
     merges = [f"{letters(left)}{top}:{letters(right)}{bottom}"
               for top, left, bottom, right in sorted(shape.merged) if first <= top <= last]
+    longer = spans(r for r in shape.longer_rows if first <= r <= last)
+    shorter = spans(r for r in shape.shorter_rows if first <= r <= last)
     return (({} if shape.state == "visible" else {"state": shape.state})
             | ({"hidden_rows": hidden} if hidden else {})
             | ({"hidden_columns": columns} if columns else {})
-            | ({"merged": merges} if merges else {}))
+            | ({"merged": merges} if merges else {})
+            | ({"longer_rows": longer} if longer else {})
+            | ({"shorter_rows": shorter} if shorter else {})
+            # on every block: the reader cannot say which block holds them
+            | ({"unplaced": ["longer_rows", "shorter_rows"]} if shape.unplaced else {}))

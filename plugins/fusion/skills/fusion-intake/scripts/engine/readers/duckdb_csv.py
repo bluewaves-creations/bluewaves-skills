@@ -17,11 +17,16 @@ the pinned preview (task 15.1):
   row after it up one: a counting pass widens the columns until none is;
 - a short row is padded with nulls, which are no cells, as an empty field
   is no cell to our reader; padding needs the scan unparallel when a
-  quoted field holds a newline.
+  quoted field holds a newline;
+- its ragged rows are those it rejects read unpadded at the header's
+  width, numbered counting blank lines, which it never returns: the blank
+  lines are counted in its own dialect to place them.
 It drops a blank line in a file of several columns and keeps it in a file
 of one, as an empty value: our reader reads them the same way."""
 
+import bisect
 import codecs
+import itertools
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -93,11 +98,11 @@ def _option(value: str) -> str:
     return "" if value == "(empty)" else value
 
 
-def _scan(width: int, rejects: bool) -> str:
+def _scan(width: int, rejects: bool, padded: bool = True) -> str:
     columns = "{" + ", ".join(f"'c{i}': 'VARCHAR'" for i in range(1, width + 1)) + "}"
     return (f"read_csv($path, auto_detect=false, columns={columns}, delim=$delim, "
             "quote=$quote, escape=$escape, header=false, skip=0, encoding='utf-8', "
-            "null_padding=true, parallel=false, strict_mode=true"
+            f"null_padding={'true' if padded else 'false'}, parallel=false, strict_mode=true"
             + (", store_rejects=true" if rejects else "") + ")")
 
 
@@ -139,19 +144,27 @@ class _File:
             self._width = self._widened(len(columns))
         self.found = {"encoding": found, "delimiter": self._params.get("delim", ",")}
 
+    def _rejected(self, width: int, padded: bool = True) -> tuple[int, dict[int, str]]:
+        """(the rows DuckDB returns at `width`, each record it rejects by its
+        number — counting blank lines — with why)."""
+        con = duckdb.connect()
+        try:
+            (count,) = _duckdb("cannot read it", lambda: con.execute(
+                f"SELECT count(*) FROM {_scan(width, rejects=True, padded=padded)}",
+                self._params).fetchone())
+            rejected = con.execute("SELECT line, first(error_type ORDER BY column_idx) "
+                                   "FROM reject_errors GROUP BY line ORDER BY line").fetchall()
+        finally:
+            con.close()
+        return count, dict(rejected)
+
     def _widened(self, width: int) -> int:
         """The sniffed width, doubled until no row is longer: every other
         row DuckDB rejects makes it abstain, saying which and why."""
         while True:
-            con = duckdb.connect()
-            try:
-                _duckdb("cannot read it", lambda: con.execute(
-                    f"SELECT count(*) FROM {_scan(width, rejects=True)}", self._params).fetchone())
-                rejected = con.execute("SELECT line, error_type FROM reject_errors "
-                                       "ORDER BY line").fetchall()
-            finally:
-                con.close()
-            other = [(line, kind) for line, kind in rejected if kind != "TOO MANY COLUMNS"]
+            self._count, rejected = self._rejected(width)
+            other = [(line, kind) for line, kind in rejected.items()
+                     if kind != "TOO MANY COLUMNS"]
             if other:
                 line, kind = other[0]
                 raise Unreadable(f"unreadable (DuckDB rejects record {line}: {kind.lower()})")
@@ -184,8 +197,93 @@ class _File:
             con.close()
 
     def shape(self, name: str) -> Shape:
-        # a delimited file hides and merges nothing
-        return Shape()
+        """The rows with more or fewer fields than the header, as DuckDB
+        rejects them read without padding at the header's width (C92); a
+        delimited file hides and merges nothing. In a file of one column a
+        blank line is an empty value, and a longer row widened it."""
+        if self._width <= 1:
+            return Shape()
+        con = duckdb.connect()
+        try:
+            first = _duckdb("cannot read it", lambda: con.execute(
+                f"SELECT * FROM {_scan(self._width, rejects=False)} LIMIT 1",
+                self._params).fetchone()) or ()
+        finally:
+            con.close()
+        # unpadded at a width, DuckDB rejects a record with fewer fields as
+        # missing columns, and one with a value past it as too many — extra
+        # empty fields it lets by. The header's width is the widest it fills.
+        width = max((c for c, v in enumerate(first, 1) if v), default=1)
+        _, rejected = self._rejected(width, padded=False)
+        blanks: list[int] | None = None
+        while True:
+            _, wider = self._rejected(width + 1, padded=False)
+            # a blank record is never rejected: record 1 rejected is the header
+            if 1 not in wider and wider and blanks is None:
+                blanks = self._blank_records(max(wider))
+                if blanks is None:
+                    return Shape(unplaced=True)
+            header = 1 if blanks is None else next(
+                n for n in itertools.count(1) if n not in blanks)
+            if wider.get(header) == "MISSING COLUMNS":
+                break
+            width, rejected = width + 1, wider
+        if not rejected:
+            return Shape()
+        if blanks is None:
+            blanks = self._blank_records(max(rejected))
+            if blanks is None:
+                return Shape(unplaced=True)
+        rows = {line - bisect.bisect_left(blanks, line): kind for line, kind in rejected.items()}
+        return Shape(longer_rows=frozenset(r for r, k in rows.items() if k == "TOO MANY COLUMNS"),
+                     shorter_rows=frozenset(r for r, k in rows.items() if k != "TOO MANY COLUMNS"))
+
+    def _blank_records(self, last: int) -> list[int] | None:
+        """The numbers of the blank records, counting them, in the dialect
+        DuckDB sniffed: DuckDB numbers what it rejects so, and returns no
+        blank line. None when this count and DuckDB's disagree — the rows
+        could not be placed. A misplaced row would show as a dispute with
+        our reader, never as an agreement."""
+        quote, escape = self._params["quote"], self._params["escape"]
+        record, blanks, empty, inside, after_cr, held = 0, [], True, False, False, ""
+        with self._utf8.open(encoding="utf-8", newline="") as text:
+            for chunk in iter(lambda: text.read(_CHUNK), ""):
+                for ch in chunk:
+                    if after_cr:
+                        after_cr = False
+                        if ch == "\n":
+                            continue
+                    if inside:
+                        if held == "escape":
+                            held = ""
+                            continue
+                        if held == "quote":
+                            held = ""
+                            if ch == quote and escape == quote:
+                                continue
+                            inside = False
+                        elif escape and ch == escape and escape != quote:
+                            held = "escape"
+                            continue
+                        elif ch == quote:
+                            held = "quote"
+                            continue
+                        else:
+                            continue
+                    if ch in "\r\n":
+                        record += 1
+                        if empty:
+                            blanks.append(record)
+                        empty, after_cr = True, ch == "\r"
+                        continue
+                    empty = False
+                    if quote and ch == quote:
+                        inside = True
+        if not empty:
+            record += 1
+        if record - len(blanks) != self._count or last > record or last in blanks:
+            return None
+        return blanks
 
     def close(self) -> None:
         self._dir.cleanup()

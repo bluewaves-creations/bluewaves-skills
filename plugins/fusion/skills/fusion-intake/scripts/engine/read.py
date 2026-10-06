@@ -209,7 +209,8 @@ def sheet_units(books: list[tuple[dict, Book]], size: int = BLOCK) -> Iterator[d
             continue
         # a block where no cell sits may still hide a row or start a merge
         starts = sorted({(r - 1) // size * size + 1 for shape in shapes
-                         for r in (*shape.hidden_rows, *(m[0] for m in shape.merged))})
+                         for r in (*shape.hidden_rows, *(m[0] for m in shape.merged),
+                                   *shape.longer_rows, *shape.shorter_rows)})
         empty = [meta | {"regions": []} for meta, _ in mine]
         for start, readings in _with_starts(_drain(pending, blocks), starts, empty):
             # the grid ends at row 1,048,576, inside the last block

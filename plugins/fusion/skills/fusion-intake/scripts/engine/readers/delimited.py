@@ -153,8 +153,8 @@ class _File:
                 raise Unreadable(f"unreadable (line {n} holds a NUL: binary, not text)")
             yield line
 
-    def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
-        """(row number, its cells in column order) for each row holding one."""
+    def _numbered(self) -> Iterator[tuple[int, list[str]]]:
+        """(row number, its fields) for every record that is a row."""
         row = 0
         with self._text() as text:
             records = csv.reader(self._lines(text), delimiter=self._delimiter, strict=True)
@@ -165,20 +165,39 @@ class _File:
                     return
                 except csv.Error as exc:
                     raise Unreadable(f"unreadable (row {row + 1}: {exc})") from exc
-                if not record and not self._one_column:
-                    continue
+                if not record:
+                    if not self._one_column:
+                        continue
+                    # one column: a blank line is that column's empty value
+                    record = [""]
                 row += 1
                 if row > _MAX_ROW or len(record) > _MAX_COL:
                     raise Unreadable(f"unreadable (row {row} lies past a sheet's grid of "
                                      f"{_MAX_ROW:,} rows and {_MAX_COL:,} columns)")
-                found = [region(f"{letters(c)}{row}", "s", value, None)
-                         for c, value in enumerate(record, 1) if value]
-                if found:
-                    yield row, found
+                yield row, record
+
+    def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
+        """(row number, its cells in column order) for each row holding one."""
+        for row, record in self._numbered():
+            found = [region(f"{letters(c)}{row}", "s", value, None)
+                     for c, value in enumerate(record, 1) if value]
+            if found:
+                yield row, found
 
     def shape(self, name: str) -> Shape:
-        # a delimited file hides and merges nothing
-        return Shape()
+        """The rows with fewer fields than the header, the first row, and
+        those holding a value past its last column (C92) — extra empty
+        fields hold no cell, so lose nothing, as DuckDB reads them. A
+        delimited file hides and merges nothing."""
+        width, longer, shorter = 0, set(), set()
+        for row, record in self._numbered():
+            if row == 1:
+                width = len(record)
+            elif len(record) < width:
+                shorter.add(row)
+            elif any(record[width:]):
+                longer.add(row)
+        return Shape(longer_rows=frozenset(longer), shorter_rows=frozenset(shorter))
 
 
 @contextmanager

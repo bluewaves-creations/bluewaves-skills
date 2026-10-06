@@ -180,3 +180,89 @@ class TestRecord:
         assert read.main(["--input", str(path), "--out", str(out)]) == 0
         head = json.loads(out.read_text(encoding="utf-8").splitlines()[0])
         assert head["schema"] == "shaping.readings/1"
+
+
+def shape(reader, path: Path) -> dict:
+    """What the reader wrote of its file's one sheet's structure."""
+    from readers.cells import written
+    with reader.open_book(path) as book:
+        return written(book.shape(book.names[0]))
+
+
+class TestQuotedNewlines:
+    """C92 (twin C79): a quoted newline stays in its field, in its row."""
+
+    @pytest.mark.parametrize("newline", [b"\n", b"\r\n", b"\r"], ids=["LF", "CRLF", "CR"])
+    def test_a_quoted_newline_is_one_field_in_one_row(self, tmp_path, newline):
+        path = write(tmp_path, "t.csv", b'a,b\n1,"x' + newline + b'y"\n2,z\n')
+        assert both(path) == {"A1": "a", "B1": "b", "A2": "1",
+                              "B2": "x" + newline.decode() + "y", "A3": "2", "B3": "z"}
+
+    def test_a_blank_line_inside_quotes_is_text(self, tmp_path):
+        path = write(tmp_path, "t.csv", b'a;b\n1;"x\n\ny"\n2;3\n')
+        assert both(path)["B2"] == "x\n\ny"
+        assert both(path)["A3"] == "2"
+
+
+class TestRaggedRows:
+    """C92 (twin C79): a row with more or fewer fields than the header is
+    kept and flagged with its row number — never dropped, never padded."""
+
+    def test_longer_and_shorter_rows_are_kept_and_flagged(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a;b;c\n1;2\n3;4;5;6\n7;8;9\n10\n")
+        assert both(path) == {"A1": "a", "B1": "b", "C1": "c", "A2": "1", "B2": "2",
+                              "A3": "3", "B3": "4", "C3": "5", "D3": "6",
+                              "A4": "7", "B4": "8", "C4": "9", "A5": "10"}
+        for reader in READERS:
+            assert shape(reader, path) == {"longer_rows": ["3"], "shorter_rows": ["2", "5"]}
+
+    def test_a_trailing_delimiter_is_an_empty_field_not_a_short_row(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a;b;c\n1;2;\n;;\n")
+        for reader in READERS:
+            assert shape(reader, path) == {}
+
+    def test_a_header_ending_in_empty_fields_sets_the_width(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a;b;;\n1;2;3;4\n5;6\n")
+        for reader in READERS:
+            assert shape(reader, path) == {"shorter_rows": ["3"]}
+
+    def test_rows_after_blank_lines_are_flagged_where_their_cells_are(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"\na;b\n\n1\n\n\n2;3;4\n5;6\n")
+        assert both(path) == {"A1": "a", "B1": "b", "A2": "1", "A3": "2", "B3": "3",
+                              "C3": "4", "A4": "5", "B4": "6"}
+        for reader in READERS:
+            assert shape(reader, path) == {"longer_rows": ["3"], "shorter_rows": ["2"]}
+
+    def test_a_row_of_empty_fields_is_a_row_beside_a_blank_line(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a;b\n\n;\n1\n")
+        assert both(path) == {"A1": "a", "B1": "b", "A3": "1"}
+        for reader in READERS:
+            assert shape(reader, path) == {"shorter_rows": ["3"]}
+
+    def test_extra_empty_fields_are_no_longer_row(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a;b;;\n1;2;3;4\n5;6\n7;8;\n9;10;;\n11;12;;;\n13;;\n;\n")
+        for reader in READERS:
+            assert shape(reader, path) == {"shorter_rows": ["3:4", "7:8"]}
+
+    def test_rows_duckdb_cannot_place_are_said_unplaced(self, tmp_path, monkeypatch):
+        # no file found yet where DuckDB's records and our count of its
+        # blank lines part: should one, its rows are never guessed
+        path = write(tmp_path, "t.csv", b"a;b\n\n1\n")
+        monkeypatch.setattr(duckdb_csv._File, "_blank_records", lambda self, last: None)
+        assert shape(duckdb_csv, path) == {"unplaced": ["longer_rows", "shorter_rows"]}
+
+    def test_a_blank_line_in_one_column_is_no_short_row(self, tmp_path):
+        path = write(tmp_path, "t.tsv", b"h\nx\n\ny\n")
+        for reader in READERS:
+            assert shape(reader, path) == {}
+
+    def test_a_flag_rides_in_its_own_block(self, tmp_path):
+        rows = [b"n,sq"] + [f"{i},{i * i}".encode() for i in range(1, 2500)]
+        rows[1499] = b"1499"
+        path = write(tmp_path, "long.csv", b"\n".join(rows) + b"\n")
+        out = tmp_path / "long.readings.jsonl"
+        assert read.main(["--input", str(path), "--out", str(out)]) == 0
+        units = {u["id"]: u for u in read.load_record(out)["units"]}
+        for unit_id, unit in units.items():
+            for reading in unit["readings"]:
+                assert reading.get("shorter_rows") == (["1500"] if unit_id == "s1r1001" else None)
