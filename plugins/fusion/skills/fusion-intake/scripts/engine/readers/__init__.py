@@ -94,6 +94,7 @@ FRAMES = Family("f", "frame", text_layer=False)
 SHEETS = Family("s", "sheet", text_layer=False)
 WORKBOOKS = {".xlsx", ".xlsm"}
 DELIMITED = {".csv", ".tsv"}
+LEGACY_WORKBOOKS = {".xls"}
 
 
 class PdfSource:
@@ -286,7 +287,7 @@ Source = PdfSource | ImageSource
 def family(path: Path) -> Family | None:
     """The one place a file's type is told: None when nothing here reads it."""
     suffix = path.suffix.lower()
-    if suffix in WORKBOOKS or suffix in DELIMITED:
+    if suffix in WORKBOOKS or suffix in DELIMITED or suffix in LEGACY_WORKBOOKS:
         return SHEETS
     return FRAMES if suffix in IMAGES else PAGES if suffix == ".pdf" else None
 

@@ -1,0 +1,179 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pytest"]
+# ///
+"""Legacy Excel workbooks (`.xls`) as sources (C89, twin C76): each sheet is
+read by xlrd and by LibreOffice, which writes the file again as xlsx for our
+SpreadsheetML reader — two independent parses of the binary records. xlrd
+reads no formula, and says so.
+
+The workbooks here are written with xlwt, a writer neither reader shares."""
+
+import datetime as dt
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import read  # noqa: E402
+import readers  # noqa: E402
+from readers import Unreadable, libreoffice_xls, xlrd_reader  # noqa: E402
+from readers.cells import written  # noqa: E402
+
+xlwt = pytest.importorskip("xlwt")
+
+
+def budget(path: Path) -> Path:
+    """C76's cells, as xls stores them; a sheet hiding a row and a column and
+    merging B4:C5; a hidden sheet."""
+    wb = xlwt.Workbook(encoding="utf-8")
+    ws = wb.add_sheet("Budget")
+    for c, h in enumerate(["Taux", "Horodatage", "Lien", "Actif", "Ville", "Heure", "Durée"]):
+        ws.write(0, c, h)
+    ws.write(1, 0, 0.123456789)
+    ws.write(1, 1, dt.datetime(2025, 3, 1, 14, 30), xlwt.easyxf(num_format_str="yyyy-mm-dd hh:mm"))
+    ws.row(1).set_cell_error(2, "#REF!")
+    ws.write(1, 3, True)
+    ws.write(1, 4, "Métropole")
+    ws.write(1, 5, 0.5, xlwt.easyxf(num_format_str="hh:mm"))
+    ws.write(1, 6, 1.5, xlwt.easyxf(num_format_str="[h]:mm"))
+    notes = wb.add_sheet("Notes")
+    notes.write(0, 0, "caché")
+    notes.row(0).hidden = True
+    notes.write(1, 0, "visible")
+    notes.col(3).hidden = True
+    notes.write_merge(3, 4, 1, 2, "fusionné")
+    archive = wb.add_sheet("Archive")
+    archive.write(0, 0, "Ancien")
+    archive.visibility = 1
+    wb.save(str(path))
+    return path
+
+
+def cells(reader, path: Path) -> dict[str, dict[str, tuple]]:
+    with reader.open_book(path) as book:
+        return {name: {c["ref"]: (c["type"], c["text"], c.get("formula"))
+                       for _, row in book.rows(name) for c in row} for name in book.names}
+
+
+def shapes(reader, path: Path) -> dict[str, dict]:
+    with reader.open_book(path) as book:
+        return {name: written(book.shape(name)) for name in book.names}
+
+
+EXPECTED = {
+    "Budget": {"A1": ("s", "Taux", None), "B1": ("s", "Horodatage", None),
+               "C1": ("s", "Lien", None), "D1": ("s", "Actif", None), "E1": ("s", "Ville", None),
+               "F1": ("s", "Heure", None), "G1": ("s", "Durée", None),
+               "A2": ("n", "0.123456789", None), "B2": ("d", "2025-03-01 14:30", None),
+               "C2": ("e", "#REF!", None), "D2": ("b", "TRUE", None),
+               "E2": ("s", "Métropole", None), "F2": ("d", "12:00", None),
+               "G2": ("d", "36:00:00", None)},
+    "Notes": {"A1": ("s", "caché", None), "A2": ("s", "visible", None),
+              "B4": ("s", "fusionné", None)},
+    "Archive": {"A1": ("s", "Ancien", None)},
+}
+SHAPES = {"Budget": {}, "Notes": {"hidden_rows": ["1"], "hidden_columns": ["D"],
+                                  "merged": ["B4:C5"]},
+          "Archive": {"state": "hidden"}}
+
+
+def test_an_xls_is_a_workbook():
+    assert readers.family(Path("a.XLS")) is readers.SHEETS
+    assert read.sheet_readers(Path("a.xls")) == [xlrd_reader, libreoffice_xls]
+
+
+def test_xlrd_reads_every_cell_as_stored(tmp_path):
+    assert cells(xlrd_reader, budget(tmp_path / "budget.xls")) == EXPECTED
+
+
+def test_xlrd_reads_what_each_sheet_hides_and_merges(tmp_path):
+    assert shapes(xlrd_reader, budget(tmp_path / "budget.xls")) == SHAPES
+
+
+def test_xlrd_says_it_reads_no_formula():
+    assert xlrd_reader.READER["abstains"] == ["formula"]
+
+
+def test_a_broken_xls_is_unreadable(tmp_path):
+    path = tmp_path / "x.xls"
+    path.write_bytes(b"\xd0\xcf\x11\xe0 not a compound file")
+    with pytest.raises(Unreadable, match="unreadable"):
+        xlrd_reader.open_book(path).__enter__()
+
+
+@pytest.mark.soffice
+def test_libreoffice_reads_the_same_cells_and_shapes(tmp_path):
+    path = budget(tmp_path / "budget.xls")
+    assert cells(libreoffice_xls, path) == EXPECTED
+    assert shapes(libreoffice_xls, path) == SHAPES
+
+
+@pytest.mark.soffice
+def test_libreoffice_names_its_version(tmp_path):
+    with libreoffice_xls.open_book(budget(tmp_path / "budget.xls")) as book:
+        assert book.found["version"][0].isdigit()
+
+
+def test_a_constant_libreoffice_wrote_as_a_formula_is_no_formula():
+    for cell in ({"ref": "C2", "type": "e", "text": "#REF!", "formula": "=#REF!"},
+                 {"ref": "D2", "type": "b", "text": "TRUE", "formula": "=TRUE()"}):
+        assert libreoffice_xls._constant(cell)
+    for cell in ({"ref": "C2", "type": "e", "text": "#REF!", "formula": "=1/0"},
+                 {"ref": "D2", "type": "b", "text": "TRUE", "formula": "=A1>0"},
+                 {"ref": "E2", "type": "n", "text": "1", "formula": "=1"}):
+        assert not libreoffice_xls._constant(cell)
+
+
+@pytest.mark.soffice
+def test_a_formula_is_libreoffices_alone(tmp_path):
+    # an xls with a formula and its cached result, as LibreOffice writes one
+    wb = xlwt.Workbook()
+    ws = wb.add_sheet("S")
+    ws.write(0, 0, 21)
+    ws.write(0, 1, xlwt.Formula("A1*2"))
+    src = tmp_path / "f.xls"
+    wb.save(str(src))
+    out = tmp_path / "out"
+    out.mkdir()
+    xlsx = libreoffice_xls.convert(src, out)
+    # LibreOffice recalculates xlwt's formula and stores 42 in the xls it writes
+    import subprocess
+    exe = shutil.which("soffice")
+    subprocess.run([exe, f"-env:UserInstallation={(out / 'p').as_uri()}", "--headless",
+                    "--convert-to", "xls", "--outdir", str(out / "xls"), str(xlsx)],
+                   check=True, capture_output=True)
+    path = out / "xls" / "f.xls"
+    theirs = cells(libreoffice_xls, path)["S"]
+    ours = cells(xlrd_reader, path)["S"]
+    assert theirs["B1"] == ("n", "42", "=A1*2")
+    assert ours["B1"] == ("n", "42", None)
+
+
+def test_without_libreoffice_an_xls_lands_single_reader(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    path = budget(tmp_path / "budget.xls")
+    out = tmp_path / "budget.readings.jsonl"
+    assert read.main(["--input", str(path), "--out", str(out)]) == 0
+    units = read.load_record(out)["units"]
+    assert {r["reader"] for u in units for r in u["readings"]} == {"xlrd"}
+    err = capsys.readouterr().err
+    assert "LibreOffice abstains: unreadable (LibreOffice is not installed" in err
+
+
+@pytest.mark.soffice
+def test_read_py_reads_an_xls_twice(tmp_path):
+    path = budget(tmp_path / "budget.xls")
+    out = tmp_path / "budget.readings.jsonl"
+    assert read.main(["--input", str(path), "--out", str(out)]) == 0
+    units = read.load_record(out)["units"]
+    assert [u["name"] for u in units] == ["Budget", "Notes", "Archive"]
+    for unit in units:
+        xl, lo = unit["readings"]
+        assert (xl["reader"], lo["reader"]) == ("xlrd", "LibreOffice")
+        assert xl["abstains"] == ["formula"] and "abstains" not in lo
+        assert xl["regions"] == lo["regions"]

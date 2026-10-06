@@ -10,6 +10,7 @@
 #   "openpyxl>=3.1.0",
 #   "charset-normalizer==3.5.2",
 #   "duckdb==2.0.0.dev2610011535",
+#   "xlrd==2.0.2",
 # ]
 # ///
 """Read a source with every independent reader available — no reconciling.
@@ -28,7 +29,8 @@ read by the pixels' readers alone; a workbook's are its sheets (`s1`…, each
 naming its sheet), read cell by cell by our own SpreadsheetML reader and by
 openpyxl — a sheet past 1,000 rows as one unit per block of rows (`s1r1`,
 `s1r1001`…). A csv or tsv is a workbook of one sheet, read by our own
-decoder and sniffer and by DuckDB `read_csv`.
+decoder and sniffer and by DuckDB `read_csv`; a legacy `.xls` is read by
+xlrd and by LibreOffice (written again as xlsx, read by our reader).
 
 `--regions` takes what `shaping verify --json` printed (the object or its
 `disagreements` array) and re-reads only those stretches, with the third
@@ -61,6 +63,7 @@ from models import POLICIES, PolicyError, policy_for  # noqa: E402
 from readers import (  # noqa: E402
     DELIMITED,
     DPI,
+    LEGACY_WORKBOOKS,
     PAGES,
     SHEETS,
     SPACE,
@@ -71,11 +74,13 @@ from readers import (  # noqa: E402
     delimited,
     duckdb_csv,
     family,
+    libreoffice_xls,
     open_source,
     openpyxl_reader,
     qwen,
     sheetml,
     textlayer,
+    xlrd_reader,
 )
 from readers.cells import Shape, written  # noqa: E402
 
@@ -252,9 +257,12 @@ def _drain(pending: list, rest: Iterator) -> Iterator:
 
 
 def sheet_readers(path: Path) -> list:
-    """A workbook's two readers, or a delimited file's."""
-    if path.suffix.lower() in DELIMITED:
+    """A workbook's two readers, a legacy workbook's, or a delimited file's."""
+    suffix = path.suffix.lower()
+    if suffix in DELIMITED:
         return [delimited, duckdb_csv]
+    if suffix in LEGACY_WORKBOOKS:
+        return [xlrd_reader, libreoffice_xls]
     return [sheetml, openpyxl_reader]
 
 

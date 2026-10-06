@@ -25,5 +25,7 @@ exec uv run \
   --with pillow-heif \
   --with "charset-normalizer==3.5.2" \
   --with "duckdb==2.0.0.dev2610011535" \
+  --with "xlrd==2.0.2" \
+  --with "xlwt==1.3.0" \
   --with "ocrmac; sys_platform == 'darwin'" \
   pytest tests/ -q "$@"
