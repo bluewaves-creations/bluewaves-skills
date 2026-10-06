@@ -244,11 +244,12 @@ class TestRaggedRows:
         for reader in READERS:
             assert shape(reader, path) == {"shorter_rows": ["3:4", "7:8"]}
 
-    def test_rows_duckdb_cannot_place_are_said_unplaced(self, tmp_path, monkeypatch):
-        # no file found yet where DuckDB's records and our count of its
-        # blank lines part: should one, its rows are never guessed
-        path = write(tmp_path, "t.csv", b"a;b\n\n1\n")
-        monkeypatch.setattr(duckdb_csv._File, "_blank_records", lambda self, last: None)
+    def test_a_field_holding_duckdbs_null_string_leaves_its_rows_unplaced(self, tmp_path):
+        # DuckDB is told no field reads as this string: one that does would
+        # read as padding, so its ragged rows are never guessed
+        # (French beside it: these bytes alone read as Greek cp737)
+        path = write(tmp_path, "t.csv", "Région;Ville\n\ue000\ue001;Métropole\n1\n".encode())
+        assert shape(delimited, path) == {"shorter_rows": ["3"]}
         assert shape(duckdb_csv, path) == {"unplaced": ["longer_rows", "shorter_rows"]}
 
     def test_a_blank_line_in_one_column_is_no_short_row(self, tmp_path):
