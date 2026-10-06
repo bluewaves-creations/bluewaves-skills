@@ -98,10 +98,16 @@ def _constant(cell: dict) -> bool:
 _FORMULA, _BOUNDSHEET, _EOF, _BOF, _CODEPAGE = 0x0006, 0x0085, 0x000A, 0x0809, 0x0042
 
 
+# CODEPAGE 1200 is UTF-16, 32768 the Mac's Roman, 32769 Windows-1252 (MS-XLS);
+# the Mac's own pages by their number, as Python names them (RR15c-3, RR15d-3)
+_PAGES = {1200: "utf-16-le", 32768: "mac_roman", 32769: "cp1252", 10000: "mac_roman",
+          10006: "mac_greek", 10007: "mac_cyrillic", 10029: "mac_latin2", 10079: "mac_iceland",
+          10081: "mac_turkish"}
+
+
 def _codec(page: int) -> str:
-    # CODEPAGE 1200 is UTF-16, 32768 and 10000 the Mac's Roman (MS-XLS,
-    # RR15c-3); any other is a Windows code page by number
-    return {1200: "utf-16-le", 32768: "mac_roman", 10000: "mac_roman"}.get(page, f"cp{page}")
+    # any other is a Windows code page by number
+    return _PAGES.get(page, f"cp{page}")
 
 
 def sheet_name(body: bytes, biff8: bool, codec: str) -> str:

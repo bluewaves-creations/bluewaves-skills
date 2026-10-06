@@ -495,14 +495,28 @@ class TestReviewBatch15Round2:
         assert any("¤" in line for line in pages["cp1252"])
         assert any("€" in line for line in pages["iso8859-15"])
 
-    def test_a_line_with_no_end_is_read_in_linear_time(self, tmp_path):
-        """RR15c-5: each chunk re-split all the line held so far."""
-        import time
-        path = write(tmp_path, "t.csv", b"a;b" + b"x" * 20_000_000 + b"\xe9")
-        start = time.monotonic()
+    def test_a_line_with_no_end_is_read_in_linear_time(self, tmp_path, monkeypatch):
+        """RR15c-5: each chunk re-split all the line held so far; each byte
+        is now searched once (RR15d-2: counted, never timed)."""
+        scanned = []
+
+        class Counting:
+            def finditer(self, chunk):
+                scanned.append(len(chunk))
+                return delimited.re.finditer(rb"\r\n|\r|\n", chunk)
+
+        monkeypatch.setattr(delimited, "_LINE", Counting())
+        monkeypatch.setattr(delimited, "_CHUNK", 1 << 10)
+        path = write(tmp_path, "t.csv", b"a;b" + b"x" * 100_000 + b"\xe9")
         lines = list(delimited._lines_of(path))
-        assert len(lines) == 1 and len(lines[0]) == 20_000_004
-        assert time.monotonic() - start < 2
+        assert len(lines) == 1 and len(lines[0]) == 100_004
+        assert sum(scanned) == 100_004
+
+    def test_a_utf16_newline_before_a_tab_is_a_newline(self):
+        """RR15d-1: `\n\t` is `0A 00 09 00`, as UTF-32's U+9000A would be:
+        only a sample that is UTF-32 reads it so."""
+        data = ("ab\tc\n" * 3 + "\tx").encode("utf-16-le")
+        assert duckdb_csv._line_end(data, data) == len(("ab\tc\n" * 3).encode("utf-16-le"))
 
     def test_a_utf32_character_holding_0a_00_is_no_utf16_newline(self, tmp_path, monkeypatch):
         """RR15c-2: U+2000A is `0A 00 02 00` in UTF-32 LE."""

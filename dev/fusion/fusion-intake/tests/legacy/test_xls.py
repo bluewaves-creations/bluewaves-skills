@@ -320,7 +320,8 @@ def _record(rid: int, body: bytes) -> bytes:
 
 
 @pytest.mark.parametrize(("version", "page", "codec"), [
-    (0x0500, 32768, "mac_roman"), (0x0500, 10000, "mac_roman"), (0x0500, 1252, "cp1252")])
+    (0x0500, 32768, "mac_roman"), (0x0500, 10000, "mac_roman"), (0x0500, 1252, "cp1252"),
+    (0x0500, 10029, "mac_latin2")])
 def test_an_excel_95_workbooks_formulas_are_found_under_its_sheet_names(
         monkeypatch, tmp_path, version, page, codec):
     """RR15c-3, RR15c-4: BIFF5's version and code page come from the
