@@ -682,3 +682,22 @@ def test_openpyxl_abstains_on_a_structure_off_the_grid(tmp_path, bad):
     with pytest.raises(readers.Unreadable, match="off the grid"), \
             openpyxl_reader.open_book(xlsx) as book:
         book.shape("S")
+
+
+def test_a_chartsheet_is_listed_and_read_empty_by_both(tmp_path):
+    # Gaps 14.x review: both readers' chartsheet branches, through read.py.
+    # openpyxl writes it — a chartsheet needs a drawing and a chart part,
+    # and these are what any reader of it is tested on, never its cells
+    import openpyxl
+    from openpyxl.chart import BarChart, Reference
+    wb = openpyxl.Workbook()
+    wb.active.title = "Data"
+    wb.active.append([1])
+    chart = BarChart()
+    chart.add_data(Reference(wb.active, min_col=1, min_row=1, max_row=1))
+    wb.create_chartsheet("Chart1").add_chart(chart)
+    wb.save(path := tmp_path / "c.xlsx")
+    units = list(read.read_sheets(path))
+    assert [(u["id"], u["name"]) for u in units] == [("s1", "Data"), ("s2", "Chart1")]
+    assert [r["reader"] for r in units[1]["readings"]] == ["own SpreadsheetML", "openpyxl"]
+    assert all(r["regions"] == [] for r in units[1]["readings"])
