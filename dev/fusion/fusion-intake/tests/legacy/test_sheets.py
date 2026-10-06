@@ -304,7 +304,7 @@ def test_read_writes_a_sheet_per_unit_read_by_both(tmp_path):
     record = read.load_record(out)
     assert [(u["id"], u["kind"], u["name"]) for u in record["units"]] == [
         ("s1", "sheet", "Data"), ("s2", "sheet", "Notes")]
-    # within 10,000 rows a sheet is one unit, the whole sheet
+    # within 1,000 rows a sheet is one unit, the whole sheet
     assert not any("rows" in u for u in record["units"])
     assert [len(u["readings"]) for u in record["units"]] == [2, 2]
     assert cells_of(record["units"][0]["readings"][0]) == C76_CELLS
@@ -451,33 +451,34 @@ def _read(tmp_path, xlsx) -> tuple[int, dict | None]:
     return code, read.load_record(out) if out.exists() else None
 
 
-def test_a_sheet_past_10000_rows_reads_as_row_blocks(tmp_path):
+def test_a_sheet_past_1000_rows_reads_as_row_blocks(tmp_path):
     xlsx = workbook(tmp_path / "big.xlsx", {"Orders": _numbers(range(1, 25_001)),
                                             "Notes": _numbers([1])})
     code, record = _read(tmp_path, xlsx)
     assert code == 0
-    assert [(u["id"], u["name"], u.get("rows")) for u in record["units"]] == [
-        ("s1r1", "Orders", [1, 10_000]), ("s1r10001", "Orders", [10_001, 20_000]),
-        ("s1r20001", "Orders", [20_001, 30_000]), ("s2", "Notes", None)]
+    units = [(u["id"], u["name"], u.get("rows")) for u in record["units"]]
+    assert len(units) == 26
+    assert units[:2] == [("s1r1", "Orders", [1, 1_000]), ("s1r1001", "Orders", [1_001, 2_000])]
+    assert units[-2:] == [("s1r24001", "Orders", [24_001, 25_000]), ("s2", "Notes", None)]
     counts = [[len(r["regions"]) for r in u["readings"]] for u in record["units"]]
-    assert counts == [[10_000, 10_000], [10_000, 10_000], [5_000, 5_000], [1, 1]]
-    third = record["units"][2]["readings"][0]["regions"]
-    assert (third[0]["ref"], third[-1]["ref"]) == ("A20001", "A25000")
+    assert counts == [[1_000, 1_000]] * 25 + [[1, 1]]
+    last = record["units"][24]["readings"][0]["regions"]
+    assert (last[0]["ref"], last[-1]["ref"]) == ("A24001", "A25000")
 
 
 def test_a_block_with_no_cell_is_not_listed(tmp_path):
     xlsx = workbook(tmp_path / "sparse.xlsx", {"S": _numbers([3, 45_000])})
     _, record = _read(tmp_path, xlsx)
     assert [(u["id"], u["rows"]) for u in record["units"]] == [
-        ("s1r1", [1, 10_000]), ("s1r40001", [40_001, 50_000])]
+        ("s1r1", [1, 1_000]), ("s1r44001", [44_001, 45_000])]
 
 
 def test_the_record_is_json_lines_one_unit_per_line(tmp_path):
-    xlsx = workbook(tmp_path / "big.xlsx", {"S": _numbers(range(1, 10_002))})
+    xlsx = workbook(tmp_path / "big.xlsx", {"S": _numbers(range(1, 1_002))})
     _read(tmp_path, xlsx)
     head, *units, end = (tmp_path / "w.readings.jsonl").read_text(encoding="utf-8").split("\n")[:-1]
     assert set(json.loads(head)) == {"schema", "space", "policy", "source"}
-    assert [json.loads(u)["id"] for u in units] == ["s1r1", "s1r10001"]
+    assert [json.loads(u)["id"] for u in units] == ["s1r1", "s1r1001"]
     # the last line counts the units: a record cut between two is never a shorter one
     assert json.loads(end) == {"units": 2}
 
@@ -499,7 +500,7 @@ def test_a_reader_lacking_a_block_reads_it_empty(tmp_path):
     theirs = Book([(5, [cells.region("A5", "n", "5", None)])])
     units = list(read.sheet_units([(sheetml.READER, ours), (openpyxl_reader.READER, theirs)]))
     assert [(u["id"], [len(r["regions"]) for r in u["readings"]]) for u in units] == [
-        ("s1r1", [1, 1]), ("s1r10001", [1, 0])]
+        ("s1r1", [1, 1]), ("s1r11001", [1, 0])]
 
 
 def test_rows_out_of_order_are_refused_by_our_reader(tmp_path, capsys):

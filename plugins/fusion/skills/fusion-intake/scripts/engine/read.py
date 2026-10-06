@@ -24,8 +24,8 @@ no readings, so nothing goes silently missing.
 A PDF's units are its pages (`p1`…); an image's are its frames (`f1`…),
 read by the pixels' readers alone; a workbook's are its sheets (`s1`…, each
 naming its sheet), read cell by cell by our own SpreadsheetML reader and by
-openpyxl — a sheet past 10,000 rows as one unit per block of rows (`s1r1`,
-`s1r10001`…).
+openpyxl — a sheet past 1,000 rows as one unit per block of rows (`s1r1`,
+`s1r1001`…).
 
 `--regions` takes what `shaping verify --json` printed (the object or its
 `disagreements` array) and re-reads only those stretches, with the third
@@ -109,9 +109,11 @@ def units_of(path: Path) -> tuple[Family, int]:
     return fam, (page_count(path) if fam.text_layer else frame_count(path))
 
 
-# a sheet past this many rows is read in blocks of it: one block peaks near
-# 0.2 GB on either side, a 320k-row sheet whole at 4–6 GB (ADR 14.1)
-BLOCK = 10_000
+# a sheet past this many rows is read in blocks of it: a 320k × 10 sheet
+# then reads within 0.2 GB and verifies within 0.2 GB, where 10,000-row
+# blocks cost the notary 0.67 GB — macOS keeps each block's large buffers
+# resident (ADR "Row blocks of 1,000", task 14.3)
+BLOCK = 1_000
 
 
 class Book(Protocol):
