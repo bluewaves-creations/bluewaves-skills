@@ -19,10 +19,11 @@ import re
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import IO
+from typing import IO, NamedTuple
 
 from readers import Unreadable
-from readers.cells import region, shown
+from readers.cells import BrokenText, region, shown
+from readers.cells import unescape as _decode
 
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -37,11 +38,11 @@ READER = {"reader": "own SpreadsheetML", "engine": "sheetml", "version": "1",
 
 _REF = re.compile(r"([A-Z]{1,3})([0-9]+)")
 _MAX_COL, _MAX_ROW = 16_384, 1_048_576
-# ST_Xstring: a character XML cannot carry is written `_xHHHH_`
-_ESCAPE = re.compile(r"_x([0-9A-Fa-f]{4})_")
 # §18.8.30: the built-in formats that print a date or a time (14–22, 45–47),
-# and the East Asian ones every locale maps to dates (27–36, 50–58)
+# and the East Asian ones every locale maps to dates (27–36, 50–58); of
+# them, 18–21 and 45–47 print a time of day alone
 _DATE_IDS = frozenset([*range(14, 23), *range(45, 48), *range(27, 37), *range(50, 59)])
+_TIME_IDS = frozenset([*range(18, 22), *range(45, 48)])
 _ELAPSED_IDS = frozenset([46])
 _WINDOWS_EPOCH = dt.datetime(1899, 12, 30)
 _MAC_EPOCH = dt.datetime(1904, 1, 1)
@@ -71,15 +72,10 @@ def _cell_ref(ref: str) -> tuple[int, int]:
 
 
 def unescape(text: str) -> str:
-    """`_x000D_` is a carriage return; `_x005F_` escapes the `_` of a
-    literal `_xHHHH_`. A character past the BMP comes as a surrogate pair."""
-    out = _ESCAPE.sub(lambda m: chr(int(m[1], 16)), text)
-    if not any("\ud800" <= c <= "\udfff" for c in out):
-        return out
     try:
-        return out.encode("utf-16", "surrogatepass").decode("utf-16")
-    except UnicodeDecodeError as exc:
-        raise Unreadable("unreadable (a string holds half of a character)") from exc
+        return _decode(text)
+    except BrokenText as exc:
+        raise Unreadable(f"unreadable ({exc})") from exc
 
 
 # --- number formats ---------------------------------------------------------
@@ -90,13 +86,28 @@ _LITERAL = re.compile(r'"[^"]*"|\\.|_.|\*.|\[(?![hms]+\])[^\]]*\]', re.IGNORECAS
 _ELAPSED = re.compile(r"\[(h+|m+|s+)\]", re.IGNORECASE)
 
 
-def _date_code(code: str) -> tuple[bool, bool]:
-    """(prints a date or time, as an elapsed duration) — read from the
-    code's first section, the one a positive number takes."""
+class _Kind(NamedTuple):
+    """What a number format prints: a date or time at all, a duration, and
+    a calendar day (a year, a day, or a month's name or number)."""
+    date: bool
+    elapsed: bool
+    day: bool
+
+
+_NUMBER = _Kind(False, False, False)
+
+
+def _date_code(code: str) -> _Kind:
+    """Read from the code's first section, the one a positive number takes.
+    An `m` is a month unless it follows an hour or comes before seconds."""
     first = _LITERAL.sub("", code.split(";")[0])
     if first.strip().lower() == "general":
-        return False, False
-    return bool(re.search(r"[dmyhs]", first, re.IGNORECASE)), bool(_ELAPSED.search(first))
+        return _NUMBER
+    if not re.search(r"[dmyhs]", first, re.IGNORECASE):
+        return _NUMBER
+    minutes = re.sub(r"(h+[^dmyhs]*)m+|m+([^dmyhs]*s)", r"\1\2", first, flags=re.IGNORECASE)
+    return _Kind(True, bool(_ELAPSED.search(first)),
+                 bool(re.search(r"[dym]", minutes, re.IGNORECASE)))
 
 
 class _Formats:
@@ -110,29 +121,30 @@ class _Formats:
             if cell_xfs is not None:
                 xfs = [_int(xf.get("numFmtId", "0"), "a number format id")
                        for xf in cell_xfs.findall(f"{main}xf")]
-        self._kind: list[tuple[bool, bool]] = []
+        self._kind: list[_Kind] = []
         for fid in xfs:
             if fid in codes:
                 self._kind.append(_date_code(codes[fid]))
             else:
-                self._kind.append((fid in _DATE_IDS, fid in _ELAPSED_IDS))
+                self._kind.append(_Kind(fid in _DATE_IDS, fid in _ELAPSED_IDS,
+                                        fid in _DATE_IDS and fid not in _TIME_IDS))
 
-    def kind(self, style: int) -> tuple[bool, bool]:
+    def kind(self, style: int) -> _Kind:
         # a style past the list is the default: General
-        return self._kind[style] if 0 <= style < len(self._kind) else (False, False)
+        return self._kind[style] if 0 <= style < len(self._kind) else _NUMBER
 
 
-def _date(serial: float, date1904: bool, elapsed: bool) -> object:
+def _date(serial: float, date1904: bool, kind: _Kind) -> object:
     """The value a date-formatted number stands for: a duration, a time of
     day, or a date and time to the millisecond. A serial no calendar holds
     stays the number it is. Below 1 the 1900 system has no day (Excel prints
-    the nonexistent 1900-01-00), so it is a time of day; the 1904 system's
-    serial 0 is 1904-01-01."""
-    if elapsed:
+    the nonexistent 1900-01-00), so it is a time of day; in the 1904 system
+    serial 0 is 1904-01-01, a day only a format printing one shows."""
+    if kind.elapsed:
         return dt.timedelta(milliseconds=round(serial * 86_400_000))
     day, fraction = divmod(serial, 1)
     clock = dt.timedelta(milliseconds=round(fraction * 86_400_000))
-    if not date1904 and 0 <= serial < 1 and clock.days == 0:
+    if 0 <= serial < 1 and clock.days == 0 and not (date1904 and kind.day):
         return (dt.datetime.min + clock).time()
     if date1904:
         epoch = _MAC_EPOCH
@@ -397,8 +409,8 @@ class _Workbook:
             except ValueError as exc:
                 raise Unreadable(f"unreadable (cell {ref} holds {raw!r} as a number)") from exc
             style = _int(node.get("s", "0"), "a style index")
-            is_date, elapsed = self.formats.kind(style)
-            kind, text = shown(_date(number, self.date1904, elapsed) if is_date else number)
+            fmt = self.formats.kind(style)
+            kind, text = shown(_date(number, self.date1904, fmt) if fmt.date else number)
         else:
             raise Unreadable(f"unreadable (cell {ref} has an unknown type {t!r})")
         return region(ref, kind, text, formula)

@@ -384,3 +384,28 @@ def test_regions_are_refused_for_a_workbook(tmp_path, capsys):
     assert read.main(["--input", str(xlsx), "--out", str(tmp_path / "o.json"),
                       "--policy", "local-only", "--regions", str(regions)]) == 2
     assert "no third reader for a workbook" in capsys.readouterr().err
+
+
+def test_a_text_starting_with_an_equals_sign_is_text(tmp_path):
+    xlsx = workbook(tmp_path / "eq.xlsx", {"S": '<row r="1"><c r="A1" t="s"><v>0</v></c></row>'},
+                    ["<t>=not a formula</t>"])
+    for reading in both(xlsx):
+        assert cells_of(first(reading))["A1"] == {"type": "s", "text": "=not a formula"}
+
+
+def test_a_carriage_return_is_read_as_one_by_both(tmp_path):
+    # Excel and XlsxWriter write a cell's CR as `_x000D_`; openpyxl hands it back undecoded
+    rows = ('<row r="1"><c r="A1" t="s"><v>0</v></c>'
+            '<c r="B1" t="inlineStr"><is><t>c_x000D_\nd</t></is></c>'
+            '<c r="C1" t="str"><f>A1</f><v>a_x000D_\nb</v></c></row>')
+    for reading in both(workbook(tmp_path / "cr.xlsx", {"S": rows}, ["<t>a_x000D_\nb</t>"])):
+        got = cells_of(first(reading))
+        assert (got["A1"]["text"], got["B1"]["text"], got["C1"]["text"]) == ("a\r\nb", "c\r\nd", "a\r\nb")
+
+
+def test_a_time_in_a_1904_workbook_is_a_time(tmp_path):
+    # a time-only format shows no date part, whatever the date system
+    rows = '<row r="1"><c r="A1" s="3"><v>0.6041666666666666</v></c></row>'
+    for reading in both(workbook(tmp_path / "t.xlsx", {"S": rows}, date1904=True)):
+        assert cells_of(first(reading))["A1"]["text"] == "14:30"
+

@@ -14,6 +14,28 @@ is no stored value."""
 
 import datetime as dt
 import math
+import re
+
+# ST_Xstring (ECMA-376 §22.9.2.19): a character XML cannot carry is written
+# `_xHHHH_`, and `_x005F_` escapes the `_` of a literal `_xHHHH_`
+_ESCAPE = re.compile(r"_x([0-9A-Fa-f]{4})_")
+
+
+class BrokenText(ValueError):
+    """An escaped string that decodes to half a character."""
+
+
+def unescape(text: str) -> str:
+    """A stored string as it reads: `_x000D_` is a carriage return. A
+    character past the BMP comes as a surrogate pair."""
+    out = _ESCAPE.sub(lambda m: chr(int(m[1], 16)), text)
+    if not any("\ud800" <= ch <= "\udfff" for ch in out):
+        return out
+    try:
+        return out.encode("utf-16", "surrogatepass").decode("utf-16")
+    except UnicodeDecodeError as exc:
+        raise BrokenText("a string holds half of a character") from exc
+
 
 # a float holds every integer up to here exactly: beyond it, `int()` would
 # print digits the file never stored

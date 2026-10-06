@@ -10,7 +10,13 @@ openpyxl gives a cell its cached value or its formula, never both: the
 workbook is loaded twice, once for each. It reads an empty cached value
 (`<v></v>`) as none at all, so a formula's empty result and a formula never
 calculated look alike to it. There it gives no type — it abstains on what
-it cannot tell, and never claims "no stored result" on its own."""
+it cannot tell, and never claims "no stored result" on its own.
+
+Two known places where it reads apart from our reader, each a dispute for
+judgment and never a false confirmation: a text holding a literal
+`_xHHHH_` (openpyxl drops the `_x005F_` that escapes it, so it decodes as
+a character), and a time whose serial falls on a half millisecond (the two
+round it apart)."""
 
 from pathlib import Path
 
@@ -18,21 +24,37 @@ import openpyxl
 from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
 
 from readers import Unreadable
-from readers.cells import region, shown
+from readers.cells import BrokenText, region, shown, unescape
 
 READER = {"reader": "openpyxl", "engine": "openpyxl", "version": openpyxl.__version__,
           "lineage": "openpyxl"}
 
 
-def _formula(value: object) -> str | None:
+def _formula(data_type: str, value: object) -> str | None:
+    """openpyxl's formula, by its data type: a text that starts with `=`
+    is still text."""
+    if data_type != "f":
+        return None
     if isinstance(value, ArrayFormula):
         return value.text
     if isinstance(value, DataTableFormula):
         # a what-if table: its formula is the input cells it runs on
         return f"=TABLE({value.r1 or ''},{value.r2 or ''})"
-    if isinstance(value, str) and value.startswith("="):
-        return value
-    return None
+    return str(value)
+
+
+def _text(data_type: str, value: object, ref: str) -> tuple[str | None, str]:
+    """openpyxl hands a string back as stored: its `_xHHHH_` escapes are
+    still in it (`_x000D_` for a carriage return), and are decoded here."""
+    if data_type == "e":
+        return "e", str(value)
+    kind, text = shown(value)
+    if kind != "s":
+        return kind, text
+    try:
+        return kind, unescape(text)
+    except BrokenText as exc:
+        raise Unreadable(f"unreadable (cell {ref}: {exc})") from exc
 
 
 def _load(path: Path, data_only: bool) -> dict[str, dict[str, tuple[str, object, str]]]:
@@ -78,10 +100,10 @@ def read(path: Path) -> dict[str, dict]:
         written = formulas.get(name, {})
         regions = []
         for ref in sorted(cached.keys() | written.keys(), key=_order):
-            formula = _formula(written[ref][1]) if ref in written else None
+            formula = _formula(*written[ref][:2]) if ref in written else None
             if ref in cached:
                 data_type, value, _ = cached[ref]
-                kind, text = ("e", str(value)) if data_type == "e" else shown(value)
+                kind, text = _text(data_type, value, ref)
             else:
                 kind, text = None, ""
             regions.append(region(ref, kind, text, formula))
