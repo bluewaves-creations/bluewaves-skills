@@ -225,6 +225,14 @@ class TestPixels:
             shown = Image.open(io.BytesIO(source.png(1)))
         assert shown.width >= 500 and shown.width * shown.height <= readers.MODEL_PIXELS
 
+    @pytest.mark.parametrize("size", [(9_000_000, 1), (1, 9_000_000), (3_000_000, 2)])
+    def test_even_a_one_pixel_strip_stays_within_the_bound(self, tmp_path, size):
+        # the 1-px floor must not push the area past the bound (R13-19)
+        Image.new("L", size, 255).save(tmp_path / "strip.png")
+        with readers.open_source(tmp_path / "strip.png") as source:
+            shown = Image.open(io.BytesIO(source.png(1)))
+        assert shown.width * shown.height <= readers.MODEL_PIXELS
+
     def test_a_small_image_is_never_enlarged(self, tmp_path):
         _text("Alpha 11").save(tmp_path / "photo.png")
         with readers.open_source(tmp_path / "photo.png") as source:

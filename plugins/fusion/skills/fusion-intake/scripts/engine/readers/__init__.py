@@ -192,9 +192,12 @@ def _bounded(image: Image.Image) -> bytes:
     area = image.width * image.height
     if area > MODEL_PIXELS:
         scale = (MODEL_PIXELS / area) ** 0.5
-        # floor, never round: the area must stay within the bound
-        image = image.resize((max(1, int(image.width * scale)), max(1, int(image.height * scale))),
-                             Image.Resampling.LANCZOS)
+        # floor, never round: the area must stay within the bound — and a
+        # side kept at 1 px makes the other give way (R13-19)
+        w, h = max(1, int(image.width * scale)), max(1, int(image.height * scale))
+        if w * h > MODEL_PIXELS:
+            w, h = (w, MODEL_PIXELS // w) if w <= h else (MODEL_PIXELS // h, h)
+        image = image.resize((w, h), Image.Resampling.LANCZOS)
     buf = io.BytesIO()
     image.save(buf, format="PNG")
     return buf.getvalue()
