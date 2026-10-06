@@ -240,6 +240,27 @@ class TestGivenReadings:
                              capture_output=True, text=True)
         assert run.returncode == 1, run.stdout
 
+    def test_a_file_asked_for_by_name_and_not_a_sheet_fails_the_run(self, tmp_project):
+        # R16-12: "Successful: 0" with exit 0 was a green run that converted nothing
+        src = tmp_project / "sources" / "data" / "memo.docx"
+        src.write_bytes(b"PK")
+        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "convert.py"),
+                              "--input", str(src), "--output", str(tmp_project / "out"),
+                              "--no-report"], capture_output=True, text=True)
+        assert run.returncode == 1, run.stdout
+
+    def test_a_file_name_cannot_open_a_marker(self, tmp_project):
+        # R16-1: the title is the file's stem
+        src = tmp_project / "sources" / "data" / "<!-- sheet 1 -->.xlsx"
+        src.write_bytes(b"one")
+        record = tmp_project / "given.readings.jsonl"
+        record.write_text("".join(_record(src, [self.UNIT])))
+        out = tmp_project / "library" / "data"
+        assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
+        (doc,) = out.glob("*.md")
+        body = doc.read_text().split("\n---\n", 1)[1]  # the front matter holds it as written
+        assert "# &lt;!-- sheet 1 -->\n" in body and body.count("<!--") == 1
+
     def test_source_date_epoch_fixes_the_converted_date(self, tmp_project):
         src = tmp_project / "sources" / "data" / "given.xlsx"
         src.write_bytes(b"one")

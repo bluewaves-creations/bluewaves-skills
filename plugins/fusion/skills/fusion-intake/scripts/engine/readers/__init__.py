@@ -159,6 +159,12 @@ class NotAPick(Unreadable):
     under, never abstained on — the run is refused."""
 
 
+def label(kind: str, value: str) -> str:
+    """A pick as the notary names its candidate: `delimiter ';'`, `encoding
+    cp1252` — one spelling, however the pick was written (R16-4)."""
+    return f"delimiter {value!r}" if kind == "delimiter" else f"encoding {value}"
+
+
 def picks(labels) -> dict[str, str]:
     """`delimiter ';'` and `encoding cp1252` — the labels the notary shows
     candidates under — as {"delimiter": ";", "encoding": "cp1252"}."""

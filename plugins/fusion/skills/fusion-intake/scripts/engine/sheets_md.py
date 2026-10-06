@@ -83,10 +83,13 @@ def _columns(runs: list[str]) -> set[int]:
 
 
 def text(value: str) -> str:
-    """A cell's text, safe in a table row: a `|` cannot end the cell, a line
-    break cannot end the row, and a `<` cannot open a marker or a tag. A
-    backslash is doubled, so one before a `|` never escapes it away."""
-    value = value.replace("\\", "\\\\").replace("|", "\\|").replace("<", "&lt;")
+    """A cell's text, or a name, safe in a table row or a heading: a `|`
+    cannot end the cell, a line break cannot end the row, and a `<` cannot
+    open a marker or a tag. A backslash is doubled, so one before a `|`
+    never escapes it away; a `&` is written `&amp;`, so a stored `&lt;`
+    never reads as `<` (R16-9)."""
+    value = (value.replace("&", "&amp;").replace("\\", "\\\\").replace("|", "\\|")
+             .replace("<", "&lt;"))
     return _NEWLINE.sub("<br>", value)
 
 
@@ -127,9 +130,11 @@ def _picked(reading: dict) -> Iterator[str]:
     for pick in reading.get("chosen", []):
         among = pick["candidates"]
         kind = "delimiter" if "delimiter" in among[0] else "encoding"
-        mine = next(c for c in among
-                    if pick["label"] == (f"delimiter {c['delimiter']!r}" if kind == "delimiter"
-                                         else f"encoding {c['encoding']}"))
+        mine = next((c for c in among
+                     if pick["label"] == (f"delimiter {c['delimiter']!r}" if kind == "delimiter"
+                                          else f"encoding {c['encoding']}")), None)
+        if mine is None:
+            raise RecordError(f"{pick['label']} is none of its candidates")
         yield (f"Read under {'delimiter' if kind == 'delimiter' else 'code page'} "
                f"{_named(mine)}, as a person picked it among "
                f"{', '.join(_named(c) for c in among)}.\n\n")
@@ -253,12 +258,25 @@ def _plan(path: Path) -> dict[int, _Sheet]:
         found = _unit_rows(unit)
         merges = _merges(first)
         hidden = frozenset(_columns(first.get("hidden_columns", [])))
-        width = max([c for _, c in found.cells] + [right for *_, right, _ in merges]
-                    + list(hidden), default=0)
+        # what is hidden past the last cell widens nothing: Excel hides F:XFD
+        # to tidy a sheet, and the table would run 16,384 columns (R16-3)
+        width = max([c for _, c in found.cells] + [right for *_, right, _ in merges], default=0)
         before = plans.get(unit["_sheet"], _Sheet(0, frozenset(), ()))
         plans[unit["_sheet"]] = _Sheet(max(width, before.width), hidden | before.hidden_columns,
                                        before.merges + tuple(merges))
     return plans
+
+
+def _runs(columns: list[int]) -> str:
+    """Columns as their runs: 3, 6, 7, 8 are `C, F:H`."""
+    out: list[list[int]] = []
+    for c in sorted(columns):
+        if out and c == out[-1][-1] + 1:
+            out[-1].append(c)
+        else:
+            out.append([c])
+    return ", ".join(_letters(r[0]) if len(r) == 1 else f"{_letters(r[0])}:{_letters(r[-1])}"
+                     for r in out)
 
 
 def _line(values: list[str]) -> str:
@@ -336,7 +354,7 @@ def render(path: Path) -> Iterator[str]:
         rows = unit.get("rows")
         marker = f"<!-- sheet {n}" + (f" rows {rows[0]}–{rows[1]}" if rows else "") + " -->\n\n"
         if n != current:
-            yield ("" if current is None else "\n") + marker + f"## {unit.get('name', '')}\n\n"
+            yield ("" if current is None else "\n") + marker + f"## {text(unit.get('name', ''))}\n\n"
             first = (unit.get("readings") or [{}])[0]
             state = first.get("state", "visible")
             if state != "visible":
@@ -344,6 +362,8 @@ def render(path: Path) -> Iterator[str]:
             if first.get("default_rows") == "hidden":
                 yield "Rows hidden by default: a row the sheet does not list is hidden.\n\n"
             yield from _picked(first)
+            if past := [c for c in plans[n].hidden_columns if c > plans[n].width]:
+                yield f"Hidden columns past the table: {_runs(past)}.\n\n"
             current, sweep = n, _Sweep(plans[n].merges)
         else:
             yield "\n" + marker

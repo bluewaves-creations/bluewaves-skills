@@ -39,8 +39,8 @@ from typing import Dict, List
 
 import openpyxl
 
-from sheets_md import SHEET_SUFFIXES, RecordError, check_source, render
-import openpyxl
+from sheets_md import SHEET_SUFFIXES, RecordError, check_source, render, text
+
 
 def _today() -> str:
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
@@ -174,7 +174,8 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
 
         # a domain extractor reads its metadata from the workbook; the cells
         # below still come from the readings alone
-        content = f"# {display_name}\n"
+        # a file's name is text like a cell's: it may hold `<` or a line break (R16-1)
+        content = f"# {text(display_name)}\n"
         if registered() and file_path.suffix.lower() in (".xlsx", ".xlsm"):
             wb = openpyxl.load_workbook(file_path, data_only=True)
             try:
@@ -519,6 +520,12 @@ Examples:
 
             if ext in SHEET_SUFFIXES:
                 convert_sheets(file_path, out_dir, project_root, readings=args.readings, **common)
+            elif input_path.is_file():
+                # asked for by name, a file left unconverted is an error (R16-12)
+                results["errors"].append({"file": str(file_path), "error":
+                                          "convert.py renders sheets; prepare.py routes the rest"})
+            else:
+                results["skipped"].append(str(file_path))
 
     if not args.dry_run and not args.no_report:
         print("\nGenerating report...")

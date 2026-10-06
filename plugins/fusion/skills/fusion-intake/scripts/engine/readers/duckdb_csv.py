@@ -45,7 +45,7 @@ from pathlib import Path
 import charset_normalizer
 import duckdb
 
-from readers import Unreadable, picks
+from readers import Unreadable, label, picks
 from readers.cells import Shape, letters, region
 
 READER = {"reader": "duckdb", "engine": "duckdb", "version": duckdb.__version__,
@@ -224,8 +224,8 @@ class _File:
                                         min(max(2 * len(columns), _WIDE), _MAX_COL))
         self.found: dict[str, object] = {"encoding": found,
                                          "delimiter": self._params.get("delim", ",")}
-        if chosen:
-            self.found["told"] = list(chosen)
+        if given:
+            self.found["told"] = [label(kind, value) for kind, value in given.items()]
 
     def _rejected(self, width: int) -> tuple[int, dict[int, str]]:
         """(the rows DuckDB returns at `width`, each record it rejects by its

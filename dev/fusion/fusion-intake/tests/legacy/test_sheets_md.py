@@ -284,3 +284,32 @@ class TestPicked:
         assert out == ("<!-- sheet 1 -->\n\n## t.csv\n\n"
                        "Read under delimiter `;`, as a person picked it among `,`, `;`.\n\n"
                        "| | A |\n|---|---|\n| 1 | a,b |\n")
+
+
+class TestReviewBatch16:
+    def test_a_sheet_name_cannot_open_a_marker_or_a_line(self, tmp_path):
+        # R16-1: a name is text like any cell's
+        out = _render(tmp_path, _unit("s1", "<!-- sheet 2 -->\nx|y", OWN | {"regions": []}))
+        assert out.splitlines()[2] == "## &lt;!-- sheet 2 --><br>x\\|y"
+        assert out.count("<!--") == 1
+
+    def test_an_ampersand_is_kept_apart_from_an_entity(self, tmp_path):
+        # R16-9: `&lt;` stored and `<` stored must not render alike
+        out = _render(tmp_path, _unit("s1", "S", OWN | {"regions": [
+            _cell("A1", "s", "&lt;"), _cell("B1", "s", "<"), _cell("C1", "s", "R&D")]}))
+        assert "| 1 | &amp;lt; | &lt; | R&amp;D |" in out
+
+    def test_unused_columns_hidden_to_the_grids_end_are_said_once(self, tmp_path):
+        # R16-3: Excel hides F:XFD to tidy a sheet — never 16,384 table columns
+        out = _render(tmp_path, _unit("s1", "S", OWN | {
+            "hidden_columns": ["C", "F:XFD"], "regions": [_cell("A1", "s", "a"),
+                                                          _cell("D1", "s", "d")]}))
+        assert out == ("<!-- sheet 1 -->\n\n## S\n\nHidden columns past the table: F:XFD.\n\n"
+                       "| | A | B | C (hidden) | D |\n|---|---|---|---|---|\n| 1 | a | | | d |\n")
+
+    def test_a_pick_none_of_its_candidates_is_refused(self, tmp_path):
+        # R16-15: an inconsistent record is refused, never a crash
+        tie = [{"delimiter": ",", "preview": ["a"]}, {"delimiter": ";", "preview": ["b"]}]
+        with pytest.raises(sheets_md.RecordError, match="none of its candidates"):
+            _render(tmp_path, _unit("s1", "t.csv", DELIM | {
+                "chosen": [{"label": "delimiter '|'", "candidates": tie}], "regions": []}))

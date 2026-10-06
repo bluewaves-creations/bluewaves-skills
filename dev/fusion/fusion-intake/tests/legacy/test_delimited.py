@@ -589,3 +589,23 @@ class TestPicked:
         assert read.main(["--input", str(workbook(tmp_path / "b.xlsx", {"S": C76})),
                           "--out", str(out), "--dialect", "delimiter ';'"]) == 2
         assert "--dialect is for delimited text" in capsys.readouterr().err
+
+
+class TestReviewBatch16:
+    def test_a_pick_is_recorded_as_one_label_however_it_is_spelt(self, tmp_path):
+        # R16-4: `delimiter ";"` is `delimiter ';'` to both readers
+        path = write(tmp_path, "t.csv", TestPicked.TIE)
+        out = tmp_path / "t.readings.jsonl"
+        assert read.main(["--input", str(path), "--out", str(out),
+                          "--dialect", 'delimiter ";"']) == 0
+        (unit,) = read.load_record(out)["units"]
+        ours, duck = unit["readings"]
+        assert ours["chosen"][0]["label"] == duck["told"][0] == "delimiter ';'"
+
+    def test_a_delimiter_pick_before_the_code_page_is_refused(self, tmp_path, capsys):
+        # R16-10: the file waits for its code page first; the pick was ignored
+        path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
+        out = tmp_path / "v.readings.jsonl"
+        assert read.main(["--input", str(path), "--out", str(out),
+                          "--dialect", "delimiter '|'"]) == 2
+        assert "its code page waits for judgment first" in capsys.readouterr().err

@@ -34,7 +34,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from readers import NotAPick, Unreadable, picks
+from readers import NotAPick, Unreadable, label, picks
 from readers.cells import Shape, letters, region
 
 READER = {"reader": "own delimited", "engine": "delimited", "version": "1",
@@ -243,6 +243,10 @@ class _File:
         if "encoding" in given and len(pages) < 2:
             raise NotAPick("it waits for no pick of its encoding")
         if len(pages) > 1:
+            if "encoding" not in given and "delimiter" in given:
+                # a delimiter is found in text, and the text waits for its code page
+                raise NotAPick("its code page waits for judgment first: pick it, then the "
+                               "delimiter if the file still waits for one")
             if "encoding" not in given:
                 self._candidates = pages
                 self.found: dict[str, object] = {"candidates": pages}
@@ -278,8 +282,7 @@ class _File:
         """`value`, recorded as picked among `among`; refused if none of them."""
         if value not in [c[kind] for c in among]:
             raise NotAPick(f"{kind} {value!r} is none of its candidates")
-        self._chosen.append({"label": f"delimiter {value!r}" if kind == "delimiter"
-                             else f"encoding {value}", "candidates": among})
+        self._chosen.append({"label": label(kind, value), "candidates": among})
         return value
 
     def _split(self) -> bool:
