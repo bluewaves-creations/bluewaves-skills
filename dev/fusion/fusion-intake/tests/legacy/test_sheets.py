@@ -301,9 +301,11 @@ def test_read_writes_a_sheet_per_unit_read_by_both(tmp_path):
     xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76, "Notes": ""})
     out = tmp_path / "budget.readings.json"
     assert read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"]) == 0
-    record = json.loads(out.read_text(encoding="utf-8"))
+    record = read.load_record(out)
     assert [(u["id"], u["kind"], u["name"]) for u in record["units"]] == [
         ("s1", "sheet", "Data"), ("s2", "sheet", "Notes")]
+    # within 10,000 rows a sheet is one unit, the whole sheet
+    assert not any("rows" in u for u in record["units"])
     assert [len(u["readings"]) for u in record["units"]] == [2, 2]
     assert cells_of(record["units"][0]["readings"][0]) == C76_CELLS
 
@@ -367,7 +369,7 @@ def test_a_strict_workbook_is_read_by_ours_while_openpyxl_abstains(tmp_path, cap
     out = tmp_path / "strict.json"
     assert read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"]) == 0
     assert "openpyxl abstains" in capsys.readouterr().err
-    unit = json.loads(out.read_text(encoding="utf-8"))["units"][0]
+    unit = read.load_record(out)["units"][0]
     assert [r["reader"] for r in unit["readings"]] == ["own SpreadsheetML"]
 
 
@@ -435,3 +437,103 @@ def test_a_package_its_parts_cannot_back_is_unreadable(tmp_path, part, change):
     xlsx = _rewrite(workbook(tmp_path / "p.xlsx", {"S": C76}, ["<t>x</t>"]), part, change)
     with pytest.raises(readers.Unreadable, match="unreadable"):
         sheetml.read(xlsx)
+
+
+# --- large sheets: row blocks, streamed (ADR "A 320k-row sheet, measured") ---
+
+def _numbers(rows) -> str:
+    return "".join(f'<row r="{r}"><c r="A{r}"><v>{r}</v></c></row>' for r in rows)
+
+
+def _read(tmp_path, xlsx) -> tuple[int, dict | None]:
+    out = tmp_path / "w.readings.jsonl"
+    code = read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"])
+    return code, read.load_record(out) if out.exists() else None
+
+
+def test_a_sheet_past_10000_rows_reads_as_row_blocks(tmp_path):
+    xlsx = workbook(tmp_path / "big.xlsx", {"Orders": _numbers(range(1, 25_001)),
+                                            "Notes": _numbers([1])})
+    code, record = _read(tmp_path, xlsx)
+    assert code == 0
+    assert [(u["id"], u["name"], u.get("rows")) for u in record["units"]] == [
+        ("s1r1", "Orders", [1, 10_000]), ("s1r10001", "Orders", [10_001, 20_000]),
+        ("s1r20001", "Orders", [20_001, 30_000]), ("s2", "Notes", None)]
+    counts = [[len(r["regions"]) for r in u["readings"]] for u in record["units"]]
+    assert counts == [[10_000, 10_000], [10_000, 10_000], [5_000, 5_000], [1, 1]]
+    third = record["units"][2]["readings"][0]["regions"]
+    assert (third[0]["ref"], third[-1]["ref"]) == ("A20001", "A25000")
+
+
+def test_a_block_with_no_cell_is_not_listed(tmp_path):
+    xlsx = workbook(tmp_path / "sparse.xlsx", {"S": _numbers([3, 45_000])})
+    _, record = _read(tmp_path, xlsx)
+    assert [(u["id"], u["rows"]) for u in record["units"]] == [
+        ("s1r1", [1, 10_000]), ("s1r40001", [40_001, 50_000])]
+
+
+def test_the_record_is_json_lines_one_unit_per_line(tmp_path):
+    xlsx = workbook(tmp_path / "big.xlsx", {"S": _numbers(range(1, 10_002))})
+    _read(tmp_path, xlsx)
+    head, *units = (tmp_path / "w.readings.jsonl").read_text(encoding="utf-8").split("\n")[:-1]
+    assert set(json.loads(head)) == {"schema", "space", "policy", "source"}
+    assert [json.loads(u)["id"] for u in units] == ["s1r1", "s1r10001"]
+
+
+def test_a_reader_lacking_a_block_reads_it_empty(tmp_path):
+    """Both readers read the sheet: one finding nothing in a block is a
+    reading of it, never an absence that would leave it single reader."""
+    class Book:
+        names = ["S"]
+
+        def __init__(self, rows):
+            self._rows = rows
+
+        def rows(self, name):
+            return iter(self._rows)
+
+    ours = Book([(5, [cells.region("A5", "n", "5", None)]),
+                 (12_000, [cells.region("A12000", "n", "1", None)])])
+    theirs = Book([(5, [cells.region("A5", "n", "5", None)])])
+    units = list(read.sheet_units([(sheetml.READER, ours), (openpyxl_reader.READER, theirs)]))
+    assert [(u["id"], [len(r["regions"]) for r in u["readings"]]) for u in units] == [
+        ("s1r1", [1, 1]), ("s1r10001", [1, 0])]
+
+
+def test_rows_out_of_order_are_refused_by_our_reader(tmp_path, capsys):
+    """openpyxl's read-only parse skips a row that comes back after a later
+    one; ours refuses the file, naming it, and openpyxl reads alone."""
+    xlsx = workbook(tmp_path / "o.xlsx", {"S": _numbers([1, 12_000, 5])})
+    code, record = _read(tmp_path, xlsx)
+    assert code == 0
+    assert "own SpreadsheetML abstains: unreadable (row 5 comes after row 12000)" in (
+        capsys.readouterr().err)
+    assert {r["reader"] for u in record["units"] for r in u["readings"]} == {"openpyxl"}
+
+
+def test_a_reader_failing_mid_workbook_abstains_from_all_of_it(tmp_path, capsys):
+    """Sheet 1 reads, then our reader meets a shared formula never given:
+    its reading of sheet 1 is withdrawn too — a reader that could not read
+    the file vouches for none of it."""
+    bad = '<row r="1"><c r="A1"><f t="shared" si="0"/><v>3</v></c></row>'
+    xlsx = workbook(tmp_path / "m.xlsx", {"Fine": C76, "Bad": bad})
+    code, record = _read(tmp_path, xlsx)
+    assert code == 0
+    assert "own SpreadsheetML abstains" in capsys.readouterr().err
+    assert [[r["reader"] for r in u["readings"]] for u in record["units"]] == [
+        ["openpyxl"], ["openpyxl"]]
+    assert not list(tmp_path.glob(".*.tmp"))
+
+
+def test_a_workbook_both_readers_fail_on_writes_nothing(tmp_path, capsys):
+    xlsx = workbook(tmp_path / "x.xlsx", {"S": '<row r="1"><c r="1A"><v>1</v></c></row>'})
+    code, record = _read(tmp_path, xlsx)
+    assert code == 1 and record is None
+    assert not list(tmp_path.glob(".*.tmp"))
+
+
+def test_the_judge_refuses_a_workbook_rather_than_crash(tmp_path):
+    # judge.py takes a source's units from here: a workbook's cells have no judge yet
+    xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76})
+    with pytest.raises(read.Refused, match="no judge reads a workbook's cells yet"):
+        read.units_of(xlsx)

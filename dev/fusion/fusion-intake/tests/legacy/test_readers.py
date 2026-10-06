@@ -113,7 +113,7 @@ class TestReadingsRecord:
         out = tmp_path / "r.json"
         code, _ = self._run(["--input", str(two_page_pdf), "--out", str(out)], capsys)
         assert code == 0
-        rec = json.loads(out.read_text(encoding="utf-8"))
+        rec = read.load_record(out)
         assert rec["schema"] == "shaping.readings/1"
         assert rec["space"] == "page-unit-tl"
         assert rec["policy"] == "local-preferred"
@@ -131,7 +131,7 @@ class TestReadingsRecord:
     def test_on_this_mac_every_page_has_two_lineages(self, two_page_pdf, tmp_path, capsys):
         out = tmp_path / "r.json"
         self._run(["--input", str(two_page_pdf), "--out", str(out)], capsys)
-        rec = json.loads(out.read_text(encoding="utf-8"))
+        rec = read.load_record(out)
         for u in rec["units"]:
             assert sorted(r["lineage"] for r in u["readings"]) == ["apple-vision-ocr", "pdf-text"]
 
@@ -141,13 +141,13 @@ class TestReadingsRecord:
         code, streams = self._run(["--input", str(two_page_pdf), "--out", str(out)], capsys)
         assert code == 0
         assert streams.out == "" and streams.err == ""
-        rec = json.loads(out.read_text(encoding="utf-8"))
+        rec = read.load_record(out)
         assert all([r["lineage"] for r in u["readings"]] == ["pdf-text"] for u in rec["units"])
 
     def test_policy_is_recorded(self, two_page_pdf, tmp_path, capsys):
         out = tmp_path / "r.json"
         self._run(["--input", str(two_page_pdf), "--out", str(out), "--policy", "local-only"], capsys)
-        assert json.loads(out.read_text(encoding="utf-8"))["policy"] == "local-only"
+        assert read.load_record(out)["policy"] == "local-only"
 
     def test_a_type_without_a_reader_is_refused_by_name(self, tmp_path, capsys):
         src = tmp_path / "interview.m4a"
@@ -185,12 +185,12 @@ class TestReadingsRecord:
         pdf = _pdf(tmp_path / "blank.pdf", [[(60, 120, "x")], []])
         out = tmp_path / "r.json"
         self._run(["--input", str(pdf), "--out", str(out)], capsys)
-        units = json.loads(out.read_text(encoding="utf-8"))["units"]
+        units = read.load_record(out)["units"]
         assert [(u["id"], len(u["readings"])) for u in units] == [("p1", 1), ("p2", 0)]
 
     def test_the_hash_is_the_source_bytes_and_no_temp_file_remains(self, two_page_pdf, tmp_path, capsys):
         out = tmp_path / "r.json"
         self._run(["--input", str(two_page_pdf), "--out", str(out)], capsys)
-        rec = json.loads(out.read_text(encoding="utf-8"))
+        rec = read.load_record(out)
         assert rec["source"]["sha256"] == hashlib.sha256(two_page_pdf.read_bytes()).hexdigest()
         assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []

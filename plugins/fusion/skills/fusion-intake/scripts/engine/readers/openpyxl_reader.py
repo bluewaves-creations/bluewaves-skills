@@ -18,9 +18,12 @@ judgment and never a false confirmation: a text holding a literal
 a character), and a time whose serial falls on a half millisecond (the two
 round it apart)."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import openpyxl
+from openpyxl.utils.cell import get_column_letter
 from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
 
 from readers import Unreadable
@@ -57,55 +60,91 @@ def _text(data_type: str, value: object, ref: str) -> tuple[str | None, str]:
         raise Unreadable(f"unreadable (cell {ref}: {exc})") from exc
 
 
-def _load(path: Path, data_only: bool) -> dict[str, dict[str, tuple[str, object, str]]]:
-    """Per sheet, in workbook order: ref -> (openpyxl's data type, value,
-    ref) for every cell openpyxl holds a value for. All of openpyxl's own
-    parsing happens here, inside the guard."""
-    try:
-        wb = openpyxl.load_workbook(path, data_only=data_only, read_only=False)
+def _guarded(rows: Iterator) -> Iterator:
+    """openpyxl's rows, parsed one at a time: only its own parsing is
+    guarded, so a fault of ours, between rows, still crashes visibly."""
+    while True:
         try:
-            if not wb.sheetnames:
-                # a workbook holds at least one sheet: openpyxl read past them
-                # (a Strict-flavour file), and an empty answer is no reading
-                raise Unreadable("unreadable (openpyxl found no sheet)")
-            out: dict[str, dict[str, tuple[str, object, str]]] = {}
-            for name in wb.sheetnames:
-                ws = wb[name]
-                cells: dict[str, tuple[str, object, str]] = {}
-                # a chartsheet has no cells
-                for row in getattr(ws, "iter_rows", lambda: ())():
-                    for c in row:
-                        if c.value is not None:
-                            cells[c.coordinate] = (c.data_type, c.value, c.coordinate)
-                out[name] = cells
-            return out
-        finally:
-            wb.close()
-    except Unreadable:
-        raise
+            row = next(rows)
+        except StopIteration:
+            return
+        except Exception as exc:  # noqa: BLE001 — any failure inside openpyxl is the file's
+            raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
+        yield row
+
+
+def _open(path: Path, data_only: bool):
+    try:
+        return openpyxl.load_workbook(path, read_only=True, data_only=data_only)
     except Exception as exc:  # noqa: BLE001 — any failure inside openpyxl is the file's
         raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
 
 
-def _order(ref: str) -> tuple[int, int]:
-    from openpyxl.utils.cell import coordinate_to_tuple
-    return coordinate_to_tuple(ref)
+class _Book:
+    """Both of openpyxl's loads, read-only so a sheet streams row by row:
+    one gives each cell's cached value, the other its formula."""
+
+    def __init__(self, path: Path) -> None:
+        self._values = _open(path, data_only=True)
+        try:
+            self._formulas = _open(path, data_only=False)
+        except BaseException:
+            self._values.close()
+            raise
+        if not self._values.sheetnames:
+            self.close()
+            # a workbook holds at least one sheet: openpyxl read past them
+            # (a Strict-flavour file), and an empty answer is no reading
+            raise Unreadable("unreadable (openpyxl found no sheet)")
+        self.names: list[str] = list(self._values.sheetnames)
+
+    def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
+        """(row number, its cells in column order) for each row holding a
+        cell. openpyxl's read-only parse skips a row that comes after a later
+        one; our reader refuses such a file, so openpyxl then reads it alone."""
+        values, formulas = self._values[name], self._formulas[name]
+        # a chartsheet has no cells
+        if not hasattr(values, "iter_rows"):
+            return
+        for ws in (values, formulas):
+            # a stale <dimension> would cut the read short: read to the last row
+            ws.reset_dimensions()
+        for cached_row, written_row in zip(_guarded(values.iter_rows()),
+                                           _guarded(formulas.iter_rows()), strict=True):
+            cached = {c.column: c for c in cached_row if c.value is not None}
+            written = {c.column: c for c in written_row if c.value is not None}
+            if not (cached or written):
+                continue
+            row = next(iter((cached or written).values())).row
+            regions = []
+            for column in sorted(cached.keys() | written.keys()):
+                ref = f"{get_column_letter(column)}{row}"
+                w = written.get(column)
+                formula = None if w is None else _formula(w.data_type, w.value)
+                if column in cached:
+                    kind, text = _text(cached[column].data_type, cached[column].value, ref)
+                else:
+                    kind, text = None, ""
+                regions.append(region(ref, kind, text, formula))
+            yield row, regions
+
+    def close(self) -> None:
+        self._values.close()
+        self._formulas.close()
+
+
+@contextmanager
+def open_book(path: Path) -> Iterator[_Book]:
+    """The workbook's sheet names, and each sheet's rows on demand."""
+    book = _Book(path)
+    try:
+        yield book
+    finally:
+        book.close()
 
 
 def read(path: Path) -> dict[str, dict]:
-    """Every sheet's reading, by name, in openpyxl's order."""
-    values, formulas = _load(path, data_only=True), _load(path, data_only=False)
-    out = {}
-    for name, cached in values.items():
-        written = formulas.get(name, {})
-        regions = []
-        for ref in sorted(cached.keys() | written.keys(), key=_order):
-            formula = _formula(*written[ref][:2]) if ref in written else None
-            if ref in cached:
-                data_type, value, _ = cached[ref]
-                kind, text = _text(data_type, value, ref)
-            else:
-                kind, text = None, ""
-            regions.append(region(ref, kind, text, formula))
-        out[name] = READER | {"regions": regions}
-    return out
+    """Every sheet's reading whole, by name, in openpyxl's order."""
+    with open_book(path) as book:
+        return {name: READER | {"regions": [c for _, row in book.rows(name) for c in row]}
+                for name in book.names}

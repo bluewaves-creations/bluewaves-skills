@@ -101,7 +101,7 @@ def _shown(body: dict) -> Image.Image:
 def _read(src: Path, tmp_path: Path, *extra: str) -> tuple[int, dict | None]:
     out = tmp_path / "r.json"
     code = read.main(["--input", str(src), "--out", str(out), "--policy", "local-only", *extra])
-    return code, json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+    return code, read.load_record(out) if out.exists() else None
 
 
 class TestFrames:

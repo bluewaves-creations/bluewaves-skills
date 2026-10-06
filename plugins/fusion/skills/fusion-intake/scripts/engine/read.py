@@ -12,18 +12,20 @@
 # ///
 """Read a source with every independent reader available — no reconciling.
 
-Writes one readings record (`shaping.readings/1`) for the notary
-(`shaping verify`) to align, reconcile and stamp. Each available reader
+Writes one readings record (`shaping.readings/1`), as JSON Lines — a header,
+then one unit per line — for the notary (`shaping verify`) to align,
+reconcile and stamp. Each available reader
 reads every unit alone; a unit no reader could read is still listed, with
 no readings, so nothing goes silently missing.
 
-    uv run <doc-converter>/scripts/read.py --input rapport.pdf --out rapport.readings.json \
+    uv run <doc-converter>/scripts/read.py --input rapport.pdf --out rapport.readings.jsonl \
         [--policy local-only|local-preferred|cloud-ok] [--regions disagreements.json]
 
 A PDF's units are its pages (`p1`…); an image's are its frames (`f1`…),
 read by the pixels' readers alone; a workbook's are its sheets (`s1`…, each
 naming its sheet), read cell by cell by our own SpreadsheetML reader and by
-openpyxl.
+openpyxl — a sheet past 10,000 rows as one unit per block of rows (`s1r1`,
+`s1r10001`…).
 
 `--regions` takes what `shaping verify --json` printed (the object or its
 `disagreements` array) and re-reads only those stretches, with the third
@@ -37,11 +39,14 @@ re-read with.
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
 import sys
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
+from typing import Protocol
 
 import pymupdf
 
@@ -99,30 +104,115 @@ def units_of(path: Path) -> tuple[Family, int]:
     if fam is None:
         raise Refused("no reader for this type")
     if fam is SHEETS:
-        return fam, len(read_sheets(path))
+        raise Refused("no judge reads a workbook's cells yet: decide its disputed cells "
+                      "with shaping verify --decide")
     return fam, (page_count(path) if fam.text_layer else frame_count(path))
 
 
-def read_sheets(path: Path) -> list[dict]:
-    """Every sheet a reader found, in workbook order, with each reader's
-    reading. A reader that fails on the file abstains, saying why; only
-    when every reader fails is the workbook unreadable."""
-    found: list[dict[str, dict]] = []
-    failed: list[Unreadable] = []
-    for reader in (sheetml, openpyxl_reader):
-        try:
-            found.append(reader.read(path))
-        except Unreadable as exc:
-            failed.append(exc)
-            print(f"read.py: {path.name}: {reader.READER['reader']} abstains: {exc}",
-                  file=sys.stderr)
-    if not found:
-        raise failed[0]
-    # our reader's order where it read: a sheet only the other lists comes after
-    names = list(dict.fromkeys(name for f in found for name in f))
-    return [{"id": f"{SHEETS.prefix}{n}", "kind": SHEETS.kind, "name": name,
-             "readings": [f[name] for f in found if name in f]}
-            for n, name in enumerate(names, 1)]
+# a sheet past this many rows is read in blocks of it: one block peaks near
+# 0.2 GB on either side, a 320k-row sheet whole at 4–6 GB (ADR 14.1)
+BLOCK = 10_000
+
+
+class Book(Protocol):
+    names: list[str]
+
+    def rows(self, name: str) -> Iterable[tuple[int, list[dict]]]: ...
+
+
+class Abstains(Exception):
+    """A reader that failed on the workbook: it reads none of it."""
+
+    def __init__(self, reader: str, cause: Unreadable) -> None:
+        super().__init__(f"{reader} abstains: {cause}")
+        self.reader, self.cause = reader, cause
+
+
+def _blocks(reader: str, rows: Iterable[tuple[int, list[dict]]],
+            size: int) -> Iterator[tuple[int, list[dict]]]:
+    """(first row, cells) for each block of `size` rows holding a cell. A
+    row coming after a later one would land in a block already written."""
+    first, cells, last = 0, [], 0
+    try:
+        for row, found in rows:
+            if row <= last:
+                raise Unreadable(f"unreadable (row {row} comes after row {last})")
+            last = row
+            start = (row - 1) // size * size + 1
+            if start != first and cells:
+                yield first, cells
+                cells = []
+            first = start
+            cells += found
+    except Unreadable as exc:
+        raise Abstains(reader, exc) from exc
+    if cells:
+        yield first, cells
+
+
+def _merged(mine: list[tuple[dict, Iterator[tuple[int, list[dict]]]]]
+            ) -> Iterator[tuple[int, list[dict]]]:
+    """Each block any reader holds a cell in, with every reader's reading of
+    it: a reader that read the sheet and found nothing there read it empty.
+    A stream moves on only once its block is handed over, so one block at a
+    time is held, never the next one too."""
+    heads = [next(stream, None) for _, stream in mine]
+    while any(h is not None for h in heads):
+        start = min(h[0] for h in heads if h is not None)
+        taken = [h is not None and h[0] == start for h in heads]
+        readings = [meta | {"regions": heads[i][1] if taken[i] else []}
+                    for i, (meta, _) in enumerate(mine)]
+        heads = [None if t else h for h, t in zip(heads, taken, strict=True)]
+        yield start, readings
+        del readings
+        heads = [next(stream, None) if t else h
+                 for (_, stream), h, t in zip(mine, heads, taken, strict=True)]
+
+
+def sheet_units(books: list[tuple[dict, Book]], size: int = BLOCK) -> Iterator[dict]:
+    """Every sheet a reader lists, in our reader's order where it read, as
+    units streamed one at a time. A sheet whose cells all lie in its first
+    `size` rows is one unit (`s1`); a longer one is a unit per block holding
+    a cell, each naming its first row (`s1r1`, `s1r10001`) and its rows."""
+    # a sheet only one reader lists comes after
+    names = list(dict.fromkeys(name for _, book in books for name in book.names))
+    for n, name in enumerate(names, 1):
+        blocks = _merged([(meta, _blocks(meta["reader"], book.rows(name), size))
+                          for meta, book in books if name in book.names])
+        pending = [head] if (head := next(blocks, None)) else []
+        if head is not None and head[0] == 1 and (after := next(blocks, None)):
+            pending.append(after)
+            del after
+        del head
+        if len(pending) < 2 and (not pending or pending[0][0] == 1):
+            readings = pending[0][1] if pending else [meta | {"regions": []} for meta, book in books
+                                                      if name in book.names]
+            yield {"id": f"{SHEETS.prefix}{n}", "kind": SHEETS.kind, "name": name,
+                   "readings": readings}
+            continue
+        for start, readings in _drain(pending, blocks):
+            yield {"id": f"{SHEETS.prefix}{n}r{start}", "kind": SHEETS.kind, "name": name,
+                   "rows": [start, start + size - 1], "readings": readings}
+            del readings
+
+
+def _drain(pending: list, rest: Iterator) -> Iterator:
+    """The blocks already taken, then the rest — each let go once handed over."""
+    while pending:
+        yield pending.pop(0)
+    yield from rest
+
+
+def read_sheets(path: Path, readers: Sequence = (sheetml, openpyxl_reader)) -> Iterator[dict]:
+    """Every unit of a workbook, streamed, read by each of `readers`."""
+    with contextlib.ExitStack() as stack:
+        books = []
+        for reader in readers:
+            try:
+                books.append((reader.READER, stack.enter_context(reader.open_book(path))))
+            except Unreadable as exc:
+                raise Abstains(reader.READER["reader"], exc) from exc
+        yield from sheet_units(books)
 
 
 def frame_count(path: Path) -> int:
@@ -135,13 +225,7 @@ def frame_count(path: Path) -> int:
 
 
 def read_source(path: Path, policy: str, requests: Requests | None) -> list[dict]:
-    """Every unit of a PDF (pages), an image (frames) or a workbook
-    (sheets), read by each reader."""
-    if family(path) is SHEETS:
-        if requests is not None:
-            raise Refused("no third reader for a workbook: its two readers read every cell "
-                          "(a judge settles their disagreements)")
-        return read_sheets(path)
+    """Every unit of a PDF (pages) or an image (frames), read by each reader."""
     fam, count = units_of(path)
     if requests is not None:
         if requests and not qwen.endpoints(policy):
@@ -225,6 +309,53 @@ def load_requests(path: Path, count: int) -> Requests:
     return requests
 
 
+def write_record(out: Path, header: dict, units: Iterable[dict]) -> None:
+    """The record as JSON Lines: the header, then one unit per line, so
+    neither side ever holds a large workbook whole (ADR 14.1)."""
+    # a half-written record would read as a document with missing pages
+    tmp = out.with_name(f".{out.name}.tmp")
+    try:
+        with tmp.open("w", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(header, ensure_ascii=False) + "\n")
+            for unit in units:
+                # written in chunks, never as one string: a 12 MB string per
+                # block grows the process ~12 MB a block on macOS, while
+                # chunks keep a 320k-row sheet flat (measured, task 14.3)
+                json.dump(unit, f, ensure_ascii=False)
+                f.write("\n")
+                # let the unit go before the next is read: one block held at a time
+                del unit
+        os.replace(tmp, out)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def write_sheets(out: Path, header: dict, path: Path) -> None:
+    """A workbook's record. A reader that fails on the file abstains, saying
+    why, and the record starts over without it: its readings of the sheets
+    before the fault are withdrawn too. Only when every reader fails is the
+    workbook unreadable."""
+    readers = [sheetml, openpyxl_reader]
+    failed: list[Unreadable] = []
+    while True:
+        try:
+            write_record(out, header, read_sheets(path, readers))
+            return
+        except Abstains as exc:
+            print(f"read.py: {path.name}: {exc}", file=sys.stderr)
+            failed.append(exc.cause)
+            readers = [r for r in readers if r.READER["reader"] != exc.reader]
+            if not readers:
+                raise failed[0] from None
+
+
+def load_record(path: Path) -> dict:
+    """A record whole, header and units — for tools and tests; the notary
+    reads it a unit at a time."""
+    head, *units = path.read_bytes().split(b"\n")
+    return json.loads(head) | {"units": [json.loads(u) for u in units if u]}
+
+
 def write_atomic(out: Path, payload: dict) -> None:
     # a half-written record would read as a document with missing pages
     tmp = out.with_name(f".{out.name}.tmp")
@@ -257,7 +388,12 @@ def main(argv: list[str] | None = None) -> int:
                           "readers (a judge settles its disagreements)")
         requests = (None if args.regions is None
                     else load_requests(args.regions, page_count(args.input)))
-        units = read_source(args.input, args.policy, requests)
+        header = {"schema": SCHEMA, "space": SPACE, "policy": args.policy,
+                  "source": {"path": str(args.input), "sha256": sha256(args.input)}}
+        if fam is SHEETS:
+            write_sheets(args.out, header, args.input)
+        else:
+            write_record(args.out, header, read_source(args.input, args.policy, requests))
     except (Refused, NeedsLibrary, PolicyError, qwen.RolesError) as exc:
         print(f"read.py: {args.input.name}: {exc}", file=sys.stderr)
         return 2
@@ -267,13 +403,6 @@ def main(argv: list[str] | None = None) -> int:
     except (pymupdf.FileDataError, pymupdf.EmptyFileError, FileNotFoundError, IsADirectoryError) as exc:
         print(f"read.py: {args.input.name}: unreadable ({exc})", file=sys.stderr)
         return 1
-    write_atomic(args.out, {
-        "schema": SCHEMA,
-        "space": SPACE,
-        "policy": args.policy,
-        "source": {"path": str(args.input), "sha256": sha256(args.input)},
-        "units": units,
-    })
     return 0
 
 

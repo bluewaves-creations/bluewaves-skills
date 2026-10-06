@@ -5,8 +5,9 @@
 """Our own SpreadsheetML reader (ECMA-376 Part 1 §18): an xlsx or xlsm read
 from its XML with the standard library alone, independent of openpyxl.
 
-Every sheet the workbook lists is read, in its order, keyed by name; each
-non-empty cell becomes one region (`readers.cells`). A formula sits beside
+Every sheet the workbook lists is read, in its order, keyed by name, and
+streamed row by row; each non-empty cell becomes one region
+(`readers.cells`). A formula sits beside
 its cached value, a shared formula is translated to each cell it fills, and
 a number is a date when its number format says so (§18.8.30–31).
 
@@ -18,6 +19,8 @@ import posixpath
 import re
 import zipfile
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import NamedTuple
 
@@ -333,16 +336,37 @@ class _Workbook:
         if not self.sheets:
             raise Unreadable("unreadable (the workbook lists no sheet)")
 
-    def cells(self, part: str) -> list[dict]:
+    @property
+    def names(self) -> list[str]:
+        return [name for name, _ in self.sheets]
+
+    def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
+        """(row number, its cells in column order) for each row holding a
+        cell, as the sheet's XML gives them — streamed, so a sheet of any
+        length is never held whole (ADR 14.1)."""
+        part = dict(self.sheets)[name]
+        if part is None:
+            return
         main = self.main
-        found: list[tuple[int, int, dict]] = []
         shared: dict[str, tuple[str, int, int]] = {}
+        found: list[tuple[int, dict]] = []
         row, col = 0, 0
+        data: ET.Element | None = None
         for event, node in _iterparse(self.zip, part, ("start", "end")):
             if event == "start":
-                if node.tag == f"{main}row":
+                if node.tag == f"{main}sheetData":
+                    data = node
+                elif node.tag == f"{main}row":
                     row = _int(node.get("r"), "a row number") if node.get("r") else row + 1
                     col = 0
+                    found = []
+                continue
+            if node.tag == f"{main}row":
+                if found:
+                    yield row, [c for _, c in sorted(found, key=lambda t: t[0])]
+                # a parsed row is dropped whole: kept, 320k empty rows still weigh
+                if data is not None:
+                    data.clear()
                 continue
             if node.tag != f"{main}c":
                 continue
@@ -356,9 +380,11 @@ class _Workbook:
                 ref = f"{col_letters(col)}{row}"
             cell = self._cell(node, ref, row, col, shared)
             if cell is not None:
-                found.append((row, col, cell))
+                found.append((col, cell))
             node.clear()
-        return [c for _, _, c in sorted(found, key=lambda t: (t[0], t[1]))]
+
+    def close(self) -> None:
+        self.zip.close()
 
     def _formula(self, f: ET.Element, ref: str, row: int, col: int,
                  shared: dict[str, tuple[str, int, int]]) -> str:
@@ -425,11 +451,18 @@ class _Workbook:
         return region(ref, kind, text, formula)
 
 
-def read(path: Path) -> dict[str, dict]:
-    """Every sheet's reading, by name, in workbook order."""
+@contextmanager
+def open_book(path: Path) -> Iterator[_Workbook]:
+    """The workbook's sheet names, and each sheet's rows on demand."""
     book = _Workbook(path)
     try:
-        return {name: READER | {"regions": book.cells(part) if part else []}
-                for name, part in book.sheets}
+        yield book
     finally:
-        book.zip.close()
+        book.close()
+
+
+def read(path: Path) -> dict[str, dict]:
+    """Every sheet's reading whole, by name, in workbook order."""
+    with open_book(path) as book:
+        return {name: READER | {"regions": [c for _, row in book.rows(name) for c in row]}
+                for name in book.names}
