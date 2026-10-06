@@ -32,6 +32,9 @@ from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
 from readers import Unreadable
 from readers.cells import STATES, BrokenText, Shape, region, shown, unescape
 
+# the grid ECMA-376 allows: XFD columns, 1,048,576 rows
+_MAX_COL, _MAX_ROW = 16_384, 1_048_576
+
 READER = {"reader": "openpyxl", "engine": "openpyxl", "version": openpyxl.__version__,
           "lineage": "openpyxl"}
 
@@ -146,13 +149,16 @@ class _Book:
                                                                      "_shared_strings")):
             raise Unreadable(f"unreadable (openpyxl {openpyxl.__version__} no longer has the "
                              "sheet parser its hidden rows and merges come from)")
+        rows: list[int] = []
         try:
             with ws._get_source() as source:
                 parser = parser_class(source, ws._shared_strings)
                 for _ in parser.parse():
-                    pass
-            rows = [int(r) for r, attrs in parser.row_dimensions.items()
-                    if attrs.get("hidden") in ("1", "true")]
+                    # a row's dimensions taken as it is parsed: kept, a row
+                    # height on each of 320k rows weighs ~0.1 GB (R14-5)
+                    attrs = parser.row_dimensions.pop(str(parser.row_counter), None)
+                    if attrs and attrs.get("hidden") in ("1", "true"):
+                        rows.append(parser.row_counter)
             columns = [n for attrs in parser.column_dimensions.values()
                        if attrs.get("hidden") in ("1", "true")
                        for n in range(int(attrs["min"]), int(attrs["max"]) + 1)]
@@ -163,6 +169,12 @@ class _Book:
         for ref in refs:
             left, top, right, bottom = range_boundaries(ref)
             merged.append((top, left, bottom, right))
+        # openpyxl takes XFE and row 0 as given: off the grid, the file is wrong
+        if not all(1 <= c <= _MAX_COL for c in columns) or not all(
+                1 <= r <= _MAX_ROW for r in rows) or not all(
+                1 <= top and bottom <= _MAX_ROW and 1 <= left and right <= _MAX_COL
+                for top, left, bottom, right in merged):
+            raise Unreadable(f"unreadable (sheet {name!r} hides or merges off the grid)")
         return Shape(state, frozenset(rows), frozenset(columns), frozenset(merged))
 
     def close(self) -> None:

@@ -115,6 +115,7 @@ def units_of(path: Path) -> tuple[Family, int]:
 # blocks cost the notary 0.67 GB — macOS keeps each block's large buffers
 # resident (ADR "Row blocks of 1,000", task 14.3)
 BLOCK = 1_000
+_MAX_ROW = 1_048_576
 
 
 class Book(Protocol):
@@ -178,7 +179,8 @@ def sheet_units(books: list[tuple[dict, Book]], size: int = BLOCK) -> Iterator[d
     """Every sheet a reader lists, in our reader's order where it read, as
     units streamed one at a time. A sheet whose cells all lie in its first
     `size` rows is one unit (`s1`); a longer one is a unit per block holding
-    a cell, each naming its first row (`s1r1`, `s1r10001`) and its rows."""
+    a cell or something the sheet hides or merges, each naming its first
+    row (`s1r1`, `s1r1001`) and its rows."""
     # a sheet only one reader lists comes after
     names = list(dict.fromkeys(name for _, book in books for name in book.names))
     for n, name in enumerate(names, 1):
@@ -197,12 +199,33 @@ def sheet_units(books: list[tuple[dict, Book]], size: int = BLOCK) -> Iterator[d
             yield {"id": f"{SHEETS.prefix}{n}", "kind": SHEETS.kind, "name": name,
                    "readings": [r | written(s) for r, s in zip(readings, shapes, strict=True)]}
             continue
-        for start, readings in _drain(pending, blocks):
-            rows = (start, start + size - 1)
+        # a block where no cell sits may still hide a row or start a merge
+        starts = sorted({(r - 1) // size * size + 1 for shape in shapes
+                         for r in (*shape.hidden_rows, *(m[0] for m in shape.merged))})
+        empty = [meta | {"regions": []} for meta, _ in mine]
+        for start, readings in _with_starts(_drain(pending, blocks), starts, empty):
+            # the grid ends at row 1,048,576, inside the last block
+            rows = (start, min(start + size - 1, _MAX_ROW))
             yield {"id": f"{SHEETS.prefix}{n}r{start}", "kind": SHEETS.kind, "name": name,
                    "rows": list(rows),
                    "readings": [r | written(s, rows) for r, s in zip(readings, shapes, strict=True)]}
             del readings
+
+
+def _with_starts(blocks: Iterator[tuple[int, list[dict]]], starts: list[int],
+                 empty: list[dict]) -> Iterator[tuple[int, list[dict]]]:
+    """The blocks holding a cell, with an empty block, in order, for each
+    start among `starts` none of them has."""
+    pending = list(starts)
+    for start, readings in blocks:
+        while pending and pending[0] < start:
+            yield pending.pop(0), empty
+        if pending and pending[0] == start:
+            pending.pop(0)
+        yield start, readings
+        del readings
+    for start in pending:
+        yield start, empty
 
 
 def _shape(reader: str, book: Book, name: str) -> Shape:

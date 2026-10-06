@@ -80,11 +80,10 @@ def _true(raw: str | None) -> bool:
 
 
 def _merge(ref: str) -> tuple[int, int, int, int]:
-    """(top, left, bottom, right) of a merged range: two cells, top-left first."""
-    first, sep, last = ref.partition(":")
-    if not sep:
-        raise Unreadable(f"unreadable (a merge {ref!r} names one cell, not a range)")
-    (top, left), (bottom, right) = _cell_ref(first), _cell_ref(last)
+    """(top, left, bottom, right) of a merged range, top-left first; one
+    cell alone is a range of one."""
+    first, _, last = ref.partition(":")
+    (top, left), (bottom, right) = _cell_ref(first), _cell_ref(last or first)
     if top > bottom or left > right:
         raise Unreadable(f"unreadable (a merge {ref!r} runs backwards)")
     return top, left, bottom, right

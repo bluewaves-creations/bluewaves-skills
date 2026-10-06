@@ -615,10 +615,9 @@ def test_a_block_carries_its_own_rows_merges_and_the_sheets_columns(tmp_path):
 
 
 @pytest.mark.parametrize("bad", [
-    {"merges": {"S": ["B1"]}}, {"merges": {"S": ["C2:B1"]}}, {"merges": {"S": ["B1:XFE2"]}},
+    {"merges": {"S": ["C2:B1"]}}, {"merges": {"S": ["B1:XFE2"]}},
     {"states": {"S": "invisible"}}, {"cols": {"S": '<col min="0" max="2" hidden="1"/>'}},
-], ids=["a merge of one cell", "a merge backwards", "a merge off the grid", "an unknown state",
-        "a column zero"])
+], ids=["a merge backwards", "a merge off the grid", "an unknown state", "a column zero"])
 def test_our_reader_names_a_broken_structure_unreadable(tmp_path, bad):
     xlsx = workbook(tmp_path / "b.xlsx", {"S": _numbers([1])}, **bad)
     with pytest.raises(readers.Unreadable, match="unreadable"), sheetml.open_book(xlsx) as book:
@@ -634,3 +633,47 @@ def test_openpyxl_abstains_when_its_sheet_parser_moved(tmp_path, monkeypatch, ca
     assert code == 0
     assert "openpyxl abstains" in capsys.readouterr().err
     assert {r["reader"] for u in record["units"] for r in u["readings"]} == {"own SpreadsheetML"}
+
+
+
+# --- batch-14 review --------------------------------------------------------------
+
+def test_the_last_block_ends_at_the_grids_last_row(tmp_path):
+    # R14-2: a block of 1,000 from row 1,048,001 would end past the grid
+    xlsx = workbook(tmp_path / "edge.xlsx", {"S": _numbers([1, 1_048_576])})
+    _, record = _read(tmp_path, xlsx)
+    assert [u["rows"] for u in record["units"]] == [[1, 1_000], [1_048_001, 1_048_576]]
+
+
+def test_a_block_holding_only_structure_is_listed(tmp_path):
+    """R14-3: a hidden row or a merge in rows where no cell sits is still
+    read — kept, it says what the sheet hides there (C77 edge)."""
+    rows = _numbers([1, 1_500]) + '<row r="3000" hidden="1"/>'
+    xlsx = workbook(tmp_path / "s.xlsx", {"S": rows}, merges={"S": ["B5000:C5001"]})
+    _, record = _read(tmp_path, xlsx)
+    got = [(u["id"], [len(r["regions"]) for r in u["readings"]],
+            {k: u["readings"][0].get(k) for k in ("hidden_rows", "merged") if k in u["readings"][0]})
+           for u in record["units"]]
+    assert got == [("s1r1", [1, 1], {}), ("s1r1001", [1, 1], {}),
+                   ("s1r2001", [0, 0], {"hidden_rows": ["3000"]}),
+                   ("s1r4001", [0, 0], {"merged": ["B5000:C5001"]})]
+
+
+@pytest.mark.parametrize("reader", [sheetml, openpyxl_reader], ids=["sheetml", "openpyxl"])
+def test_a_merge_of_one_cell_is_a_range_of_one(tmp_path, reader):
+    # R14-4: rare and harmless — never a reason to give up the workbook
+    xlsx = workbook(tmp_path / "m.xlsx", {"S": _numbers([2])}, merges={"S": ["B2"]})
+    with reader.open_book(xlsx) as book:
+        assert cells.written(book.shape("S")) == {"merged": ["B2:B2"]}
+
+
+@pytest.mark.parametrize("bad", [
+    {"cols": {"S": '<col min="3" max="16385" hidden="1"/>'}},
+    {"merges": {"S": ["B1:XFE2"]}},
+], ids=["columns past XFD", "a merge past XFD"])
+def test_openpyxl_abstains_on_a_structure_off_the_grid(tmp_path, bad):
+    # R14-4: alone, it would write `C:XFE`, which the notary refuses whole
+    xlsx = workbook(tmp_path / "g.xlsx", {"S": _numbers([1])}, **bad)
+    with pytest.raises(readers.Unreadable, match="off the grid"), \
+            openpyxl_reader.open_book(xlsx) as book:
+        book.shape("S")
