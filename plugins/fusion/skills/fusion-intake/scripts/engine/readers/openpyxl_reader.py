@@ -23,11 +23,14 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import openpyxl
-from openpyxl.utils.cell import get_column_letter
+from openpyxl.utils.cell import get_column_letter, range_boundaries
+# not public: read-only mode keeps no merges and no hidden rows or columns,
+# and this parser — the one read-only mode itself runs — collects them
+from openpyxl.worksheet import _reader
 from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
 
 from readers import Unreadable
-from readers.cells import BrokenText, region, shown, unescape
+from readers.cells import STATES, BrokenText, Shape, region, shown, unescape
 
 READER = {"reader": "openpyxl", "engine": "openpyxl", "version": openpyxl.__version__,
           "lineage": "openpyxl"}
@@ -127,6 +130,40 @@ class _Book:
                     kind, text = None, ""
                 regions.append(region(ref, kind, text, formula))
             yield row, regions
+
+    def shape(self, name: str) -> Shape:
+        """What the sheet hides and merges, from openpyxl's own sheet
+        parser run over the sheet once more. Should a release move that
+        parser, openpyxl abstains on the workbook, saying why."""
+        ws = self._formulas[name]
+        state = ws.sheet_state
+        if state not in STATES:
+            raise Unreadable(f"unreadable (openpyxl reads sheet {name!r} as {state!r})")
+        if not hasattr(ws, "iter_rows"):
+            return Shape(state)
+        parser_class = getattr(_reader, "WorkSheetParser", None)
+        if parser_class is None or not all(hasattr(ws, a) for a in ("_get_source",
+                                                                     "_shared_strings")):
+            raise Unreadable(f"unreadable (openpyxl {openpyxl.__version__} no longer has the "
+                             "sheet parser its hidden rows and merges come from)")
+        try:
+            with ws._get_source() as source:
+                parser = parser_class(source, ws._shared_strings)
+                for _ in parser.parse():
+                    pass
+            rows = [int(r) for r, attrs in parser.row_dimensions.items()
+                    if attrs.get("hidden") in ("1", "true")]
+            columns = [n for attrs in parser.column_dimensions.values()
+                       if attrs.get("hidden") in ("1", "true")
+                       for n in range(int(attrs["min"]), int(attrs["max"]) + 1)]
+            refs = [m.ref for m in parser.merged_cells.mergeCell] if parser.merged_cells else []
+        except Exception as exc:  # noqa: BLE001 — any failure inside openpyxl is the file's
+            raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
+        merged = []
+        for ref in refs:
+            left, top, right, bottom = range_boundaries(ref)
+            merged.append((top, left, bottom, right))
+        return Shape(state, frozenset(rows), frozenset(columns), frozenset(merged))
 
     def close(self) -> None:
         self._values.close()

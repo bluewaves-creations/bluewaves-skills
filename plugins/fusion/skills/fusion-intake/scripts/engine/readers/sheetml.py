@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from readers import Unreadable
-from readers.cells import BrokenText, region, shown
+from readers.cells import STATES, BrokenText, Shape, region, shown
 from readers.cells import unescape as _decode
 
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -72,6 +72,22 @@ def _cell_ref(ref: str) -> tuple[int, int]:
     if not (1 <= row <= _MAX_ROW and 1 <= col <= _MAX_COL):
         raise Unreadable(f"unreadable (a cell reference {ref!r} names no cell)")
     return row, col
+
+
+def _true(raw: str | None) -> bool:
+    # xsd:boolean: `1` and `true` are true, anything else (and none) false
+    return raw in ("1", "true")
+
+
+def _merge(ref: str) -> tuple[int, int, int, int]:
+    """(top, left, bottom, right) of a merged range: two cells, top-left first."""
+    first, sep, last = ref.partition(":")
+    if not sep:
+        raise Unreadable(f"unreadable (a merge {ref!r} names one cell, not a range)")
+    (top, left), (bottom, right) = _cell_ref(first), _cell_ref(last)
+    if top > bottom or left > right:
+        raise Unreadable(f"unreadable (a merge {ref!r} runs backwards)")
+    return top, left, bottom, right
 
 
 def unescape(text: str) -> str:
@@ -325,12 +341,17 @@ class _Workbook:
             if "styles" in by_type else None, self.main)
         self.strings = _strings(self.zip, by_type.get("sharedStrings"), self.main)
         self.sheets: list[tuple[str, str | None]] = []
+        self.states: dict[str, str] = {}
         sheets = wb.find(f"{self.main}sheets")
         for s in sheets.findall(f"{self.main}sheet") if sheets is not None else []:
             name = s.get("name", "")
             kind, part = rels.get(s.get(r_id, ""), ("", None))
             if any(name == n for n, _ in self.sheets):
                 raise Unreadable(f"unreadable (two sheets named {name!r})")
+            state = s.get("state", "visible")
+            if state not in STATES:
+                raise Unreadable(f"unreadable (sheet {name!r} has an unknown state {state!r})")
+            self.states[name] = state
             # a chartsheet has no cells: it is listed, and reads empty
             self.sheets.append((name, part if kind.endswith("/worksheet") else None))
         if not self.sheets:
@@ -382,6 +403,40 @@ class _Workbook:
             if cell is not None:
                 found.append((col, cell))
             node.clear()
+
+    def shape(self, name: str) -> Shape:
+        """What the sheet hides and merges (§18.3.1.13, .55, .73): read in
+        a pass of its own, since `<mergeCells>` follows every row — a block
+        must know its merges before its cells are written."""
+        part = dict(self.sheets)[name]
+        state = self.states[name]
+        if part is None:
+            return Shape(state)
+        main = self.main
+        rows: set[int] = set()
+        columns: set[int] = set()
+        merged: set[tuple[int, int, int, int]] = set()
+        row = 0
+        data: ET.Element | None = None
+        for event, node in _iterparse(self.zip, part, ("start", "end")):
+            if event == "end":
+                if node.tag == f"{main}row" and data is not None:
+                    data.clear()
+                continue
+            if node.tag == f"{main}sheetData":
+                data = node
+            elif node.tag == f"{main}row":
+                row = _int(node.get("r"), "a row number") if node.get("r") else row + 1
+                if _true(node.get("hidden")):
+                    rows.add(row)
+            elif node.tag == f"{main}col" and _true(node.get("hidden")):
+                low, high = (_int(node.get(k), "a column number") for k in ("min", "max"))
+                if not 1 <= low <= high <= _MAX_COL:
+                    raise Unreadable(f"unreadable (columns {low}–{high} lie off the grid)")
+                columns.update(range(low, high + 1))
+            elif node.tag == f"{main}mergeCell":
+                merged.add(_merge(node.get("ref", "")))
+        return Shape(state, frozenset(rows), frozenset(columns), frozenset(merged))
 
     def close(self) -> None:
         self.zip.close()

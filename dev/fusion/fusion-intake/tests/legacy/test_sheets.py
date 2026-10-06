@@ -49,18 +49,21 @@ STYLES = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
 def workbook(path: Path, sheets: dict[str, str], strings: list[str] | None = None,
              date1904: bool = False, states: dict[str, str] | None = None,
-             strict: bool = False) -> Path:
+             strict: bool = False, cols: dict[str, str] | None = None,
+             merges: dict[str, list[str]] | None = None) -> Path:
     """An xlsx whose sheets hold the given `<sheetData>` rows, written by
     hand; `strings` are raw `<si>` bodies. `strict`: ECMA-376's Strict
-    flavour, the same parts under its own namespaces."""
+    flavour, the same parts under its own namespaces. `cols`: a sheet's raw
+    `<col>` elements; `merges`: its merged ranges."""
     if strict:
-        loose = workbook(path.with_name(f"loose-{path.name}"), sheets, strings, date1904, states)
+        loose = workbook(path.with_name(f"loose-{path.name}"), sheets, strings, date1904, states,
+                         cols=cols, merges=merges)
         with zipfile.ZipFile(loose) as a, zipfile.ZipFile(path, "w") as b:
             for n in a.namelist():
                 b.writestr(n, a.read(n).replace(MAIN.encode(), STRICT_MAIN.encode())
                            .replace(REL.encode(), STRICT_REL.encode()))
         return path
-    states = states or {}
+    states, cols, merges = states or {}, cols or {}, merges or {}
     names = list(sheets)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", (
@@ -101,7 +104,12 @@ def workbook(path: Path, sheets: dict[str, str], strings: list[str] | None = Non
         for i, n in enumerate(names, 1):
             z.writestr(f"xl/worksheets/sheet{i}.xml", (
                 f'<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="{MAIN}">'
-                f"<sheetData>{sheets[n]}</sheetData></worksheet>"))
+                + (f"<cols>{cols[n]}</cols>" if n in cols else "")
+                + f"<sheetData>{sheets[n]}</sheetData>"
+                + (f'<mergeCells count="{len(merges[n])}">'
+                   + "".join(f'<mergeCell ref="{m}"/>' for m in merges[n]) + "</mergeCells>"
+                   if n in merges else "")
+                + "</worksheet>"))
     return path
 
 
@@ -496,6 +504,9 @@ def test_a_reader_lacking_a_block_reads_it_empty(tmp_path):
         def rows(self, name):
             return iter(self._rows)
 
+        def shape(self, name):
+            return cells.Shape()
+
     ours = Book([(5, [cells.region("A5", "n", "5", None)]),
                  (12_000, [cells.region("A12000", "n", "1", None)])])
     theirs = Book([(5, [cells.region("A5", "n", "5", None)])])
@@ -541,3 +552,85 @@ def test_the_judge_refuses_a_workbook_rather_than_crash(tmp_path):
     xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76})
     with pytest.raises(read.Refused, match="no judge reads a workbook's cells yet"):
         read.units_of(xlsx)
+
+
+# --- hidden sheets, rows and columns; merged ranges (C77, twin C90) -----------
+
+SHAPED = ('<row r="1"><c r="A1"><v>1</v></c><c r="B1" t="inlineStr"><is><t>Total</t></is></c></row>'
+          '<row r="2" hidden="1"><c r="A2"><v>2</v></c></row>'
+          '<row r="7" hidden="true"><c r="A7"><v>7</v></c></row>'
+          '<row r="8" hidden="1"/><row r="9" hidden="1"><c r="A9"><v>9</v></c></row>'
+          '<row r="10" hidden="0"><c r="A10"><v>10</v></c></row>')
+SHAPED_COLS = ('<col min="3" max="3" width="0" hidden="1"/><col min="4" max="4" width="9"/>'
+               '<col min="5" max="6" hidden="1"/>')
+
+
+def _shaped(tmp_path) -> Path:
+    return workbook(tmp_path / "shaped.xlsx",
+                    {"Data": SHAPED, "Secret": _numbers([1]), "Vault": _numbers([1])},
+                    states={"Secret": "hidden", "Vault": "veryHidden"},
+                    cols={"Data": SHAPED_COLS}, merges={"Data": ["E5:F6", "B1:C2"]})
+
+
+@pytest.mark.parametrize("reader", [sheetml, openpyxl_reader], ids=["sheetml", "openpyxl"])
+def test_each_reader_reads_hidden_rows_columns_and_merges(tmp_path, reader):
+    with reader.open_book(_shaped(tmp_path)) as book:
+        assert cells.written(book.shape("Data")) == {"hidden_rows": ["2", "7:9"],
+                                                     "hidden_columns": ["C", "E:F"],
+                                                     "merged": ["B1:C2", "E5:F6"]}
+        assert cells.written(book.shape("Secret")) == {"state": "hidden"}
+        assert cells.written(book.shape("Vault")) == {"state": "veryHidden"}
+
+
+def test_a_merged_range_keeps_its_value_once(tmp_path):
+    # the cells a merge covers hold nothing: the value is its first cell's
+    for reading in both(_shaped(tmp_path)):
+        refs = [r["ref"] for r in reading["Data"]["regions"]]
+        assert "B1" in refs and not {"C1", "B2", "C2"} & set(refs)
+
+
+def test_the_record_carries_each_sheets_structure(tmp_path):
+    _, record = _read(tmp_path, _shaped(tmp_path))
+    data, secret, vault = record["units"]
+    for r in data["readings"]:
+        assert (r["hidden_rows"], r["hidden_columns"], r["merged"]) == (
+            ["2", "7:9"], ["C", "E:F"], ["B1:C2", "E5:F6"])
+        assert "state" not in r
+    assert [r["state"] for r in secret["readings"]] == ["hidden", "hidden"]
+    assert [r["state"] for r in vault["readings"]] == ["veryHidden", "veryHidden"]
+
+
+def test_a_block_carries_its_own_rows_merges_and_the_sheets_columns(tmp_path):
+    rows = _numbers(range(1, 2_501)).replace('<row r="1500">', '<row r="1500" hidden="1">')
+    xlsx = workbook(tmp_path / "big.xlsx", {"S": rows}, cols={"S": '<col min="2" max="2" hidden="1"/>'},
+                    merges={"S": ["A5:A6", "A1000:B1001"]})
+    _, record = _read(tmp_path, xlsx)
+    shapes = [{k: r.get(k) for k in ("hidden_rows", "hidden_columns", "merged")}
+              for u in record["units"] for r in u["readings"][:1]]
+    assert shapes == [
+        # a merge belongs to the block its first cell sits in, whatever it spans
+        {"hidden_rows": None, "hidden_columns": ["B"], "merged": ["A5:A6", "A1000:B1001"]},
+        {"hidden_rows": ["1500"], "hidden_columns": ["B"], "merged": None},
+        {"hidden_rows": None, "hidden_columns": ["B"], "merged": None}]
+
+
+@pytest.mark.parametrize("bad", [
+    {"merges": {"S": ["B1"]}}, {"merges": {"S": ["C2:B1"]}}, {"merges": {"S": ["B1:XFE2"]}},
+    {"states": {"S": "invisible"}}, {"cols": {"S": '<col min="0" max="2" hidden="1"/>'}},
+], ids=["a merge of one cell", "a merge backwards", "a merge off the grid", "an unknown state",
+        "a column zero"])
+def test_our_reader_names_a_broken_structure_unreadable(tmp_path, bad):
+    xlsx = workbook(tmp_path / "b.xlsx", {"S": _numbers([1])}, **bad)
+    with pytest.raises(readers.Unreadable, match="unreadable"), sheetml.open_book(xlsx) as book:
+        book.shape("S")
+
+
+def test_openpyxl_abstains_when_its_sheet_parser_moved(tmp_path, monkeypatch, capsys):
+    """Read-only openpyxl keeps no merges, no hidden rows or columns: they
+    come from its own sheet parser, which is not public. If a release moves
+    it, openpyxl abstains and says why — never a sheet read without them."""
+    monkeypatch.delattr(openpyxl_reader._reader, "WorkSheetParser")
+    code, record = _read(tmp_path, _shaped(tmp_path))
+    assert code == 0
+    assert "openpyxl abstains" in capsys.readouterr().err
+    assert {r["reader"] for u in record["units"] for r in u["readings"]} == {"own SpreadsheetML"}

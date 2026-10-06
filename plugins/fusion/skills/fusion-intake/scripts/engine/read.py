@@ -71,6 +71,7 @@ from readers import (  # noqa: E402
     sheetml,
     textlayer,
 )
+from readers.cells import Shape, written  # noqa: E402
 
 SCHEMA = "shaping.readings/1"
 
@@ -118,6 +119,8 @@ BLOCK = 1_000
 
 class Book(Protocol):
     names: list[str]
+
+    def shape(self, name: str) -> Shape: ...
 
     def rows(self, name: str) -> Iterable[tuple[int, list[dict]]]: ...
 
@@ -179,23 +182,34 @@ def sheet_units(books: list[tuple[dict, Book]], size: int = BLOCK) -> Iterator[d
     # a sheet only one reader lists comes after
     names = list(dict.fromkeys(name for _, book in books for name in book.names))
     for n, name in enumerate(names, 1):
+        mine = [(meta, book) for meta, book in books if name in book.names]
+        # what each reader found the sheet hides and merges, before any cell
+        shapes = [_shape(meta["reader"], book, name) for meta, book in mine]
         blocks = _merged([(meta, _blocks(meta["reader"], book.rows(name), size))
-                          for meta, book in books if name in book.names])
+                          for meta, book in mine])
         pending = [head] if (head := next(blocks, None)) else []
         if head is not None and head[0] == 1 and (after := next(blocks, None)):
             pending.append(after)
             del after
         del head
         if len(pending) < 2 and (not pending or pending[0][0] == 1):
-            readings = pending[0][1] if pending else [meta | {"regions": []} for meta, book in books
-                                                      if name in book.names]
+            readings = pending[0][1] if pending else [meta | {"regions": []} for meta, _ in mine]
             yield {"id": f"{SHEETS.prefix}{n}", "kind": SHEETS.kind, "name": name,
-                   "readings": readings}
+                   "readings": [r | written(s) for r, s in zip(readings, shapes, strict=True)]}
             continue
         for start, readings in _drain(pending, blocks):
+            rows = (start, start + size - 1)
             yield {"id": f"{SHEETS.prefix}{n}r{start}", "kind": SHEETS.kind, "name": name,
-                   "rows": [start, start + size - 1], "readings": readings}
+                   "rows": list(rows),
+                   "readings": [r | written(s, rows) for r, s in zip(readings, shapes, strict=True)]}
             del readings
+
+
+def _shape(reader: str, book: Book, name: str) -> Shape:
+    try:
+        return book.shape(name)
+    except Unreadable as exc:
+        raise Abstains(reader, exc) from exc
 
 
 def _drain(pending: list, rest: Iterator) -> Iterator:
