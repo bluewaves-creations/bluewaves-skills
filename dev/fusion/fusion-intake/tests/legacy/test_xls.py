@@ -300,3 +300,15 @@ def test_am_pm_prints_no_month():
     assert not sheetml._date_code("h:mm AM/PM").day
     assert not sheetml._date_code("[$-409]h:mm:ss AM/PM").day
     assert sheetml._date_code("mmm d, h:mm AM/PM").day
+
+
+@pytest.mark.parametrize(("body", "biff8", "name"), [
+    (b"\0\0\0\0\0\0" + bytes([6]) + b"Sheet1", False, "Sheet1"),
+    (b"\0\0\0\0\0\0" + bytes([6]) + "Donnée".encode("cp1252"), False, "Donnée"),
+    (b"\0\0\0\0\0\0" + bytes([6, 0]) + b"Feuil1", True, "Feuil1"),
+    (b"\0\0\0\0\0\0" + bytes([6, 1]) + "Données"[:6].encode("utf-16-le"), True, "Donnée"),
+], ids=["biff5", "biff5 accent", "biff8 low bytes", "biff8 utf-16"])
+def test_a_sheet_name_is_read_as_its_biff_writes_it(body, biff8, name):
+    """RR15b-4: BIFF5 has no flags byte — read as BIFF8, `Sheet1` lost its
+    first letter, and every real `=NA()` in an Excel 95 file was dropped."""
+    assert libreoffice_xls.sheet_name(body, biff8, "cp1252") == name

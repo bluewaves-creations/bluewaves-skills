@@ -95,7 +95,29 @@ def _constant(cell: dict) -> bool:
             or cell["type"] == "b" and formula == f"={cell['text']}()")
 
 
-_FORMULA, _BOUNDSHEET, _EOF = 0x0006, 0x0085, 0x000A
+_FORMULA, _BOUNDSHEET, _EOF, _BOF, _CODEPAGE = 0x0006, 0x0085, 0x000A, 0x0809, 0x0042
+
+
+def _codec(page: int) -> str:
+    # CODEPAGE 1200 is UTF-16; any other is a Windows code page by number
+    return "utf-16-le" if page == 1200 else f"cp{page}"
+
+
+def sheet_name(body: bytes, biff8: bool, codec: str) -> str:
+    """A BOUNDSHEET record's sheet name: BIFF8's short string (a length, a
+    flags byte, then UTF-16 or its low bytes alone), or BIFF5's (a length,
+    then bytes in the workbook's code page — RR15b-4)."""
+    count = body[6]
+    if not biff8:
+        try:
+            return body[7:7 + count].decode(codec)
+        except (LookupError, UnicodeDecodeError):
+            return body[7:7 + count].decode("cp1252", "replace")
+    if len(body) < 8:
+        return ""
+    wide = body[7] & 1
+    return body[8:8 + count * (2 if wide else 1)].decode("utf-16-le" if wide else "latin-1",
+                                                         "replace")
 
 
 def _records(stream: bytes, at: int) -> Iterator[tuple[int, bytes]]:
@@ -120,13 +142,16 @@ def formula_cells(path: Path) -> dict[str, frozenset[tuple[int, int]]]:
     if not stream:
         return {}
     found: dict[str, frozenset[tuple[int, int]]] = {}
+    biff8, codec = True, "cp1252"
     for rid, body in _records(stream, 0):
-        if rid != _BOUNDSHEET or len(body) < 8:
+        if rid == _BOF and len(body) >= 2:
+            biff8 = struct.unpack_from("<H", body)[0] == 0x0600
+        elif rid == _CODEPAGE and len(body) >= 2:
+            codec = _codec(struct.unpack_from("<H", body)[0])
+        if rid != _BOUNDSHEET or len(body) < 7:
             continue
-        (offset,), count, flags = struct.unpack_from("<I", body), body[6], body[7]
-        raw = body[8:8 + count * (2 if flags & 1 else 1)]
-        # BIFF8's short string: UTF-16, or its low bytes alone
-        name = raw.decode("utf-16-le" if flags & 1 else "latin-1", "replace")
+        (offset,) = struct.unpack_from("<I", body)
+        name = sheet_name(body, biff8, codec)
         found[name] = frozenset((r + 1, c + 1) for rid2, cell in _records(stream, offset)
                                 if rid2 == _FORMULA and len(cell) >= 4
                                 for r, c in [struct.unpack_from("<HH", cell)])
