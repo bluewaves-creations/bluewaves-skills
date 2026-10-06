@@ -82,8 +82,9 @@ def _true(raw: str | None) -> bool:
 def _merge(ref: str) -> tuple[int, int, int, int]:
     """(top, left, bottom, right) of a merged range, top-left first; one
     cell alone is a range of one."""
-    first, _, last = ref.partition(":")
-    (top, left), (bottom, right) = _cell_ref(first), _cell_ref(last or first)
+    first, sep, last = ref.partition(":")
+    # `B2` alone is a range of one; `B2:` is cut, and _cell_ref refuses it
+    (top, left), (bottom, right) = _cell_ref(first), _cell_ref(last if sep else first)
     if top > bottom or left > right:
         raise Unreadable(f"unreadable (a merge {ref!r} runs backwards)")
     return top, left, bottom, right
@@ -427,6 +428,9 @@ class _Workbook:
             elif node.tag == f"{main}row":
                 row = _int(node.get("r"), "a row number") if node.get("r") else row + 1
                 if _true(node.get("hidden")):
+                    if not 1 <= row <= _MAX_ROW:
+                        # kept, it would make a block off the grid (R14-11)
+                        raise Unreadable(f"unreadable (hidden row {row} lies off the grid)")
                     rows.add(row)
             elif node.tag == f"{main}col" and _true(node.get("hidden")):
                 low, high = (_int(node.get(k), "a column number") for k in ("min", "max"))

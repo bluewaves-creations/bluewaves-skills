@@ -617,9 +617,14 @@ def test_a_block_carries_its_own_rows_merges_and_the_sheets_columns(tmp_path):
 @pytest.mark.parametrize("bad", [
     {"merges": {"S": ["C2:B1"]}}, {"merges": {"S": ["B1:XFE2"]}},
     {"states": {"S": "invisible"}}, {"cols": {"S": '<col min="0" max="2" hidden="1"/>'}},
-], ids=["a merge backwards", "a merge off the grid", "an unknown state", "a column zero"])
+    {"merges": {"S": ["B2:"]}}, {"rows": '<row r="0" hidden="1"/>'},
+    {"rows": '<row r="2000000" hidden="1"/>'},
+], ids=["a merge backwards", "a merge off the grid", "an unknown state", "a column zero",
+        "a merge cut after its colon", "a hidden row zero", "a hidden row past the grid"])
 def test_our_reader_names_a_broken_structure_unreadable(tmp_path, bad):
-    xlsx = workbook(tmp_path / "b.xlsx", {"S": _numbers([1])}, **bad)
+    # R14-11, R14-12: refused here, as openpyxl refuses them — never a block off the grid
+    rows = _numbers([1]) + bad.pop("rows", "")
+    xlsx = workbook(tmp_path / "b.xlsx", {"S": rows}, **bad)
     with pytest.raises(readers.Unreadable, match="unreadable"), sheetml.open_book(xlsx) as book:
         book.shape("S")
 
