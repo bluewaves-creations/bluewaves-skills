@@ -422,6 +422,18 @@ class TestRefusals:
         code, rec = _read(tmp_path / "photo.png", tmp_path)
         assert code == 1 and rec is None and "photo.png: too large to read" in capsys.readouterr().err
 
+    @pytest.mark.parametrize("compression", ["packbits", "tiff_lzw", "tiff_deflate"])
+    def test_a_compressed_tiff_stored_turned_reads_upright(self, tmp_path, compression):
+        # the refusal is for Pillow's raw decoder alone: the advice it gives,
+        # "re-save it compressed", must lead to a file that reads (R13-29)
+        upright = _text("Alpha 11")
+        upright.rotate(90, expand=True).save(tmp_path / "scan.tiff", compression=compression,
+                                             tiffinfo={0x0112: 6})
+        with readers.open_source(tmp_path / "scan.tiff") as source:
+            seen = source.picture(1, readers.DPI)
+        ink = Image.eval(seen.convert("L"), lambda v: 255 - v).getbbox()
+        assert seen.size == upright.size and ink is not None and ink[2] < seen.width / 2
+
     @pytest.mark.parametrize("orientation", [1, 2, 3, 4])
     @pytest.mark.parametrize("compression", ["raw", "packbits"])
     def test_a_tiff_turned_any_other_way_is_read(self, tmp_path, monkeypatch, orientation, compression):
