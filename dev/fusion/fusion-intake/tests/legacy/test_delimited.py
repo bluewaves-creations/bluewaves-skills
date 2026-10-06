@@ -439,3 +439,48 @@ class TestReviewBatch15:
         path = write(tmp_path, "t.csv", b'say\n"Hello" she said\n\nend\n')
         with pytest.raises(Unreadable, match="row 2"):
             delimited.open_book(path).__enter__()
+
+
+class TestReviewBatch15Round2:
+    def _pages(self, tmp_path, data: bytes) -> dict[str, list[str]]:
+        path = write(tmp_path, "t.csv", data)
+        with delimited.open_book(path) as book:
+            return {c["encoding"]: c["preview"] for c in book.found["candidates"]}
+
+    def test_a_difference_past_the_preview_width_is_still_shown(self, tmp_path):
+        """RR15b-1: lines cut to 120 characters read alike, previews empty."""
+        pages = self._pages(tmp_path, ("a;" + "x" * 130 + "é\nb;c\n").encode("cp1252"))
+        assert all(p for p in pages.values())
+        assert len({p[0] for p in pages.values()}) == len(pages)
+        assert all(len(line) <= delimited.PREVIEW_WIDTH for p in pages.values() for line in p)
+
+    def test_classic_mac_line_endings_are_lines(self, tmp_path):
+        """RR15b-1: a CR-only file was one line, its preview empty."""
+        pages = self._pages(tmp_path, ("Name;Stadt\r" + "Meier;Berlin\r" * 20
+                                       + "Meier;Köln\r").encode("mac_roman"))
+        assert pages["mac_roman"] == ["Meier;Köln"]
+
+    def test_every_two_candidates_differ_in_some_preview_line(self, tmp_path):
+        """RR15b-2: cp1252 and cp1250 agree on `ö`: three `Köln` lines showed
+        them alike, and `Bèze`, where they part, was never shown."""
+        pages = self._pages(tmp_path, "ville;prix\nKöln0;1\nKöln1;1\nKöln2;1\nBèze;2\n"
+                            .encode("cp1252"))
+        shown = list(pages.values())
+        assert all(a != b for i, a in enumerate(shown) for b in shown[i + 1:])
+        assert "Bèze;2" in pages["cp1252"] and "Bčze;2" in pages["cp1250"]
+
+    @pytest.mark.parametrize("pad", range(5))
+    def test_a_utf16_character_holding_a_0a_byte_is_no_newline(self, tmp_path, pad):
+        """RR15b-3: `上` (U+4E0A) is 0A 4E in UTF-16 LE: cut there, the
+        sample read as no UTF and DuckDB abstained."""
+        text = "城市;价格\n" + "x" * pad + "\n" + "上海;1\n" * 200_000
+        path = write(tmp_path, "t.csv", b"\xff\xfe" + text.encode("utf-16-le"))
+        with duckdb_csv.open_book(path) as book:
+            assert book.found["encoding"] == "utf_16"
+
+    def test_a_short_cp1252_file_is_no_utf16_to_duckdb(self, tmp_path):
+        """RR15b-6: charset-normalizer named UTF-16 BE for it, without a
+        mark or zero bytes."""
+        path = write(tmp_path, "t.csv", "a;b\ngénérale;‘’\n".encode("cp1252"))
+        with pytest.raises(Unreadable, match="waits for judgment"):
+            duckdb_csv.open_book(path).__enter__()

@@ -126,23 +126,52 @@ def _reading(path: Path, codec: str) -> bytes | None:
     return digest.digest()
 
 
+_LINE = re.compile(rb"\r\n|\r|\n")
+
+
+def _lines_of(path: Path) -> Iterator[bytes]:
+    """The file's lines whatever their ending, CR alone included (a classic
+    Mac file is one line to Python's `for line in f`)."""
+    held = b""
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(_CHUNK), b""):
+            *done, held = _LINE.split(held + chunk)
+            yield from done
+    if held:
+        yield held
+
+
+def _window(lines: list[str]) -> list[str]:
+    """The same stretch of each reading of a line, around where they first
+    part: a single-byte line reads one character per byte in every page."""
+    at = next(i for i, chars in enumerate(zip(*lines, strict=True)) if len(set(chars)) > 1)
+    # past the start, a leading `…` takes one character of the width
+    start = max(0, min(at - PREVIEW_WIDTH // 3, len(lines[0]) - (PREVIEW_WIDTH - 1)))
+    return [_shown(("…" if start else "") + line[start:]) for line in lines]
+
+
 def code_pages(path: Path) -> list[dict]:
     """The code pages that read the file each into a text of its own, each
-    with the first lines they read apart: a page reading it as another does
-    is that one, and is left out."""
+    with lines they read apart: every two candidates part in at least one,
+    so judgment never picks between two previews alike (RR15b-2). A page
+    reading it as another does is that one, and is left out."""
     texts: dict[bytes, str] = {}
     for codec in CODE_PAGES:
         if (seen := _reading(path, codec)) is not None:
             texts.setdefault(seen, codec)
     pages = list(texts.values())
     apart: list[list[str]] = []
-    with path.open("rb") as f:
-        for line in f:
-            if len(apart) == PREVIEW_ROWS:
-                break
-            shown = [_shown(line.rstrip(b"\r\n").decode(c, "replace")) for c in pages]
-            if len(set(shown)) > 1:
-                apart.append(shown)
+    unparted = {(i, j) for i in range(len(pages)) for j in range(i + 1, len(pages))}
+    for raw in _lines_of(path):
+        if not unparted and len(apart) >= PREVIEW_ROWS:
+            break
+        read = [raw.decode(c, "replace") for c in pages]
+        parts = {(i, j) for i, j in unparted if read[i] != read[j]}
+        # shown when it parts two pages no shown line parts yet, or, while
+        # the preview is short, when it reads apart at all
+        if parts or (len(apart) < PREVIEW_ROWS and len(set(read)) > 1):
+            apart.append(_window(read))
+            unparted -= parts
     return [{"encoding": c, "preview": [lines[i] for lines in apart]}
             for i, c in enumerate(pages)]
 

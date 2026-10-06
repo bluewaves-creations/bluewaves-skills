@@ -58,25 +58,34 @@ _ABSENT = "\ue000\ue001"
 _WIDE = 32
 
 
+def _line_end(head: bytes, data: bytes) -> int | None:
+    """Where the last whole line of `head` ends: at a newline in its own
+    code unit — `0A 00` on an even offset, `00 0A` on an odd one, and their
+    32-bit kin — never at a 0A that is half of a character (`上`, U+4E0A, is
+    `0A 4E` in UTF-16 LE: RR15b-3). Without zero bytes, any 0A is one."""
+    bare = b"\0" not in head
+    at = len(head)
+    while (at := head.rfind(b"\n", 0, at)) >= 0:
+        if at % 4 == 0 and data[at + 1:at + 4] == b"\0\0\0":
+            return at + 4
+        if at % 2 == 0 and data[at + 1:at + 2] == b"\0":
+            return at + 2
+        if at % 2 and head[at - 1:at] == b"\0" or bare:
+            return at + 1
+    return None
+
+
 def _sample(path: Path) -> bytes:
     with path.open("rb") as f:
         # three bytes past it: a newline's zero bytes may lie beyond
         data = f.read(_SAMPLE + 3)
         more = len(data) > _SAMPLE or bool(f.read(1))
-    head = data[:_SAMPLE]
-    if not more or b"\n" not in head:
-        return data if not more else head
+    if not more:
+        return data
     # a sample cut inside a character reads as another encoding altogether
     # (UTF-8 cut short reads as Shift-JIS): end it after a line
-    nl = head.rindex(b"\n")
-    # a little-endian newline is 0A then its own zero bytes, and only those:
-    # three for UTF-32 (0A on a 4-byte boundary), one for UTF-16 (0A on a
-    # 2-byte one) — a big-endian newline ends on its 0A (RR15-1)
-    if nl % 4 == 0 and data[nl + 1:nl + 4] == b"\0\0\0":
-        return data[:nl + 4]
-    if nl % 2 == 0 and data[nl + 1:nl + 2] == b"\0":
-        return data[:nl + 2]
-    return data[:nl + 1]
+    end = _line_end(data[:_SAMPLE], data)
+    return data[:_SAMPLE] if end is None else data[:end]
 
 
 # the encodings charset-normalizer may find: a file that is no UTF has a
@@ -97,6 +106,10 @@ def _codec(path: Path) -> tuple[str, str]:
         raise Unreadable(f"unreadable ({_JUDGED})")
     # an ASCII sample is UTF-8's: a later accent must decode as UTF-8 (R15-5)
     found = "utf_8" if best.encoding == "ascii" else best.encoding
+    if found.startswith(("utf_16", "utf_32")) and not best.bom and b"\0" not in _sample(path):
+        # a delimiter or a newline in UTF-16 or UTF-32 holds a zero byte: a
+        # short single-byte file read as UTF-16 holds none (RR15b-6)
+        raise Unreadable(f"unreadable ({_JUDGED})")
     # utf_16 and utf_32 drop their mark themselves; utf_8 keeps it as text
     return found, "utf_8_sig" if best.bom and found == "utf_8" else found
 
