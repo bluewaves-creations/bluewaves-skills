@@ -202,7 +202,24 @@ class TestPixels:
             crop = Image.open(io.BytesIO(source.png(1, [0.0, 0.0, 0.5, 0.5])))
             # OCR reads every pixel: only what goes over the wire is bounded
             assert source.picture(1, readers.DPI).size == (6000, 2000)
-        assert max(whole.size) == readers.MODEL_SIDE and max(crop.size) <= readers.MODEL_SIDE
+        for shown in (whole, crop):
+            assert shown.width * shown.height <= readers.MODEL_PIXELS
+        # the bound costs no more than it must: the whole frame keeps its shape
+        assert whole.width * whole.height > 0.98 * readers.MODEL_PIXELS
+        assert abs(whole.width / whole.height - 3) < 0.01
+
+    def test_a_tall_receipt_keeps_legible_lines(self, tmp_path):
+        # a bound on the long side would show an 800×12000 receipt 137 px
+        # wide, every number a smear (batch-13 review R13-4): bound the area
+        Image.new("L", (800, 12000), 255).save(tmp_path / "receipt.png")
+        with readers.open_source(tmp_path / "receipt.png") as source:
+            shown = Image.open(io.BytesIO(source.png(1)))
+        assert shown.width >= 500 and shown.width * shown.height <= readers.MODEL_PIXELS
+
+    def test_a_small_image_is_never_enlarged(self, tmp_path):
+        _text("Alpha 11").save(tmp_path / "photo.png")
+        with readers.open_source(tmp_path / "photo.png") as source:
+            assert Image.open(io.BytesIO(source.png(1))).size == (1200, 400)
 
     def test_a_crop_is_the_stretch_with_a_margin(self, tmp_path):
         _text("Alpha 11").save(tmp_path / "photo.png")

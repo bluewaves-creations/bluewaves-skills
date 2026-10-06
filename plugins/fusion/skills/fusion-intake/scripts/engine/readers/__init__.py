@@ -121,9 +121,10 @@ class PdfSource:
 IMAGES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".heic", ".heif"}
 _ONE_FRAME = {".jpg", ".jpeg"}
 _HEIF = {".heic", ".heif"}
-# what goes over the wire: a 48 MP photo's long side brought to a 150-DPI A4
-# page's order, enough to read print; OCR on this machine reads every pixel
-MODEL_SIDE = 2048
+# what goes over the wire: at most a 2048×2048 frame's pixels, whatever the
+# shape — enough to read print; a bound on the long side would shrink a tall
+# receipt to a smear (batch-13 review R13-4). OCR here reads every pixel
+MODEL_PIXELS = 2048 * 2048
 # 16-bit greys, which RGB conversion would clip to white
 _DEEP = {"I", "I;16", "I;16B", "I;16L", "I;16N"}
 
@@ -171,9 +172,12 @@ def _upright(frame: Image.Image) -> Image.Image:
 
 
 def _bounded(image: Image.Image) -> bytes:
-    if max(image.size) > MODEL_SIDE:
-        image = image.copy()
-        image.thumbnail((MODEL_SIDE, MODEL_SIDE), Image.Resampling.LANCZOS)
+    area = image.width * image.height
+    if area > MODEL_PIXELS:
+        scale = (MODEL_PIXELS / area) ** 0.5
+        # floor, never round: the area must stay within the bound
+        image = image.resize((max(1, int(image.width * scale)), max(1, int(image.height * scale))),
+                             Image.Resampling.LANCZOS)
     buf = io.BytesIO()
     image.save(buf, format="PNG")
     return buf.getvalue()
