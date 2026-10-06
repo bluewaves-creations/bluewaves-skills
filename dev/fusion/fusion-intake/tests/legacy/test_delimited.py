@@ -415,3 +415,21 @@ class TestReviewBatch15:
         path = write(tmp_path, "t.csv", b"\na,b;c\n1,2;3\n")
         with delimited.open_book(path) as book:
             assert [c["preview"][0] for c in book.found["candidates"]] == ["a ┆ b;c", "a,b ┆ c"]
+
+    @pytest.mark.parametrize(("codec", "next_line"), [
+        ("utf-16-be", "1,22"), ("utf-16-le", "一,22"), ("utf-16-le", "1,22"),
+        ("utf-32-le", "1,22"), ("utf-32-be", "1,22")])
+    def test_the_sample_ends_on_a_whole_character(self, tmp_path, monkeypatch, codec, next_line):
+        """RR15-1: kept zero bytes past a newline ate the next character's
+        high byte (UTF-16 BE `00 0A`, or LE before U+4E00)."""
+        text = "a,b\n" + f"{next_line}\n" * 40
+        width = len("x".encode(codec))
+        # every size past the first line, its newline whole or cut
+        for size in range(4 * width, 40 * width):
+            monkeypatch.setattr(duckdb_csv, "_SAMPLE", size)
+            path = write(tmp_path, "t.csv", text.encode(codec))
+            sample = duckdb_csv._sample(path)
+            assert len(sample) % width == 0
+            shown = sample.decode(codec)
+            # ended after a line wherever one fits in it
+            assert shown.endswith("\n") or "\n" not in shown

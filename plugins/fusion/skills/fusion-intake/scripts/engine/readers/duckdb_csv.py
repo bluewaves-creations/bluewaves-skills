@@ -60,17 +60,23 @@ _WIDE = 32
 
 def _sample(path: Path) -> bytes:
     with path.open("rb") as f:
-        head = f.read(_SAMPLE)
-        more = bool(f.read(1))
+        # three bytes past it: a newline's zero bytes may lie beyond
+        data = f.read(_SAMPLE + 3)
+        more = len(data) > _SAMPLE or bool(f.read(1))
+    head = data[:_SAMPLE]
     if not more or b"\n" not in head:
-        return head
+        return data if not more else head
     # a sample cut inside a character reads as another encoding altogether
     # (UTF-8 cut short reads as Shift-JIS): end it after a line
-    end = head.rindex(b"\n") + 1
-    # UTF-16 and UTF-32 LE write a newline as \n then zero bytes: keep them
-    while end < len(head) and end % 4 and head[end] == 0:
-        end += 1
-    return head[:end]
+    nl = head.rindex(b"\n")
+    # a little-endian newline is 0A then its own zero bytes, and only those:
+    # three for UTF-32 (0A on a 4-byte boundary), one for UTF-16 (0A on a
+    # 2-byte one) — a big-endian newline ends on its 0A (RR15-1)
+    if nl % 4 == 0 and data[nl + 1:nl + 4] == b"\0\0\0":
+        return data[:nl + 4]
+    if nl % 2 == 0 and data[nl + 1:nl + 2] == b"\0":
+        return data[:nl + 2]
+    return data[:nl + 1]
 
 
 # the encodings charset-normalizer may find: a file that is no UTF has a
