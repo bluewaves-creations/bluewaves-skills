@@ -239,3 +239,43 @@ def test_a_serial_no_calendar_holds_stays_its_number(tmp_path):
 def test_libreoffice_and_xlrd_read_dates_alike(tmp_path, date1904):
     path = _dated(tmp_path / "d.xls", date1904)
     assert cells(libreoffice_xls, path) == cells(xlrd_reader, path)
+
+
+def test_the_source_records_tell_a_formula_from_a_constant(tmp_path):
+    """RR15-2: a FORMULA record is a formula, a BOOLERR one a constant."""
+    wb = xlwt.Workbook(encoding="utf-8")
+    ws = wb.add_sheet("Données")
+    ws.write(0, 0, 21)
+    ws.write(0, 1, xlwt.Formula("A1*2"))
+    ws.row(1).set_cell_error(0, 42)
+    wb.add_sheet("Vide")
+    path = tmp_path / "f.xls"
+    wb.save(str(path))
+    assert libreoffice_xls.formula_cells(path) == {"Données": frozenset({(1, 2)}),
+                                                   "Vide": frozenset()}
+
+
+def test_records_that_cannot_be_read_name_no_formula(tmp_path):
+    path = tmp_path / "x.xls"
+    path.write_bytes(b"not a compound file")
+    assert libreoffice_xls.formula_cells(path) == {}
+
+
+@pytest.mark.soffice
+def test_a_real_error_formula_is_kept(tmp_path):
+    """RR15-2: `=NA()` is a formula a chart's gaps are made with — only
+    where the source holds a constant is Calc's formula dropped."""
+    import openpyxl
+    import subprocess
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "S"
+    sheet["A1"] = "=NA()"
+    xlsx = tmp_path / "f.xlsx"
+    book.save(xlsx)
+    out = tmp_path / "xls"
+    subprocess.run([shutil.which("soffice"), f"-env:UserInstallation={(tmp_path / 'p').as_uri()}",
+                    "--headless", "--convert-to", "xls", "--outdir", str(out), str(xlsx)],
+                   check=True, capture_output=True)
+    got = cells(libreoffice_xls, out / "f.xls")["S"]
+    assert got["A1"] == ("e", "#N/A", "=NA()")

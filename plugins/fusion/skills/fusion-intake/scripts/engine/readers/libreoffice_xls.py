@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = []
+# dependencies = ["xlrd==2.0.2"]
 # ///
 """LibreOffice as the second reader of a legacy Excel workbook (`.xls`):
 its own BIFF filter parses the file and writes it again as xlsx, which our
@@ -14,18 +14,23 @@ and the workbook lands single reader (C62).
 
 Calc has no error or boolean constant: it writes an xls's error cell back
 as a bare error formula (`=#REF!` whatever the error, `=NA()` for `#N/A`),
-and its TRUE as `=TRUE()`. Such a formula on its own constant is dropped,
-so none is invented; a formula that truly became `=#REF!` keeps its value
-and loses only that text."""
+and its TRUE as `=TRUE()`. The xls itself tells a constant from a formula
+(a BOOLERR record or a FORMULA one): such a formula is dropped only where
+the source holds none, so none is invented and a real `=NA()` is kept
+(RR15-2). A source whose records cannot be scanned drops them all."""
 
+import io
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
 import zipfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+
+from xlrd import compdoc
 
 from readers import Unreadable, sheetml
 
@@ -85,17 +90,59 @@ def _constant(cell: dict) -> bool:
             or cell["type"] == "b" and formula == f"={cell['text']}()")
 
 
+_FORMULA, _BOUNDSHEET, _EOF = 0x0006, 0x0085, 0x000A
+
+
+def _records(stream: bytes, at: int) -> Iterator[tuple[int, bytes]]:
+    """BIFF records from `at` to the next EOF: (id, body)."""
+    while at + 4 <= len(stream):
+        rid, size = struct.unpack_from("<HH", stream, at)
+        yield rid, stream[at + 4:at + 4 + size]
+        at += 4 + size
+        if rid == _EOF:
+            return
+
+
+def formula_cells(path: Path) -> dict[str, frozenset[tuple[int, int]]]:
+    """Each worksheet's formula cells, (row, column) from 1, by the source
+    xls's own records; a sheet whose name or records cannot be read is
+    left out."""
+    try:
+        doc = compdoc.CompDoc(path.read_bytes(), logfile=io.StringIO())
+        stream = doc.get_named_stream("Workbook") or doc.get_named_stream("Book")
+    except Exception:  # noqa: BLE001 — a source xlrd cannot open is the other reader's finding
+        return {}
+    if not stream:
+        return {}
+    found: dict[str, frozenset[tuple[int, int]]] = {}
+    for rid, body in _records(stream, 0):
+        if rid != _BOUNDSHEET or len(body) < 8:
+            continue
+        (offset,), count, flags = struct.unpack_from("<I", body), body[6], body[7]
+        raw = body[8:8 + count * (2 if flags & 1 else 1)]
+        # BIFF8's short string: UTF-16, or its low bytes alone
+        name = raw.decode("utf-16-le" if flags & 1 else "latin-1", "replace")
+        found[name] = frozenset((r + 1, c + 1) for rid2, cell in _records(stream, offset)
+                                if rid2 == _FORMULA and len(cell) >= 4
+                                for r, c in [struct.unpack_from("<HH", cell)])
+    return found
+
+
 class _Book:
     """Our reader's view of LibreOffice's xlsx, constants unformulated."""
 
-    def __init__(self, book, version: str) -> None:
+    def __init__(self, book, version: str, formulas: dict[str, frozenset[tuple[int, int]]]
+                 ) -> None:
         self._book = book
+        self._formulas = formulas
         self.names: list[str] = book.names
         self.found: dict[str, object] = {"version": version}
 
     def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
+        real = self._formulas.get(name, frozenset())
         for row, found in self._book.rows(name):
-            yield row, [{k: v for k, v in c.items() if k != "formula"} if _constant(c) else c
+            yield row, [{k: v for k, v in c.items() if k != "formula"}
+                        if _constant(c) and sheetml._cell_ref(c["ref"]) not in real else c
                         for c in found]
 
     def shape(self, name: str):
@@ -109,4 +156,4 @@ def open_book(path: Path) -> Iterator[_Book]:
         xlsx = convert(path.resolve(), Path(tmp))
         version = _version(xlsx)
         with sheetml.open_book(xlsx) as book:
-            yield _Book(book, version)
+            yield _Book(book, version, formula_cells(path))
