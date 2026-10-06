@@ -5,8 +5,9 @@
 """DuckDB `read_csv` as the second reader of delimited text (C91, twin C78).
 
 DuckDB detects no encoding (it reads UTF-8, UTF-16 and Latin-1 when told),
-so charset-normalizer finds the file's on its own, never told what our
-reader found, and the text is handed to DuckDB in UTF-8. DuckDB's sniffer
+so charset-normalizer finds the file's UTF on its own, never told what our
+reader found, and the text is handed to DuckDB in UTF-8. A file that is no
+UTF it abstains on: its code page is judgment's (ruled, review R15-1). DuckDB's sniffer
 then finds the delimiter, the quote and the escape itself.
 
 What DuckDB does that this reader works around, each measured on the
@@ -72,16 +73,26 @@ def _sample(path: Path) -> bytes:
     return head[:end]
 
 
+# the encodings charset-normalizer may find: a file that is no UTF has a
+# code page no byte tells, which judgment picks (ruled, review R15-1) —
+# asked freely, it read a cp1252 French file as Mac Iceland
+_UTF = ["ascii", "utf_8", "utf_16", "utf_16_le", "utf_16_be", "utf_32", "utf_32_le",
+        "utf_32_be"]
+_JUDGED = "no UTF reads it: a code page no byte tells, which waits for judgment"
+
+
 def _codec(path: Path) -> tuple[str, str]:
     """(the encoding found, the codec that decodes it, its mark dropped)."""
     try:
-        best = charset_normalizer.from_bytes(_sample(path)).best()
+        best = charset_normalizer.from_bytes(_sample(path), cp_isolation=_UTF).best()
     except Exception as exc:  # noqa: BLE001 — any failure inside charset-normalizer is the file's
         raise Unreadable(f"unreadable (charset-normalizer: {exc})") from exc
     if best is None:
-        raise Unreadable("unreadable (charset-normalizer finds no text encoding)")
+        raise Unreadable(f"unreadable ({_JUDGED})")
+    # an ASCII sample is UTF-8's: a later accent must decode as UTF-8 (R15-5)
+    found = "utf_8" if best.encoding == "ascii" else best.encoding
     # utf_16 and utf_32 drop their mark themselves; utf_8 keeps it as text
-    return best.encoding, "utf_8_sig" if best.bom and best.encoding == "utf_8" else best.encoding
+    return found, "utf_8_sig" if best.bom and found == "utf_8" else found
 
 
 def _written(dst, text: str, held: bool, tail: str) -> tuple[bool, str]:
@@ -106,7 +117,7 @@ def _transcode(path: Path, codec: str, out: Path) -> bool:
             held, _ = _written(dst, decoder.decode(b"", final=True), held, tail)
         except UnicodeDecodeError as exc:
             raise Unreadable(f"unreadable ({codec}, which charset-normalizer found, fails at "
-                             f"byte {done + exc.start})") from exc
+                             f"byte {done + exc.start}: {_JUDGED})") from exc
     return held
 
 

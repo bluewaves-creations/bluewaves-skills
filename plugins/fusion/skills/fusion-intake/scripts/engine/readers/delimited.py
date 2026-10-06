@@ -17,11 +17,13 @@ in a file of one column it is an empty value, so a row.
 
 Two delimiters, or two encodings, that fit the file equally are never
 guessed (C93): the reader reads no cell and lists each candidate with a
-preview, for judgment."""
+preview, for judgment. A file that is no UTF is always such a file: no
+byte tells Windows-1252 from the Mac's code page, only reading does."""
 
 import codecs
 import collections
 import csv
+import hashlib
 import io
 import re
 from collections.abc import Iterator
@@ -47,11 +49,14 @@ _BOMS = ((codecs.BOM_UTF32_LE, "utf-32-le"), (codecs.BOM_UTF32_BE, "utf-32-be"),
          (codecs.BOM_UTF8, "utf-8"), (codecs.BOM_UTF16_LE, "utf-16-le"),
          (codecs.BOM_UTF16_BE, "utf-16-be"))
 
-# Windows-1252 and ISO-8859-15 read these eight bytes apart (`¤` or `€`,
-# `½` or `œ`…) and every other byte alike, unless one falls in 0x80–0x9F,
-# where ISO-8859-15 has only control characters
-_LATIN9_APART = re.compile(rb"[\xa4\xa6\xa8\xb4\xb8\xbc\xbd\xbe]")
-_C1 = re.compile(rb"[\x80-\x9f]")
+# what a file that is no UTF may be read as (ruled 2026-10-06, review R15-1):
+# no byte tells these apart, so judgment picks among those reading it
+# differently — Western and Central European Windows, Latin-9, the Mac's
+# and DOS's own
+CODE_PAGES = ("cp1252", "iso8859-15", "cp1250", "mac_roman", "cp850")
+# a control character from 0x80–0x9F is no text: ISO-8859-15 reading such a
+# byte reads no text
+_C1 = re.compile("[\x80-\x9f]")
 # what judgment is shown of each candidate: its first lines, cut short
 PREVIEW_ROWS, PREVIEW_WIDTH = 3, 120
 
@@ -85,11 +90,11 @@ def _utf16(head: bytes) -> str | None:
     return None
 
 
-def encoding(path: Path) -> tuple[str, int]:
-    """(the codec, the length of its byte-order mark): a mark first, then
-    UTF-16 by its zero bytes, then UTF-8 if every byte decodes, then
-    Windows-1252, where five bytes are undefined, and Latin-1, which decodes
-    any byte."""
+def encoding(path: Path) -> tuple[str, int] | None:
+    """(the codec, the length of its byte-order mark) of a UTF file: a mark
+    first, then UTF-16 by its zero bytes, then UTF-8 if every byte decodes
+    (ASCII among them). None for a file that is no UTF: its code page is
+    judgment's (`code_pages`)."""
     with path.open("rb") as f:
         head = f.read(4096)
     for mark, codec in _BOMS:
@@ -98,10 +103,48 @@ def encoding(path: Path) -> tuple[str, int]:
                 raise Unreadable(f"unreadable (its {codec} mark is followed by bytes {codec} "
                                  "does not decode)")
             return codec, len(mark)
-    for codec in (_utf16(head), "utf-8", "cp1252"):
+    for codec in (_utf16(head), "utf-8"):
         if codec is not None and _decodes(path, 0, codec):
             return codec, 0
-    return "latin-1", 0
+    return None
+
+
+def _reading(path: Path, codec: str) -> bytes | None:
+    """The digest of the whole file's text in `codec`, or None when a byte
+    does not decode or decodes to a control character."""
+    decoder = codecs.getincrementaldecoder(codec)("strict")
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        try:
+            for chunk in [*iter(lambda: f.read(_CHUNK), b""), b""]:
+                text = decoder.decode(chunk, final=not chunk)
+                if _C1.search(text):
+                    return None
+                digest.update(text.encode("utf-8"))
+        except UnicodeDecodeError:
+            return None
+    return digest.digest()
+
+
+def code_pages(path: Path) -> list[dict]:
+    """The code pages that read the file each into a text of its own, each
+    with the first lines they read apart: a page reading it as another does
+    is that one, and is left out."""
+    texts: dict[bytes, str] = {}
+    for codec in CODE_PAGES:
+        if (seen := _reading(path, codec)) is not None:
+            texts.setdefault(seen, codec)
+    pages = list(texts.values())
+    apart: list[list[str]] = []
+    with path.open("rb") as f:
+        for line in f:
+            if len(apart) == PREVIEW_ROWS:
+                break
+            shown = [_shown(line.rstrip(b"\r\n").decode(c, "replace")) for c in pages]
+            if len(set(shown)) > 1:
+                apart.append(shown)
+    return [{"encoding": c, "preview": [lines[i] for lines in apart]}
+            for i, c in enumerate(pages)]
 
 
 def _records(text: str, delimiter: str) -> list[list[str]]:
@@ -134,35 +177,25 @@ def _shown(line: str) -> str:
     return line if len(line) <= PREVIEW_WIDTH else line[:PREVIEW_WIDTH - 1] + "…"
 
 
-def latin9_apart(path: Path, start: int) -> list[bytes]:
-    """The first lines Windows-1252 and ISO-8859-15 would read apart, when
-    both read the file: none when only Windows-1252 does, or both alike."""
-    found: list[bytes] = []
-    with path.open("rb") as f:
-        f.seek(start)
-        for line in f:
-            if _C1.search(line):
-                return []
-            if len(found) < PREVIEW_ROWS and _LATIN9_APART.search(line):
-                found.append(line.rstrip(b"\r\n"))
-    return found
-
-
 class _File:
     """The file's one sheet: its name, and its rows on demand."""
 
     def __init__(self, path: Path) -> None:
         self._path = path
         self.names = [path.name]
-        self._codec, self._start = encoding(path)
         # what judgment is asked between (C93): while it stands, no cell is read
         self._candidates: list[dict] = []
-        if self._codec == "cp1252" and (apart := latin9_apart(path, self._start)):
-            self._candidates = [{"encoding": codec, "preview": [
-                _shown(line.decode(codec)) for line in apart]}
-                for codec in ("cp1252", "iso8859-15")]
-            self.found: dict[str, object] = {"candidates": self._candidates}
-            return
+        utf = encoding(path)
+        if utf is None:
+            pages = code_pages(path)
+            if not pages:
+                raise Unreadable("unreadable (no UTF and no code page reads it as text)")
+            if len(pages) > 1:
+                self._candidates = pages
+                self.found: dict[str, object] = {"candidates": pages}
+                return
+            utf = (pages[0]["encoding"], 0)
+        self._codec, self._start = utf
         with self._text() as text:
             sample = text.read(_SAMPLE)
             cut = bool(text.read(1))

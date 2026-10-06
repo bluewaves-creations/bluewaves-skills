@@ -55,11 +55,21 @@ def write(tmp_path: Path, name: str, data: bytes) -> Path:
 class TestEncodings:
     """C91's table, both readers."""
 
-    def test_semicolon_cp1252_reads_its_accents_euro_and_apostrophe(self, tmp_path):
+    def test_semicolon_cp1252_is_never_guessed(self, tmp_path):
+        """Ruled at review (R15-1): no byte tells Windows-1252 from the Mac's
+        code page — each code page reading it apart is offered to judgment,
+        `Métropole` among them, and no cell is read meanwhile."""
         path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
-        got = both(path)
+        with delimited.open_book(path) as book:
+            assert list(book.rows(book.names[0])) == []
+            pages = {c["encoding"]: c["preview"] for c in book.found["candidates"]}
+        assert "Île-de-France;Métropole;1 234,5 €" in pages["cp1252"]
+        assert "Œle-de-France;MÈtropole;1 234,5 Ä" in pages["mac_roman"]
+        assert not any("MÃ©tropole" in line for p in pages.values() for line in p)
+
+    def test_the_semicolon_utf8_twin_reads_its_accents_euro_and_apostrophe(self, tmp_path):
+        got = both(write(tmp_path, "ventes.csv", MARKET.encode()))
         assert (got["B2"], got["C2"], got["B3"]) == ("Métropole", "1 234,5 €", "L’Isle")
-        assert "MÃ©tropole" not in got.values()
 
     def test_utf16_tab_reads_as_its_utf8_twin(self, tmp_path):
         tabbed = MARKET.replace(";", "\t")
@@ -85,13 +95,31 @@ class TestEncodings:
                               "C2": "Paris", "A3": "2", "B3": "Bo", "C3": "Lyon"}
 
     def test_each_reader_says_what_it_found(self, tmp_path):
-        path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
+        path = write(tmp_path, "ventes.csv", MARKET.encode())
         with delimited.open_book(path) as book:
-            assert book.found == {"encoding": "cp1252", "delimiter": ";"}
+            assert book.found == {"encoding": "utf-8", "delimiter": ";"}
         with duckdb_csv.open_book(path) as book:
-            # charset-normalizer may name any codec decoding these bytes alike
-            # (cp1250 here): the notary compares the text, never the name
-            assert book.found["delimiter"] == ";" and book.found["encoding"]
+            assert book.found == {"encoding": "utf_8", "delimiter": ";"}
+
+    def test_duckdb_abstains_on_a_file_that_is_no_utf(self, tmp_path):
+        path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
+        with pytest.raises(Unreadable, match="waits for judgment"):
+            duckdb_csv.open_book(path).__enter__()
+
+    def test_an_ascii_head_with_a_late_accent_is_utf8_to_both(self, tmp_path):
+        """R15-5: a first MiB of ASCII made charset-normalizer say `ascii`,
+        and the later `é` failed it: the file lost its second reader."""
+        head = b"n;ville\n" + b"".join(f"{i};Paris\n".encode() for i in range(120_000))
+        path = write(tmp_path, "t.csv", head + "120000;Orléans\n".encode())
+        assert both(path)["B120002"] == "Orléans"
+
+    def test_an_ascii_head_with_a_late_cp1252_accent_waits_for_judgment(self, tmp_path):
+        head = b"n;ville\n" + b"".join(f"{i};Paris\n".encode() for i in range(120_000))
+        path = write(tmp_path, "t.csv", head + "120000;Orléans\n".encode("cp1252"))
+        with delimited.open_book(path) as book:
+            assert "candidates" in book.found
+        with pytest.raises(Unreadable, match="waits for judgment"):
+            duckdb_csv.open_book(path).__enter__()
 
 
 class TestText:
@@ -143,30 +171,38 @@ class TestJudgment:
     """C93 (twin C80): two delimiters or two encodings that fit equally go
     to judgment with a preview under each; nothing is guessed."""
 
-    def test_two_encodings_fitting_equally_are_not_guessed(self, tmp_path):
-        # 0xA4 is `¤` in Windows-1252 and `€` in ISO-8859-15, and no byte
-        # in 0x80–0x9F shows which: either is a text
-        path = write(tmp_path, "t.csv", b"article;prix\nlivre;12 \xa4\nstylo;3\n")
-        with delimited.open_book(path) as book:
-            assert list(book.rows(book.names[0])) == []
-            assert book.found == {"candidates": [
-                {"encoding": "cp1252", "preview": ["livre;12 ¤"]},
-                {"encoding": "iso8859-15", "preview": ["livre;12 €"]}]}
+    def test_the_code_pages_reading_a_file_apart_are_its_candidates(self, tmp_path):
+        """R15-1, R15-11: the Mac's `Köln` and Poland's `Łódź` are offered,
+        where two guessing readers both read `Kšln`."""
+        mac = write(tmp_path, "mac.csv", "Name;Stadt\nMeier;Köln\n".encode("mac_roman"))
+        pl = write(tmp_path, "pl.csv", "Imię;Miasto\nAnna;Łódź\n".encode("cp1250"))
+        for path, page, line in ((mac, "mac_roman", "Meier;Köln"), (pl, "cp1250", "Anna;Łódź")):
+            with delimited.open_book(path) as book:
+                pages = {c["encoding"]: c["preview"] for c in book.found["candidates"]}
+            assert line in pages[page]
 
-    def test_a_byte_only_windows_1252_prints_decides(self, tmp_path):
-        # `’` (0x92) is a control character in ISO-8859-15: cp1252 alone fits
+    def test_code_pages_reading_a_file_alike_are_offered_once(self, tmp_path):
+        # `é` is 0xE9 in cp1252, ISO-8859-15 and cp1250 alike
+        path = write(tmp_path, "t.csv", "a;b\nété;1\n".encode("cp1252"))
+        with delimited.open_book(path) as book:
+            pages = [c["encoding"] for c in book.found["candidates"]]
+        assert pages == ["cp1252", "mac_roman", "cp850"]
+
+    def test_a_byte_iso_8859_15_reads_as_a_control_leaves_it_out(self, tmp_path):
+        # `’` (0x92) is a control character in ISO-8859-15, `¤`/`€` at 0xA4 apart
         path = write(tmp_path, "t.csv", "a;b\nl’été;12 ¤\n".encode("cp1252"))
         with delimited.open_book(path) as book:
-            assert book.found == {"encoding": "cp1252", "delimiter": ";"}
+            pages = [c["encoding"] for c in book.found["candidates"]]
+        assert "iso8859-15" not in pages and "cp1252" in pages
 
     def test_an_encoding_preview_shows_the_first_lines_that_differ(self, tmp_path):
         lines = [b"n;v"] + [f"{i};x".encode() for i in range(50)] + [
             b"a;\xbd", b"b;\xbc", b"c;\xa4", b"d;\xbe"]
         path = write(tmp_path, "t.csv", b"\n".join(lines) + b"\n")
         with delimited.open_book(path) as book:
-            (cp, iso) = book.found["candidates"]
-        assert cp["preview"] == ["a;½", "b;¼", "c;¤"]
-        assert iso["preview"] == ["a;œ", "b;Œ", "c;€"]
+            pages = {c["encoding"]: c["preview"] for c in book.found["candidates"]}
+        assert pages["cp1252"] == ["a;½", "b;¼", "c;¤"]
+        assert pages["iso8859-15"] == ["a;œ", "b;Œ", "c;€"]
 
     def test_a_preview_line_is_cut_short(self, tmp_path):
         path = write(tmp_path, "t.csv", b"a,b;c\n" + b"x" * 500 + b",1;2\n")
@@ -190,17 +226,26 @@ class TestRecord:
             assert readers.family(Path(name)) is readers.SHEETS
 
     def test_read_py_writes_one_unit_read_twice(self, tmp_path):
-        path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
+        path = write(tmp_path, "ventes.csv", MARKET.encode())
         out = tmp_path / "ventes.readings.jsonl"
         assert read.main(["--input", str(path), "--out", str(out)]) == 0
         record = read.load_record(out)
         (unit,) = record["units"]
         assert (unit["id"], unit["kind"], unit["name"]) == ("s1", "sheet", "ventes.csv")
         assert [r["reader"] for r in unit["readings"]] == ["own delimited", "duckdb"]
-        assert unit["readings"][0]["encoding"] == "cp1252"
+        assert unit["readings"][0]["encoding"] == "utf-8"
         assert {r["delimiter"] for r in unit["readings"]} == {";"}
         texts = [{c["ref"]: c["text"] for c in r["regions"]} for r in unit["readings"]]
         assert texts[0] == texts[1] and texts[0]["B2"] == "Métropole"
+
+    def test_a_cp1252_file_is_recorded_waiting_for_judgment(self, tmp_path, capsys):
+        path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
+        out = tmp_path / "ventes.readings.jsonl"
+        assert read.main(["--input", str(path), "--out", str(out)]) == 0
+        (unit,) = read.load_record(out)["units"]
+        (ours,) = unit["readings"]
+        assert ours["regions"] == [] and len(ours["candidates"]) >= 2
+        assert "duckdb abstains" in capsys.readouterr().err
 
     def test_a_long_file_is_read_in_row_blocks(self, tmp_path):
         path = write(tmp_path, "long.csv",
