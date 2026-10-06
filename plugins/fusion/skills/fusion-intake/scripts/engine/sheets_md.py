@@ -114,14 +114,34 @@ def _cell(cell: dict | None, formula: str | None, merge: str | None) -> str:
     return " ".join(parts)
 
 
+def _named(candidate: dict) -> str:
+    """A candidate as the document names it: a delimiter in a code span
+    (a tab by name), a code page by its name."""
+    if "delimiter" in candidate:
+        return "tab" if candidate["delimiter"] == "\t" else code(candidate["delimiter"])
+    return candidate["encoding"]
+
+
+def _picked(reading: dict) -> Iterator[str]:
+    """What a person picked that the file was read under (16.4)."""
+    for pick in reading.get("chosen", []):
+        among = pick["candidates"]
+        kind = "delimiter" if "delimiter" in among[0] else "encoding"
+        mine = next(c for c in among
+                    if pick["label"] == (f"delimiter {c['delimiter']!r}" if kind == "delimiter"
+                                         else f"encoding {c['encoding']}"))
+        yield (f"Read under {'delimiter' if kind == 'delimiter' else 'code page'} "
+               f"{_named(mine)}, as a person picked it among "
+               f"{', '.join(_named(c) for c in among)}.\n\n")
+
+
 def _judgment(reading: dict) -> str:
     """What a reading waiting for judgment says in place of its cells."""
     candidates = reading["candidates"]
     if all("delimiter" in c for c in candidates):
-        named = ", ".join("tab" if c["delimiter"] == "\t" else code(c["delimiter"])
-                          for c in candidates)
+        named = ", ".join(_named(c) for c in candidates)
         return f"Not converted: its delimiter waits for judgment (candidates: {named})."
-    named = ", ".join(c["encoding"] for c in candidates)
+    named = ", ".join(_named(c) for c in candidates)
     return f"Not converted: its code page waits for judgment (candidates: {named})."
 
 
@@ -323,6 +343,7 @@ def render(path: Path) -> Iterator[str]:
                 yield "Hidden sheet.\n\n" if state == "hidden" else "Very hidden sheet.\n\n"
             if first.get("default_rows") == "hidden":
                 yield "Rows hidden by default: a row the sheet does not list is hidden.\n\n"
+            yield from _picked(first)
             current, sweep = n, _Sweep(plans[n].merges)
         else:
             yield "\n" + marker

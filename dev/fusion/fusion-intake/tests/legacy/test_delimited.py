@@ -534,3 +534,58 @@ class TestReviewBatch15Round2:
         data = "ab\nA".encode("utf-16-le")
         # the newline sits at offset 4, a 4-byte boundary
         assert duckdb_csv._line_end(data, data) == 6
+
+
+class TestPicked:
+    """16.4 (C93, twin C80): a person's pick, handed to read.py as `--dialect`,
+    is what both readers parse the file under, each its own way; the pick is
+    recorded beside the candidates it was made among."""
+
+    TIE = b"a,b;c\n1,2;3\n4,5;6\n"
+
+    def test_both_readers_read_a_tie_under_the_pick(self, tmp_path):
+        path = write(tmp_path, "t.csv", self.TIE)
+        for reader in READERS:
+            with reader.open_book(path, ("delimiter ';'",)) as book:
+                got = {c["ref"]: c["text"] for _, row in book.rows("t.csv") for c in row}
+                assert got == {"A1": "a,b", "B1": "c", "A2": "1,2", "B2": "3", "A3": "4,5",
+                               "B3": "6"}, reader
+
+    def test_both_readers_read_a_code_page_under_the_pick(self, tmp_path):
+        path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
+        for reader in READERS:
+            with reader.open_book(path, ("encoding cp1252",)) as book:
+                got = {c["ref"]: c["text"] for _, row in book.rows("ventes.csv") for c in row}
+                assert (got["B2"], got["C2"], got["B3"]) == ("Métropole", "1 234,5 €", "L’Isle")
+
+    def test_the_record_names_the_pick_beside_its_candidates(self, tmp_path):
+        path = write(tmp_path, "t.csv", self.TIE)
+        out = tmp_path / "t.readings.jsonl"
+        assert read.main(["--input", str(path), "--out", str(out),
+                          "--dialect", "delimiter ';'"]) == 0
+        (unit,) = read.load_record(out)["units"]
+        ours, duck = unit["readings"]
+        (pick,) = ours["chosen"]
+        assert pick["label"] == "delimiter ';'"
+        assert [c["delimiter"] for c in pick["candidates"]] == [",", ";"]
+        assert "candidates" not in ours and ours["regions"]
+        assert duck["told"] == ["delimiter ';'"] and duck["regions"]
+
+    @pytest.mark.parametrize(("data", "pick", "why"), [
+        (TIE, "delimiter '|'", "none of its candidates"),
+        (MARKET.encode(), "encoding cp1252", "waits for no pick of its encoding"),
+        (b"a;b\n1;2\n", "delimiter ';'", "waits for no pick of its delimiter"),
+        (TIE, "colour blue", "not a pick"),
+    ], ids=["not a candidate", "a UTF file", "no tie", "no such pick"])
+    def test_a_pick_the_file_does_not_wait_for_is_refused(self, tmp_path, data, pick, why):
+        path = write(tmp_path, "t.csv", data)
+        with pytest.raises(Unreadable, match=why):
+            with delimited.open_book(path, (pick,)):
+                pass
+
+    def test_a_workbook_takes_no_dialect(self, tmp_path, capsys):
+        from test_sheets import C76, workbook
+        out = tmp_path / "b.readings.jsonl"
+        assert read.main(["--input", str(workbook(tmp_path / "b.xlsx", {"S": C76})),
+                          "--out", str(out), "--dialect", "delimiter ';'"]) == 2
+        assert "--dialect is for delimited text" in capsys.readouterr().err

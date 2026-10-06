@@ -273,3 +273,14 @@ class TestRecord:
         out = _render(tmp_path, *units)
         assert "| 2500 | 2500 (merged A2500:B2500) | |" in out
         assert max(looked) == 1
+
+
+class TestPicked:
+    def test_a_file_read_under_a_pick_says_so_above_its_cells(self, tmp_path):
+        tie = [{"delimiter": ",", "preview": ["a"]}, {"delimiter": ";", "preview": ["b"]}]
+        out = _render(tmp_path, _unit("s1", "t.csv", DELIM | {
+            "chosen": [{"label": "delimiter ';'", "candidates": tie}],
+            "regions": [_cell("A1", "s", "a,b")]}))
+        assert out == ("<!-- sheet 1 -->\n\n## t.csv\n\n"
+                       "Read under delimiter `;`, as a person picked it among `,`, `;`.\n\n"
+                       "| | A |\n|---|---|\n| 1 | a,b |\n")

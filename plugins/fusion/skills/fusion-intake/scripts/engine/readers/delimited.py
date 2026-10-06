@@ -18,7 +18,11 @@ in a file of one column it is an empty value, so a row.
 Two delimiters, or two encodings, that fit the file equally are never
 guessed (C93): the reader reads no cell and lists each candidate with a
 preview, for judgment. A file that is no UTF is always such a file: no
-byte tells Windows-1252 from the Mac's code page, only reading does."""
+byte tells Windows-1252 from the Mac's code page, only reading does.
+
+Once a person has picked (`read.py --dialect "encoding cp1252"`), the file
+is read under the pick, and the pick is recorded beside the candidates it
+was made among (16.4). A pick the file does not wait for is refused."""
 
 import codecs
 import collections
@@ -30,7 +34,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from readers import Unreadable
+from readers import NotAPick, Unreadable, picks
 from readers.cells import Shape, letters, region
 
 READER = {"reader": "own delimited", "engine": "delimited", "version": "1",
@@ -224,38 +228,59 @@ def _shown(line: str) -> str:
 class _File:
     """The file's one sheet: its name, and its rows on demand."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, chosen: tuple[str, ...] = ()) -> None:
         self._path = path
         self.names = [path.name]
+        given = picks(chosen)
         # what judgment is asked between (C93): while it stands, no cell is read
         self._candidates: list[dict] = []
+        # what a person picked among them, each beside its candidates (16.4)
+        self._chosen: list[dict] = []
         utf = encoding(path)
-        if utf is None:
-            pages = code_pages(path)
-            if not pages:
-                raise Unreadable("unreadable (no UTF and no code page reads it as text)")
-            if len(pages) > 1:
+        pages = code_pages(path) if utf is None else []
+        if utf is None and not pages:
+            raise Unreadable("unreadable (no UTF and no code page reads it as text)")
+        if "encoding" in given and len(pages) < 2:
+            raise NotAPick("it waits for no pick of its encoding")
+        if len(pages) > 1:
+            if "encoding" not in given:
                 self._candidates = pages
                 self.found: dict[str, object] = {"candidates": pages}
                 return
+            utf = (self._pick("encoding", given["encoding"], pages), 0)
+        elif utf is None:
             utf = (pages[0]["encoding"], 0)
         self._codec, self._start = utf
         with self._text() as text:
             sample = text.read(_SAMPLE)
             cut = bool(text.read(1))
         fits = sniff(sample, cut)
-        self._delimiter = fits[0] if fits else "\t" if path.suffix.lower() == ".tsv" else ","
+        if "delimiter" in given and len(fits) < 2:
+            raise NotAPick("it waits for no pick of its delimiter")
+        # fields shown apart by a mark no delimiter is, blank records left out
+        tied = [{"delimiter": d, "preview": [
+            _shown(" ┆ ".join(r)) for r in [r for r in _records(_whole(sample, cut), d)
+                                            if r][:PREVIEW_ROWS]]}
+            for d in fits] if len(fits) > 1 else []
+        self._delimiter = (self._pick("delimiter", given["delimiter"], tied) if tied and
+                           "delimiter" in given else fits[0] if fits
+                           else "\t" if path.suffix.lower() == ".tsv" else ",")
         # one column only while no record holds a value past it, as DuckDB
         # widens on the first that does — then a blank line is no row (R15-6)
         self._one_column = not fits and not self._split()
-        self.found = {"encoding": self._codec, "delimiter": self._delimiter}
-        if len(fits) > 1:
-            # fields shown apart by a mark no delimiter is, blank records left out
-            self._candidates = [{"delimiter": d, "preview": [
-                _shown(" ┆ ".join(r)) for r in [r for r in _records(_whole(sample, cut), d)
-                                                if r][:PREVIEW_ROWS]]}
-                for d in fits]
-            self.found = {"encoding": self._codec, "candidates": self._candidates}
+        picked = {"chosen": self._chosen} if self._chosen else {}
+        self.found = {"encoding": self._codec, "delimiter": self._delimiter} | picked
+        if tied and "delimiter" not in given:
+            self._candidates = tied
+            self.found = {"encoding": self._codec, "candidates": tied} | picked
+
+    def _pick(self, kind: str, value: str, among: list[dict]) -> str:
+        """`value`, recorded as picked among `among`; refused if none of them."""
+        if value not in [c[kind] for c in among]:
+            raise NotAPick(f"{kind} {value!r} is none of its candidates")
+        self._chosen.append({"label": f"delimiter {value!r}" if kind == "delimiter"
+                             else f"encoding {value}", "candidates": among})
+        return value
 
     def _split(self) -> bool:
         """Whether any record holds a value past its first field."""
@@ -342,6 +367,6 @@ class _File:
 
 
 @contextmanager
-def open_book(path: Path) -> Iterator[_File]:
-    """The file as a workbook of one sheet."""
-    yield _File(path)
+def open_book(path: Path, chosen: tuple[str, ...] = ()) -> Iterator[_File]:
+    """The file as a workbook of one sheet, read under a person's picks."""
+    yield _File(path, chosen)

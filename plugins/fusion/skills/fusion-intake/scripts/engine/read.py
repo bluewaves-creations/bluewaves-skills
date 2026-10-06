@@ -69,6 +69,7 @@ from readers import (  # noqa: E402
     SPACE,
     Family,
     NeedsLibrary,
+    NotAPick,
     Unreadable,
     apple_vision,
     delimited,
@@ -266,13 +267,19 @@ def sheet_readers(path: Path) -> list:
     return [sheetml, openpyxl_reader]
 
 
-def read_sheets(path: Path, readers: Sequence | None = None) -> Iterator[dict]:
-    """Every unit of a workbook, streamed, read by each of `readers`."""
+def read_sheets(path: Path, readers: Sequence | None = None,
+                chosen: tuple[str, ...] = ()) -> Iterator[dict]:
+    """Every unit of a workbook, streamed, read by each of `readers`; a
+    delimited file under a person's picks (`chosen`, 16.4)."""
     with contextlib.ExitStack() as stack:
         books = []
         for reader in sheet_readers(path) if readers is None else readers:
             try:
-                book = stack.enter_context(reader.open_book(path))
+                book = stack.enter_context(reader.open_book(path, chosen) if chosen
+                                           else reader.open_book(path))
+            except NotAPick as exc:
+                # the person's pick is wrong, not the reader: nothing is read
+                raise Refused(f"--dialect: {exc}") from exc
             except Unreadable as exc:
                 raise Abstains(reader.READER["reader"], exc) from exc
             books.append((reader.READER | book.found, book))
@@ -399,7 +406,7 @@ def write_record(out: Path, header: dict, units: Iterable[dict]) -> None:
         tmp.unlink(missing_ok=True)
 
 
-def write_sheets(out: Path, header: dict, path: Path) -> None:
+def write_sheets(out: Path, header: dict, path: Path, chosen: tuple[str, ...] = ()) -> None:
     """A workbook's record. A reader that fails on the file abstains, saying
     why, and the record starts over without it: its readings of the sheets
     before the fault are withdrawn too. Only when every reader fails is the
@@ -408,7 +415,7 @@ def write_sheets(out: Path, header: dict, path: Path) -> None:
     failed: list[Unreadable] = []
     while True:
         try:
-            write_record(out, header, read_sheets(path, readers))
+            write_record(out, header, read_sheets(path, readers, chosen))
             return
         except Abstains as exc:
             print(f"read.py: {path.name}: {exc}", file=sys.stderr)
@@ -444,6 +451,10 @@ def main(argv: list[str] | None = None) -> int:
                          "never looser than the room's")
     ap.add_argument("--regions", type=Path,
                     help="re-read only these stretches (`shaping verify --json` output)")
+    ap.add_argument("--dialect", action="append", default=[],
+                    help="read a delimited file under the delimiter or code page a person "
+                         "picked (`shaping verify --decide`): \"delimiter ';'\" or "
+                         "\"encoding cp1252\"; repeatable")
     args = ap.parse_args(argv)
 
     fam = family(args.input)
@@ -452,6 +463,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         args.policy = policy_for(args.input, args.policy)
+        if args.dialect and args.input.suffix.lower() not in DELIMITED:
+            raise Refused("--dialect is for delimited text: a workbook says how it is read")
         if args.regions is not None and fam is SHEETS:
             raise Refused("no third reader for a workbook: its two readers read every cell "
                           "(a judge settles their disagreements)")
@@ -463,7 +476,7 @@ def main(argv: list[str] | None = None) -> int:
         header = {"schema": SCHEMA, "space": SPACE, "policy": args.policy,
                   "source": {"path": str(args.input), "sha256": sha256(args.input)}}
         if fam is SHEETS:
-            write_sheets(args.out, header, args.input)
+            write_sheets(args.out, header, args.input, tuple(args.dialect))
         else:
             write_record(args.out, header, read_source(args.input, args.policy, requests))
     except (Refused, NeedsLibrary, PolicyError, qwen.RolesError) as exc:

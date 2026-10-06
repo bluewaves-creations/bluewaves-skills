@@ -29,7 +29,12 @@ pinned preview (tasks 15.1, 15.2):
   after them: it sniffs the whole file.
 It drops a blank line in a file of several columns and keeps it in a file
 of one, as an empty value: our reader reads them the same way. A file
-mixing CRLF, LF and CR endings it cannot sniff, and abstains on."""
+mixing CRLF, LF and CR endings it cannot sniff, and abstains on.
+
+Handed a person's pick (`read.py --dialect`, 16.4), it is told it: the
+text is decoded under the picked code page, or DuckDB's sniffer is given
+the picked delimiter and still finds the quote and the escape itself. Its
+reading says what it was told (`told`)."""
 
 import codecs
 import tempfile
@@ -40,7 +45,7 @@ from pathlib import Path
 import charset_normalizer
 import duckdb
 
-from readers import Unreadable
+from readers import Unreadable, picks
 from readers.cells import Shape, letters, region
 
 READER = {"reader": "duckdb", "engine": "duckdb", "version": duckdb.__version__,
@@ -132,9 +137,9 @@ def _written(dst, text: str, held: bool, tail: str) -> tuple[bool, str]:
     return held or _ABSENT in tail + text, text[-1:] or tail
 
 
-def _transcode(path: Path, codec: str, out: Path) -> bool:
-    """The file in UTF-8, decoded with the codec found, a chunk at a time;
-    whether it holds `_ABSENT`."""
+def _transcode(path: Path, codec: str, out: Path, picked: bool = False) -> bool:
+    """The file in UTF-8, decoded with the codec found (or `picked` by a
+    person), a chunk at a time; whether it holds `_ABSENT`."""
     decoder = codecs.getincrementaldecoder(codec)("strict")
     done, held, tail = 0, False, ""
     with path.open("rb") as src, out.open("w", encoding="utf-8", newline="") as dst:
@@ -144,8 +149,10 @@ def _transcode(path: Path, codec: str, out: Path) -> bool:
                 done += len(chunk)
             held, _ = _written(dst, decoder.decode(b"", final=True), held, tail)
         except UnicodeDecodeError as exc:
-            raise Unreadable(f"unreadable ({codec}, which charset-normalizer found, fails at "
-                             f"byte {done + exc.start}: {_JUDGED})") from exc
+            raise Unreadable(f"unreadable ({codec}, " + (
+                "the code page picked, fails at " if picked else
+                "which charset-normalizer found, fails at ")
+                + f"byte {done + exc.start}" + ("" if picked else f": {_JUDGED}") + ")") from exc
     return held
 
 
@@ -175,28 +182,39 @@ def _duckdb(what: str, run):
 class _File:
     """The file's one sheet, as DuckDB reads it."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, chosen: tuple[str, ...] = ()) -> None:
         self._dir = tempfile.TemporaryDirectory(prefix="duckdb-csv-")
         try:
-            self._open(path)
+            self._open(path, chosen)
         except BaseException:
             self._dir.cleanup()
             raise
 
-    def _open(self, path: Path) -> None:
-        found, codec = _codec(path)
+    def _open(self, path: Path, chosen: tuple[str, ...]) -> None:
+        given = picks(chosen)
+        if "encoding" in given:
+            # the person's pick, never charset-normalizer's guess
+            found = codec = given["encoding"]
+            try:
+                codecs.lookup(codec)
+            except LookupError as exc:
+                raise Unreadable(f"unreadable (no codec {codec})") from exc
+        else:
+            found, codec = _codec(path)
         self._utf8 = Path(self._dir.name) / "source.csv"
-        self._marked = _transcode(path, codec, self._utf8)
+        self._marked = _transcode(path, codec, self._utf8, "encoding" in given)
         self.names = [path.name]
         self._params: dict[str, str] = {"path": str(self._utf8)}
         self._width = 0
         if self._utf8.stat().st_size:
             con = duckdb.connect()
             try:
+                told = ", delim=$told" if "delimiter" in given else ""
+                params = self._params | ({"told": given["delimiter"]} if told else {})
                 delim, quote, escape, columns = _duckdb("sniffs no dialect", lambda: con.execute(
                     "SELECT Delimiter, Quote, Escape, Columns FROM sniff_csv($path, "
-                    "ignore_errors=true, header=false, skip=0, sample_size=-1)",
-                    self._params).fetchone())
+                    f"ignore_errors=true, header=false, skip=0, sample_size=-1{told})",
+                    params).fetchone())
             finally:
                 con.close()
             self._params |= {"delim": _option(delim), "quote": _option(quote),
@@ -206,6 +224,8 @@ class _File:
                                         min(max(2 * len(columns), _WIDE), _MAX_COL))
         self.found: dict[str, object] = {"encoding": found,
                                          "delimiter": self._params.get("delim", ",")}
+        if chosen:
+            self.found["told"] = list(chosen)
 
     def _rejected(self, width: int) -> tuple[int, dict[int, str]]:
         """(the rows DuckDB returns at `width`, each record it rejects by its
@@ -295,9 +315,9 @@ class _File:
 
 
 @contextmanager
-def open_book(path: Path) -> Iterator[_File]:
-    """The file as a workbook of one sheet."""
-    book = _File(path)
+def open_book(path: Path, chosen: tuple[str, ...] = ()) -> Iterator[_File]:
+    """The file as a workbook of one sheet, told a person's picks."""
+    book = _File(path, chosen)
     try:
         yield book
     finally:

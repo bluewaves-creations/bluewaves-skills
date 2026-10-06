@@ -15,6 +15,7 @@ The pixel readers (Apple OCR, Qwen), the second estimator and the judge
 see a source through `open_source`: its units as pictures, numbered from 1.
 """
 
+import ast
 import io
 from collections.abc import Callable
 from pathlib import Path
@@ -151,6 +152,29 @@ _DEEP = {"I", "I;16", "I;16B", "I;16L", "I;16N"}
 
 class Unreadable(Exception):
     """A supported source that cannot be read; the message is the reason."""
+
+
+class NotAPick(Unreadable):
+    """A person's pick (`--dialect`) the file does not wait for: never read
+    under, never abstained on — the run is refused."""
+
+
+def picks(labels) -> dict[str, str]:
+    """`delimiter ';'` and `encoding cp1252` — the labels the notary shows
+    candidates under — as {"delimiter": ";", "encoding": "cp1252"}."""
+    found: dict[str, str] = {}
+    for label in labels:
+        kind, _, name = label.partition(" ")
+        try:
+            value = ast.literal_eval(name) if kind == "delimiter" else name
+        except (ValueError, SyntaxError):
+            value = None
+        if kind not in ("delimiter", "encoding") or not isinstance(value, str) or not value:
+            raise NotAPick(f"{label!r} is not a pick (`delimiter ';'`, `encoding cp1252`)")
+        if kind in found:
+            raise NotAPick(f"two picks of its {kind}")
+        found[kind] = value
+    return found
 
 
 # the scripts' floor is 3.11: no PEP 695 type parameters
