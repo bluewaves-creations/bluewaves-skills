@@ -41,12 +41,6 @@ def _text(words: str, size: tuple[int, int] = (1200, 400)) -> Image.Image:
     return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
 
 
-def _tiff(path: Path, words: list[str]) -> Path:
-    first, *rest = [_text(w) for w in words]
-    first.save(path, save_all=True, append_images=rest, compression="tiff_deflate")
-    return path
-
-
 def _qwen(monkeypatch, tmp_path, answers: list[str]) -> list[dict]:
     """Qwen on the M5, answering in turn; returns the requests it was sent."""
     roles = tmp_path / "roles.yaml"
@@ -64,6 +58,41 @@ def _qwen(monkeypatch, tmp_path, answers: list[str]) -> list[dict]:
     return made
 
 
+# each frame its own width, so a stub can tell which frame it was shown
+WORDS = {1200: "Alpha 11", 1300: "Beta 22", 1400: "Gamma 33"}
+
+
+def _frames(path: Path) -> Path:
+    first, *rest = [_text(words, (width, 400)) for width, words in WORDS.items()]
+    first.save(path, save_all=True, append_images=rest, compression="tiff_deflate")
+    return path
+
+
+def _seeing(monkeypatch, tmp_path) -> None:
+    """Qwen on the M5 and a second estimator, each answering for the frame
+    it is actually shown — never by call order (batch-13 review R13-3)."""
+    import estimates
+    import judges
+    _qwen(monkeypatch, tmp_path, [])
+
+    def _post(url, headers, body, timeout):
+        words = WORDS[_shown(body).width]
+        brief = body["messages"][0]["content"][0]["text"]
+        said = words if brief == qwen.BRIEF else f"{words.split()[0]} | ≈5 | 0–10"
+        return {"choices": [{"message": {"content": said}}]}
+
+    second = judges.Judge.__new__(judges.Judge)
+    object.__setattr__(second, "model", "claude-sonnet-5-5")
+
+    def _call(found, png, system, text, schema, parse, label, strikes, what):
+        words = WORDS[Image.open(io.BytesIO(png)).width]
+        return parse(f"{words.split()[0]} | ≈6 | 0–10"), second, "claude-code:subscription"
+
+    monkeypatch.setattr(qwen, "_post", _post)
+    monkeypatch.setattr(judges, "judges", lambda policy: [second])
+    monkeypatch.setattr(estimates.judges, "call", _call)
+
+
 def _shown(body: dict) -> Image.Image:
     url = body["messages"][0]["content"][1]["image_url"]["url"]
     return Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1])))
@@ -79,17 +108,20 @@ class TestFrames:
     @pytest.mark.parametrize("mac", [False, pytest.param(True, marks=needs_mac)])
     def test_every_frame_of_a_tiff_is_a_unit_read_by_two_readers(self, tmp_path, monkeypatch, mac):
         monkeypatch.setattr(apple_vision, "is_mac", lambda: mac)
-        _qwen(monkeypatch, tmp_path, ["Alpha 11", "Beta 22", "Gamma 33"])
-        code, rec = _read(_tiff(tmp_path / "scan.tiff", ["Alpha 11", "Beta 22", "Gamma 33"]), tmp_path)
+        _seeing(monkeypatch, tmp_path)
+        code, rec = _read(_frames(tmp_path / "scan.tiff"), tmp_path, "--policy", "cloud-ok")
         assert code == 0 and rec is not None
         assert [(u["id"], u["kind"]) for u in rec["units"]] == [("f1", "frame"), ("f2", "frame"),
                                                                 ("f3", "frame")]
-        for unit, words in zip(rec["units"], ["Alpha 11", "Beta 22", "Gamma 33"], strict=True):
+        for unit, words in zip(rec["units"], WORDS.values(), strict=True):
             lineages = sorted(r["lineage"] for r in unit["readings"])
             # no text layer: the pixels' readers alone, nothing made up for a missing one
             assert lineages == (["apple-vision-ocr", "qwen3.8-27b"] if mac else ["qwen3.8-27b"])
+            # each reader, and each estimator, was shown this frame and no other
             for r in unit["readings"]:
                 assert words in " ".join(g["text"] for g in r["regions"])
+            assert [[v["label"] for v in e["values"]] for e in unit["estimates"]] \
+                == [[words.split()[0]]] * 2
 
     def test_a_single_image_is_one_frame(self, tmp_path, monkeypatch):
         monkeypatch.setattr(apple_vision, "is_mac", lambda: False)
@@ -130,12 +162,18 @@ class TestUpright:
         with readers.open_source(self._rotated(tmp_path / "photo.jpg")) as source:
             picture = source.picture(1, readers.DPI)
             shown = Image.open(io.BytesIO(source.png(1)))
-        assert picture.width > picture.height and shown.width > shown.height
+        for seen in (picture, shown):
+            ink = Image.eval(seen.convert("L"), lambda v: 255 - v).getbbox()
+            # level, and the words at the left where they were written: turned
+            # the wrong way, they would sit at the right, upside down (R13-6)
+            assert seen.width > seen.height and ink is not None and ink[2] < seen.width / 2
 
     @needs_mac
     def test_a_rotated_jpg_reads_upright(self, tmp_path):
         reading = apple_vision.read(self._rotated(tmp_path / "photo.jpg"))[1]
-        assert "Alpha 11" in [g["text"] for g in reading["regions"]]
+        (box,) = [g["bbox"] for g in reading["regions"] if g["text"] == "Alpha 11"]
+        # Vision reads upside-down words too: where they sit says which way is up
+        assert box[2] < 0.5
 
 
 class TestPixels:
@@ -278,6 +316,20 @@ class TestHeic:
 
 
 class TestJudge:
+    def test_each_disputed_frame_is_shown_to_the_judge(self, tmp_path, monkeypatch):
+        import judges
+        shown: list[int] = []
+        monkeypatch.setattr(judges, "judges", lambda policy: ["a judge"])
+        monkeypatch.setattr(judges, "ask", lambda found, png, readings, label, strikes:
+                            shown.append(Image.open(io.BytesIO(png)).width) or None)
+        entries = tmp_path / "d.json"
+        entries.write_text(json.dumps([
+            {"unit": f"f{n}", "bbox": [0.0, 0.0, 1.0, 1.0], "kind": "reading",
+             "readings": {"Apple OCR": "x 1", "qwen3.8-27b": "x 7"}} for n in (3, 2)]))
+        with pytest.raises(read.Refused, match="no judge answered"):
+            judge.judge_source(_frames(tmp_path / "scan.tiff"), "cloud-ok", entries)
+        assert shown == [1400, 1300]
+
     def test_a_frame_is_shown_to_the_judge(self, tmp_path, monkeypatch):
         import judges
         _text("Alpha 11").save(tmp_path / "photo.png")
