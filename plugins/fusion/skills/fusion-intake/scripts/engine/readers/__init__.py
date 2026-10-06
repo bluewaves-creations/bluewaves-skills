@@ -149,7 +149,7 @@ class Unreadable(Exception):
 
 # the scripts' floor is 3.11: no PEP 695 type parameters
 T = TypeVar("T")
-_ORIENTATION, _COMPRESSION, _RAW = 0x0112, 0x0103, 1
+_ORIENTATION = 0x0112
 
 
 def _decoded(decode: Callable[[], T]) -> T:
@@ -247,9 +247,11 @@ class ImageSource:
         return self._frame[1]
 
     def _refuse_scrambled(self) -> None:
-        tags = getattr(self._image, "tag_v2", {})
-        turned = tags.get(_ORIENTATION)
-        if tags.get(_COMPRESSION) == _RAW and turned in (5, 6, 7, 8):
+        turned = getattr(self._image, "tag_v2", {}).get(_ORIENTATION)
+        # Pillow's own raw decoder, not the Compression tag: TIFF reads a
+        # missing tag as uncompressed, and Pillow takes this path all the
+        # same (batch-13 review R13-25)
+        if turned in (5, 6, 7, 8) and any(tile[0] == "raw" for tile in self._image.tile):
             # Pillow 12.3 decodes many modes of these scrambled (grey, RGBA,
             # CMYK, palette), past repair after load, and which ones moves
             # with Pillow: none is read (batch-13 review R13-5, R13-20)

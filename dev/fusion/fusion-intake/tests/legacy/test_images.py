@@ -360,6 +360,40 @@ class TestRefusals:
         assert code == 1 and rec is None
         assert "scan.tiff: unreadable (an uncompressed TIFF stored turned" in capsys.readouterr().err
 
+    @pytest.mark.parametrize("orientation", [5, 6, 7, 8])
+    @pytest.mark.parametrize("mode", ["L", "RGBA", "CMYK"])
+    def test_one_with_no_compression_tag_is_refused_too(self, tmp_path, capsys, orientation, mode):
+        # TIFF 6.0: no Compression tag means uncompressed, and Pillow takes the
+        # same scrambling path — what decides is the decoder Pillow chose, not
+        # a tag describing it (batch-13 review R13-25)
+        _text("Alpha 11").convert(mode).save(tmp_path / "ok.tiff", compression="raw",
+                                             tiffinfo={0x0112: orientation})
+        data = bytearray((tmp_path / "ok.tiff").read_bytes())
+        first = struct.unpack_from("<I", data, 4)[0]
+        for k in range(struct.unpack_from("<H", data, first)[0]):
+            at = first + 2 + 12 * k
+            if struct.unpack_from("<H", data, at)[0] == 0x0103:
+                # retagged out of the way, in place: ascending order still holds
+                struct.pack_into("<H", data, at, 0x0104)
+        (tmp_path / "scan.tiff").write_bytes(bytes(data))
+        assert 0x0103 not in Image.open(tmp_path / "scan.tiff").tag_v2
+        code, rec = _read(tmp_path / "scan.tiff", tmp_path)
+        assert code == 1 and rec is None
+        assert "scan.tiff: unreadable (an uncompressed TIFF stored turned" in capsys.readouterr().err
+
+    def test_a_fault_of_ours_is_never_blamed_on_the_file(self, tmp_path, monkeypatch):
+        # only Pillow's decoding is guarded: a bug in our own flattening must
+        # crash, not read as "unreadable" (batch-13 review R13-22, R13-26)
+        _text("Alpha 11").save(tmp_path / "photo.png")
+
+        def _bug(frame):
+            raise ZeroDivisionError("ours")
+
+        monkeypatch.setattr(readers, "_upright", _bug)
+        with readers.open_source(tmp_path / "photo.png") as source, \
+                pytest.raises(ZeroDivisionError, match="ours"):
+            source.picture(1, readers.DPI)
+
     @pytest.mark.parametrize(("fmt", "name", "exif"), [
         ("PNG", "photo.png", b"ZZ\x00*\x00\x00\x00\x08"),
         ("HEIF", "photo.heic", b"Exif\x00\x00ZZ\x00*\x00\x00\x00\x08")])
