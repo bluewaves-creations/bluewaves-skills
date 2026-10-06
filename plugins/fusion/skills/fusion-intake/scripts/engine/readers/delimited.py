@@ -131,23 +131,31 @@ _LINE = re.compile(rb"\r\n|\r|\n")
 
 def _lines_of(path: Path) -> Iterator[bytes]:
     """The file's lines whatever their ending, CR alone included (a classic
-    Mac file is one line to Python's `for line in f`)."""
-    held = b""
+    Mac file is one line to Python's `for line in f`). Each chunk alone is
+    searched: a line with no end grows by pieces, never re-split (RR15c-5)."""
+    pieces: list[bytes] = []
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(_CHUNK), b""):
-            *done, held = _LINE.split(held + chunk)
-            yield from done
-    if held:
-        yield held
+            start = 0
+            for m in _LINE.finditer(chunk):
+                pieces.append(chunk[start:m.start()])
+                yield b"".join(pieces)
+                pieces, start = [], m.end()
+            pieces.append(chunk[start:])
+    if any(pieces):
+        yield b"".join(pieces)
 
 
-def _window(lines: list[str]) -> list[str]:
-    """The same stretch of each reading of a line, around where they first
-    part: a single-byte line reads one character per byte in every page."""
-    at = next(i for i, chars in enumerate(zip(*lines, strict=True)) if len(set(chars)) > 1)
+def _window(lines: list[str], at: int) -> list[str]:
+    """The same stretch of each reading of a line, around `at`: a
+    single-byte line reads one character per byte in every page."""
     # past the start, a leading `…` takes one character of the width
     start = max(0, min(at - PREVIEW_WIDTH // 3, len(lines[0]) - (PREVIEW_WIDTH - 1)))
     return [_shown(("…" if start else "") + line[start:]) for line in lines]
+
+
+def _parting(a: str, b: str) -> int:
+    return next(i for i, (x, y) in enumerate(zip(a, b, strict=True)) if x != y)
 
 
 def code_pages(path: Path) -> list[dict]:
@@ -167,11 +175,18 @@ def code_pages(path: Path) -> list[dict]:
             break
         read = [raw.decode(c, "replace") for c in pages]
         parts = {(i, j) for i, j in unparted if read[i] != read[j]}
-        # shown when it parts two pages no shown line parts yet, or, while
-        # the preview is short, when it reads apart at all
-        if parts or (len(apart) < PREVIEW_ROWS and len(set(read)) > 1):
-            apart.append(_window(read))
-            unparted -= parts
+        if not parts and len(apart) < PREVIEW_ROWS and len(set(read)) > 1:
+            # the preview is short: any line read apart fills it
+            apart.append(_window(read, min(_parting(read[0], r) for r in read if r != read[0])))
+        while parts:
+            # a window where this pair parts: a pair counts as parted only
+            # where the window shown parts it (RR15c-1)
+            i, j = min(parts)
+            shown = _window(read, _parting(read[i], read[j]))
+            apart.append(shown)
+            seen = {(a, b) for a, b in parts if shown[a] != shown[b]}
+            parts -= seen
+            unparted -= seen
     return [{"encoding": c, "preview": [lines[i] for lines in apart]}
             for i, c in enumerate(pages)]
 

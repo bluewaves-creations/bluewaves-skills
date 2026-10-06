@@ -484,3 +484,32 @@ class TestReviewBatch15Round2:
         path = write(tmp_path, "t.csv", "a;b\ngénérale;‘’\n".encode("cp1252"))
         with pytest.raises(Unreadable, match="waits for judgment"):
             duckdb_csv.open_book(path).__enter__()
+
+    def test_two_pages_parting_past_the_window_get_a_window_of_their_own(self, tmp_path):
+        """RR15c-1: a window on where the Mac page parts early cut off where
+        cp1252 and ISO-8859-15 part, 490 characters on, and showed them alike."""
+        pages = self._pages(tmp_path, b"h;v\na;" + b"x" * 8 + b"\xe8" + b"y" * 489
+                            + b"\xa4z\n")
+        shown = list(pages.values())
+        assert all(a != b for i, a in enumerate(shown) for b in shown[i + 1:])
+        assert any("¤" in line for line in pages["cp1252"])
+        assert any("€" in line for line in pages["iso8859-15"])
+
+    def test_a_line_with_no_end_is_read_in_linear_time(self, tmp_path):
+        """RR15c-5: each chunk re-split all the line held so far."""
+        import time
+        path = write(tmp_path, "t.csv", b"a;b" + b"x" * 20_000_000 + b"\xe9")
+        start = time.monotonic()
+        lines = list(delimited._lines_of(path))
+        assert len(lines) == 1 and len(lines[0]) == 20_000_004
+        assert time.monotonic() - start < 2
+
+    def test_a_utf32_character_holding_0a_00_is_no_utf16_newline(self, tmp_path, monkeypatch):
+        """RR15c-2: U+2000A is `0A 00 02 00` in UTF-32 LE."""
+        text = "a;b\n" + "𠀊;1\n" * 40
+        width = 4
+        for size in range(4 * width, 40 * width):
+            monkeypatch.setattr(duckdb_csv, "_SAMPLE", size)
+            path = write(tmp_path, "t.csv", text.encode("utf-32-le"))
+            sample = duckdb_csv._sample(path)
+            assert len(sample) % width == 0

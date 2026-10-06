@@ -312,3 +312,40 @@ def test_a_sheet_name_is_read_as_its_biff_writes_it(body, biff8, name):
     """RR15b-4: BIFF5 has no flags byte — read as BIFF8, `Sheet1` lost its
     first letter, and every real `=NA()` in an Excel 95 file was dropped."""
     assert libreoffice_xls.sheet_name(body, biff8, "cp1252") == name
+
+
+def _record(rid: int, body: bytes) -> bytes:
+    import struct
+    return struct.pack("<HH", rid, len(body)) + body
+
+
+@pytest.mark.parametrize(("version", "page", "codec"), [
+    (0x0500, 32768, "mac_roman"), (0x0500, 10000, "mac_roman"), (0x0500, 1252, "cp1252")])
+def test_an_excel_95_workbooks_formulas_are_found_under_its_sheet_names(
+        monkeypatch, tmp_path, version, page, codec):
+    """RR15c-3, RR15c-4: BIFF5's version and code page come from the
+    globals' BOF and CODEPAGE, and a Mac page reads the name LibreOffice
+    reads."""
+    import struct
+    name = "Données".encode(codec)
+    sheet = (_record(0x0809, struct.pack("<HH", version, 0x10))
+             + _record(0x0006, struct.pack("<HH", 0, 0) + b"\0" * 16) + _record(0x000A, b""))
+    head_len = sum(len(r) for r in (
+        _record(0x0809, struct.pack("<HH", version, 0x05)),
+        _record(0x0042, struct.pack("<H", page)),
+        _record(0x0085, b"\0" * 6 + bytes([len(name)]) + name), _record(0x000A, b"")))
+    stream = (_record(0x0809, struct.pack("<HH", version, 0x05))
+              + _record(0x0042, struct.pack("<H", page))
+              + _record(0x0085, struct.pack("<I", head_len) + b"\0\0" + bytes([len(name)]) + name)
+              + _record(0x000A, b"") + sheet)
+
+    class Doc:
+        def __init__(self, *_, **__): ...
+
+        def get_named_stream(self, what):
+            return stream if what == "Book" else None
+
+    monkeypatch.setattr(libreoffice_xls.compdoc, "CompDoc", Doc)
+    path = tmp_path / "x.xls"
+    path.write_bytes(b"")
+    assert libreoffice_xls.formula_cells(path) == {"Données": frozenset({(1, 1)})}

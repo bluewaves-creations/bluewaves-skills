@@ -99,8 +99,9 @@ _FORMULA, _BOUNDSHEET, _EOF, _BOF, _CODEPAGE = 0x0006, 0x0085, 0x000A, 0x0809, 0
 
 
 def _codec(page: int) -> str:
-    # CODEPAGE 1200 is UTF-16; any other is a Windows code page by number
-    return "utf-16-le" if page == 1200 else f"cp{page}"
+    # CODEPAGE 1200 is UTF-16, 32768 and 10000 the Mac's Roman (MS-XLS,
+    # RR15c-3); any other is a Windows code page by number
+    return {1200: "utf-16-le", 32768: "mac_roman", 10000: "mac_roman"}.get(page, f"cp{page}")
 
 
 def sheet_name(body: bytes, biff8: bool, codec: str) -> str:
