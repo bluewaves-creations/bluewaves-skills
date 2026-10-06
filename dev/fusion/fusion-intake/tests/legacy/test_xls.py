@@ -199,3 +199,43 @@ def test_no_error_or_boolean_constant_comes_back_as_a_formula(tmp_path):
     assert got == cells(xlrd_reader, path)["S"]
     assert [got[f"{chr(65 + c)}1"] for c in range(7)] == [("e", e, None) for e in ERRORS]
     assert (got["A2"], got["B2"]) == (("b", "TRUE", None), ("b", "FALSE", None))
+
+
+def _dated(path: Path, date1904: bool) -> Path:
+    wb = xlwt.Workbook()
+    wb.dates_1904 = date1904
+    ws = wb.add_sheet("S")
+    ymd = xlwt.easyxf(num_format_str="yyyy-mm-dd")
+    ws.write(0, 0, 0.5, xlwt.easyxf(num_format_str="mm:ss"))
+    ws.write(0, 1, 0.5, xlwt.easyxf(num_format_str="hh:mm"))
+    ws.write(0, 2, 0.5, xlwt.easyxf(num_format_str="yyyy-mm-dd hh:mm"))
+    ws.write(1, 0, 59, ymd)
+    ws.write(1, 1, 60, ymd)
+    ws.write(1, 2, 61, ymd)
+    ws.write(1, 3, -1, ymd)
+    wb.save(str(path))
+    return path
+
+
+def test_a_1904_time_of_day_is_a_time(tmp_path):
+    """R15-7: in the 1904 system serial 0 is a day, 1904-01-01 — a format
+    printing no day shows only the time."""
+    got = cells(xlrd_reader, _dated(tmp_path / "mac.xls", True))["S"]
+    assert (got["A1"], got["B1"]) == (("d", "12:00", None), ("d", "12:00", None))
+    assert got["C1"] == ("d", "1904-01-01 12:00", None)
+
+
+def test_a_serial_no_calendar_holds_stays_its_number(tmp_path):
+    """R15-10: serial 60 is Lotus's 1900-02-29, a day that never was, and a
+    negative serial no day at all: each stays the number it is."""
+    got = cells(xlrd_reader, _dated(tmp_path / "pc.xls", False))["S"]
+    assert [got[r] for r in ("A2", "B2", "C2", "D2")] == [
+        ("d", "1900-02-28", None), ("n", "60", None), ("d", "1900-03-01", None),
+        ("n", "-1", None)]
+
+
+@pytest.mark.soffice
+@pytest.mark.parametrize("date1904", [False, True], ids=["1900", "1904"])
+def test_libreoffice_and_xlrd_read_dates_alike(tmp_path, date1904):
+    path = _dated(tmp_path / "d.xls", date1904)
+    assert cells(libreoffice_xls, path) == cells(xlrd_reader, path)

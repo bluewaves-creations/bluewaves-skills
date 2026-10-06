@@ -29,6 +29,10 @@ READER = {"reader": "xlrd", "engine": "xlrd", "version": xlrd.__version__, "line
           "abstains": ["formula"]}
 
 _ELAPSED = re.compile(r"\[(h+|m+|s+)\]", re.IGNORECASE)
+# a quoted literal, an escaped character or a [colour] prints no date part;
+# a day is a `d` or a `y` (an `m` alone may be minutes)
+_LITERAL = re.compile(r'"[^"]*"|\\.|\[[^\]]*\]')
+_DAY = re.compile(r"[dy]", re.IGNORECASE)
 _MS = dt.timedelta(milliseconds=1)
 
 
@@ -63,15 +67,22 @@ class _Book:
         return fmt.format_str if fmt is not None else ""
 
     def _date(self, serial: float, xf_index: int) -> object:
-        if _ELAPSED.search(self._format(xf_index)):
+        code = self._format(xf_index)
+        if _ELAPSED.search(code):
             return dt.timedelta(milliseconds=round(serial * 86_400_000))
-        if 0 <= serial < 1 and self._book.datemode == 0:
+        if serial < 0 or (self._book.datemode == 0 and 60 <= serial < 61):
+            # no day holds it — before every epoch, or Lotus's 1900-02-29,
+            # which xlrd would print as the 28th: the number it is
+            return serial
+        # the 1900 system has no day 0; the 1904 one's is a day only a
+        # format printing one shows (R15-7)
+        if 0 <= serial < 1 and (self._book.datemode == 0 or not _DAY.search(
+                _LITERAL.sub("", code.split(";")[0]))):
             return (dt.datetime.min + dt.timedelta(milliseconds=round(serial * 86_400_000))).time()
         try:
             return _ms(xlrd.xldate_as_datetime(serial, self._book.datemode))
         except (xlrd.xldate.XLDateError, OverflowError, ValueError):
-            # no calendar holds it (Lotus's 1900-02-29, a negative serial):
-            # the number it is
+            # past every calendar xlrd knows: the number it is
             return serial
 
     def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:

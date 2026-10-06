@@ -161,6 +161,10 @@ def _date(serial: float, date1904: bool, kind: _Kind) -> object:
     serial 0 is 1904-01-01, a day only a format printing one shows."""
     if kind.elapsed:
         return dt.timedelta(milliseconds=round(serial * 86_400_000))
+    if serial < 0 or (not date1904 and 60 <= serial < 61):
+        # no day holds it — before every epoch, or Lotus's 1900-02-29, which
+        # would otherwise land on the 28th beside serial 59 (R15-10)
+        return serial
     day, fraction = divmod(serial, 1)
     clock = dt.timedelta(milliseconds=round(fraction * 86_400_000))
     if 0 <= serial < 1 and clock.days == 0 and not (date1904 and kind.day):
