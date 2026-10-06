@@ -153,17 +153,17 @@ _ORIENTATION, _COMPRESSION, _RAW = 0x0112, 0x0103, 1
 
 
 def _decoded(decode: Callable[[], T]) -> T:
-    """`decode` is Pillow's own work alone — open, count, seek, load — so
-    whatever it raises is the file's: Pillow and its plugins raise any class
-    on a malformed file (KeyError for a codec it lacks, RuntimeError from
-    pillow-heif), and a list of them only names the ones seen so far
-    (batch-13 review R13-15)."""
+    """`decode` is a single call into Pillow — open, count, seek, or load and
+    orient — so whatever it raises is the file's: Pillow and its plugins
+    raise any class on a malformed file (KeyError for a codec it lacks,
+    RuntimeError from pillow-heif, SyntaxError for a broken EXIF block), and
+    a list of them only names the ones seen so far (batch-13 review R13-15,
+    R13-21). Our own checks run outside it, so a fault of ours stays a fault."""
     try:
         return decode()
-    except Unreadable:
-        raise
-    except Image.DecompressionBombError:
-        # Pillow's guard against a small file that inflates past memory
+    except (Image.DecompressionBombError, MemoryError):
+        # a small file that inflates past memory, or a valid frame this
+        # machine cannot hold: neither is a broken file (R13-23)
         raise Unreadable("too large to read") from None
     except Exception as exc:
         raise Unreadable(f"unreadable ({type(exc).__name__}: {exc})") from None
@@ -174,9 +174,8 @@ class NeedsLibrary(Exception):
 
 
 def _upright(frame: Image.Image) -> Image.Image:
-    """The frame as printed: turned by its orientation tag, flattened on
-    white (black words on a clear ground vanish on black), 16-bit scaled."""
-    frame = ImageOps.exif_transpose(frame)
+    """The frame, already turned upright, as printed: flattened on white
+    (black words on a clear ground vanish on black), 16-bit greys scaled."""
     if frame.mode in _DEEP:
         # convert("L") clips a 16-bit grey to white: scale it down instead
         frame = frame.convert("I").point(lambda v: v / 257).convert("L")
@@ -239,23 +238,23 @@ class ImageSource:
     def picture(self, n: int, dpi: int) -> Image.Image:
         """Frame n at its own resolution: an image has no DPI to render at."""
         if self._frame is None or self._frame[0] != n:
-            # only Pillow's decoding is guarded: a fault of ours stays a fault
-            self._frame = (n, _upright(_decoded(lambda: self._seek_loaded(n))))
+            _decoded(lambda: self._image.seek(n - 1))
+            self._refuse_scrambled()
+            # turned by its orientation tag: reading the tag decodes EXIF, so
+            # it is Pillow's work too, and loads the pixels with it
+            turned = _decoded(lambda: ImageOps.exif_transpose(self._image))
+            self._frame = (n, _upright(turned))
         return self._frame[1]
 
-    def _seek_loaded(self, n: int) -> Image.Image:
-        self._image.seek(n - 1)
+    def _refuse_scrambled(self) -> None:
         tags = getattr(self._image, "tag_v2", {})
         turned = tags.get(_ORIENTATION)
-        if (tags.get(_COMPRESSION) == _RAW and turned in (5, 6, 7, 8)
-                and self._image.mode in ("L", *_DEEP)):
-            # Pillow 12.3 decodes these grey pixels scrambled, past repair
-            # after load; colour and bilevel turn right (batch-13 review
-            # R13-5, R13-16): said, never read as garbage
-            raise Unreadable(f"unreadable (an uncompressed grey TIFF stored turned, orientation "
+        if tags.get(_COMPRESSION) == _RAW and turned in (5, 6, 7, 8):
+            # Pillow 12.3 decodes many modes of these scrambled (grey, RGBA,
+            # CMYK, palette), past repair after load, and which ones moves
+            # with Pillow: none is read (batch-13 review R13-5, R13-20)
+            raise Unreadable(f"unreadable (an uncompressed TIFF stored turned, orientation "
                              f"{turned}: re-save it compressed or upright)")
-        self._image.load()
-        return self._image
 
     def png(self, n: int, box: list[float] | None = None) -> bytes:
         frame = self.picture(n, DPI)

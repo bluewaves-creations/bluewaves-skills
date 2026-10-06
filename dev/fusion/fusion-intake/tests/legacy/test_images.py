@@ -225,7 +225,8 @@ class TestPixels:
             shown = Image.open(io.BytesIO(source.png(1)))
         assert shown.width >= 500 and shown.width * shown.height <= readers.MODEL_PIXELS
 
-    @pytest.mark.parametrize("size", [(9_000_000, 1), (1, 9_000_000), (3_000_000, 2)])
+    # each shape the 1-px floor once pushed past the bound (R13-24)
+    @pytest.mark.parametrize("size", [(9_000_000, 1), (1, 9_000_000), (2, 9_000_000)])
     def test_even_a_one_pixel_strip_stays_within_the_bound(self, tmp_path, size):
         # the 1-px floor must not push the area past the bound (R13-19)
         Image.new("L", size, 255).save(tmp_path / "strip.png")
@@ -293,7 +294,7 @@ class TestRefusals:
         assert code == 1 and rec is None and "photo.heic: unreadable" in err
 
     @pytest.mark.parametrize("raised", [KeyError(7), RuntimeError("codec"), IndexError(0),
-                                        MemoryError(), ZeroDivisionError()])
+                                        ZeroDivisionError()])
     def test_whatever_pillow_raises_on_a_frame_is_unreadable(self, tmp_path, monkeypatch, capsys,
                                                               raised):
         # the class, not a list: any failure inside Pillow's own decoding is
@@ -344,30 +345,48 @@ class TestRefusals:
         assert "scan.tiff: unreadable" in err and "Traceback" not in err
 
     @pytest.mark.parametrize("orientation", [5, 6, 7, 8])
-    @pytest.mark.parametrize("mode", ["L", "I;16"])
-    def test_an_uncompressed_grey_tiff_stored_turned_is_refused_by_name(self, tmp_path, capsys,
-                                                                       orientation, mode):
-        # Pillow 12.3 decodes these pixels scrambled, past repair (batch-13
-        # review R13-5, R13-16): said, never read as garbage
-        grey = _text("Alpha 11").convert("L")
-        if mode == "I;16":
-            grey = grey.point(lambda v: v * 257, mode="I").convert("I;16")
-        grey.save(tmp_path / "scan.tiff", compression="raw", tiffinfo={0x0112: orientation})
+    @pytest.mark.parametrize("mode", ["L", "I;16", "I", "RGB", "RGBA", "CMYK", "P", "1", "LA", "F"])
+    def test_any_uncompressed_tiff_stored_turned_is_refused_by_name(self, tmp_path, capsys,
+                                                                    orientation, mode):
+        # Pillow 12.3 decodes many of these modes scrambled (grey, RGBA,
+        # CMYK, palette), past repair after load. Which ones changes with
+        # Pillow, so none is read: said, never read as garbage (batch-13
+        # review R13-5, R13-16, R13-20)
+        frame = _text("Alpha 11")
+        frame = (frame.convert("L").point(lambda v: v * 257, mode="I").convert("I;16")
+                 if mode == "I;16" else frame.convert(mode))
+        frame.save(tmp_path / "scan.tiff", compression="raw", tiffinfo={0x0112: orientation})
         code, rec = _read(tmp_path / "scan.tiff", tmp_path)
         assert code == 1 and rec is None
-        assert "scan.tiff: unreadable (an uncompressed grey TIFF stored turned" in capsys.readouterr().err
+        assert "scan.tiff: unreadable (an uncompressed TIFF stored turned" in capsys.readouterr().err
 
-    @pytest.mark.parametrize("mode", ["RGB", "1"])
-    def test_an_uncompressed_colour_or_bilevel_tiff_stored_turned_reads_upright(self, tmp_path, mode):
-        # Pillow turns these right: only grey is refused (R13-16)
-        upright = _text("Alpha 11")
-        # stored as a phone held sideways writes it (Orientation 6)
-        upright.rotate(90, expand=True).convert(mode).save(
-            tmp_path / "scan.tiff", compression="raw", tiffinfo={0x0112: 6})
-        with readers.open_source(tmp_path / "scan.tiff") as source:
-            seen = source.picture(1, readers.DPI)
-        ink = Image.eval(seen.convert("L"), lambda v: 255 - v).getbbox()
-        assert seen.size == upright.size and ink is not None and ink[2] < seen.width / 2
+    @pytest.mark.parametrize(("fmt", "name", "exif"), [
+        ("PNG", "photo.png", b"ZZ\x00*\x00\x00\x00\x08"),
+        ("HEIF", "photo.heic", b"Exif\x00\x00ZZ\x00*\x00\x00\x00\x08")])
+    def test_a_broken_exif_block_is_unreadable_not_a_crash(self, tmp_path, monkeypatch, capsys,
+                                                         fmt, name, exif):
+        # reading the orientation is Pillow's decoding too: its SyntaxError on
+        # a broken block is the file's, said by name (batch-13 review R13-21)
+        from pillow_heif import register_heif_opener
+        register_heif_opener()
+        monkeypatch.setattr(apple_vision, "is_mac", lambda: False)
+        _text("Alpha 11").save(tmp_path / name, fmt, exif=exif)
+        code, rec = _read(tmp_path / name, tmp_path)
+        err = capsys.readouterr().err
+        assert code == 1 and rec is None
+        assert f"{name}: unreadable" in err and "Traceback" not in err
+
+    def test_running_out_of_memory_is_said_as_too_large(self, tmp_path, monkeypatch, capsys):
+        # a valid frame this machine cannot hold is not a broken file (R13-23)
+        _text("Alpha 11").save(tmp_path / "photo.png")
+
+        def _load(self):
+            raise MemoryError
+
+        monkeypatch.setattr(PngImagePlugin.PngImageFile, "load", _load, raising=False)
+        monkeypatch.setattr(Image.Image, "load", _load)
+        code, rec = _read(tmp_path / "photo.png", tmp_path)
+        assert code == 1 and rec is None and "photo.png: too large to read" in capsys.readouterr().err
 
     @pytest.mark.parametrize("orientation", [1, 2, 3, 4])
     @pytest.mark.parametrize("compression", ["raw", "packbits"])
