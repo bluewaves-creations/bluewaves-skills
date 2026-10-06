@@ -39,7 +39,7 @@ from typing import Dict, List
 
 import openpyxl
 
-from sheets_md import SHEET_SUFFIXES, RecordError, check_source, render, text
+from sheets_md import SHEET_SUFFIXES, RecordError, check_source, render, sha256, text
 
 
 def _today() -> str:
@@ -191,6 +191,9 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
         with tempfile.TemporaryDirectory(prefix="convert-") as tmp:
             record = Path(readings) if readings else read_record(file_path, Path(tmp))
             check_source(record, file_path)
+            # R16-8: the very record this rendering came from — `shaping verify`
+            # refuses to stamp the document from another (a re-read, another pick)
+            yaml_data["readings_sha256"] = sha256(record)
             output_dir.mkdir(parents=True, exist_ok=True)
             output_file = output_dir / f"{filename}.md"
             # written beside, then moved: a failure halfway leaves no half document

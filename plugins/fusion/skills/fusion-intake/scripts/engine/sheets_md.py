@@ -183,6 +183,15 @@ def _units(path: Path) -> Iterator[dict]:
                           f"({units} units, counted {count})")
 
 
+def sha256(path: Path) -> str:
+    """A file's sha256, read a megabyte at a time: a record runs to hundreds."""
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def check_source(record: Path, source: Path) -> None:
     """Refused unless `record` reads `source`, byte for byte, by its hash."""
     with record.open(encoding="utf-8") as lines:
@@ -190,11 +199,7 @@ def check_source(record: Path, source: Path) -> None:
             recorded = json.loads(next(lines, ""))["source"]["sha256"]
         except (json.JSONDecodeError, KeyError, TypeError) as exc:
             raise RecordError(f"{record.name}: not a {SCHEMA} record") from exc
-    digest = hashlib.sha256()
-    with source.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            digest.update(chunk)
-    if digest.hexdigest() != recorded:
+    if sha256(source) != recorded:
         raise RecordError(f"{record.name} reads another source than {source.name}")
 
 

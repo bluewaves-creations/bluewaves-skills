@@ -199,6 +199,18 @@ class TestGivenReadings:
         assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
         assert "| 1 | #REF! |" in (out / "given.md").read_text()
 
+    def test_the_document_names_the_record_it_was_rendered_from(self, tmp_project):
+        # R16-8: `shaping verify` refuses to stamp it from another reading
+        import hashlib
+        src = tmp_project / "sources" / "data" / "given.xlsx"
+        src.write_bytes(b"one")
+        record = tmp_project / "given.readings.jsonl"
+        record.write_text("".join(_record(src, [self.UNIT])))
+        out = tmp_project / "library" / "data"
+        assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
+        front = yaml.safe_load((out / "given.md").read_text().split("---\n")[1])
+        assert front["readings_sha256"] == hashlib.sha256(record.read_bytes()).hexdigest()
+
     def test_a_record_of_another_file_is_refused_and_writes_nothing(self, tmp_project):
         src = tmp_project / "sources" / "data" / "given.xlsx"
         src.write_bytes(b"one")
