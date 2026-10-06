@@ -173,8 +173,10 @@ class _File:
         self._one_column = not fits and not self._split()
         self.found = {"encoding": self._codec, "delimiter": self._delimiter}
         if len(fits) > 1:
+            # fields shown apart by a mark no delimiter is, blank records left out
             self._candidates = [{"delimiter": d, "preview": [
-                _shown(" | ".join(r)) for r in _records(_whole(sample, cut), d)[:PREVIEW_ROWS]]}
+                _shown(" ┆ ".join(r)) for r in [r for r in _records(_whole(sample, cut), d)
+                                                if r][:PREVIEW_ROWS]]}
                 for d in fits]
             self.found = {"encoding": self._codec, "candidates": self._candidates}
 

@@ -18,9 +18,11 @@ and its TRUE as `=TRUE()`. Such a formula on its own constant is dropped,
 so none is invented; a formula that truly became `=#REF!` keeps its value
 and loses only that text."""
 
+import re
 import shutil
 import subprocess
 import tempfile
+import zipfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -40,12 +42,16 @@ def _soffice() -> str:
     return exe
 
 
-def _version(exe: str, profile: Path) -> str:
-    run = subprocess.run([exe, f"-env:UserInstallation={profile.as_uri()}", "--version"],
-                         capture_output=True, text=True, timeout=_TIMEOUT)
-    # "LibreOffice 26.8.1.2 <build hash>"
-    words = run.stdout.split()
-    return words[1] if run.returncode == 0 and len(words) > 1 else "unknown"
+def _version(xlsx: Path) -> str:
+    """The version LibreOffice signs its xlsx with (`docProps/app.xml`,
+    `LibreOffice/26.8.0.3$…`): no second launch to ask it."""
+    try:
+        with zipfile.ZipFile(xlsx) as z:
+            app = z.read("docProps/app.xml").decode("utf-8", "replace")
+    except (KeyError, zipfile.BadZipFile, OSError):
+        return "unknown"
+    m = re.search(r"<Application>LibreOffice/([0-9][0-9.]*)", app)
+    return m[1] if m else "unknown"
 
 
 def convert(path: Path, out: Path) -> Path:
@@ -101,6 +107,6 @@ def open_book(path: Path) -> Iterator[_Book]:
     """The workbook as LibreOffice wrote it again, read by our reader."""
     with tempfile.TemporaryDirectory(prefix="libreoffice-xls-") as tmp:
         xlsx = convert(path.resolve(), Path(tmp))
-        version = _version(_soffice(), Path(tmp) / "profile")
+        version = _version(xlsx)
         with sheetml.open_book(xlsx) as book:
             yield _Book(book, version)

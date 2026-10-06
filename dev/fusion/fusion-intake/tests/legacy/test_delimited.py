@@ -22,6 +22,7 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 import read  # noqa: E402
 import readers  # noqa: E402
 from readers import Unreadable, delimited, duckdb_csv  # noqa: E402
+from readers.cells import written  # noqa: E402
 
 READERS = (delimited, duckdb_csv)
 MARKET = ("Région;Ville;Montant\r\n"
@@ -134,8 +135,8 @@ class TestRefusals:
         with delimited.open_book(path) as book:
             assert list(book.rows(book.names[0])) == []
             assert book.found == {"encoding": "utf-8", "candidates": [
-                {"delimiter": ",", "preview": ["a | b;c", "1 | 2;3", "4 | 5;6"]},
-                {"delimiter": ";", "preview": ["a,b | c", "1,2 | 3", "4,5 | 6"]}]}
+                {"delimiter": ",", "preview": ["a ┆ b;c", "1 ┆ 2;3", "4 ┆ 5;6"]},
+                {"delimiter": ";", "preview": ["a,b ┆ c", "1,2 ┆ 3", "4,5 ┆ 6"]}]}
 
 
 class TestJudgment:
@@ -231,7 +232,6 @@ class TestRecord:
 
 def shape(reader, path: Path) -> dict:
     """What the reader wrote of its file's one sheet's structure."""
-    from readers.cells import written
     with reader.open_book(path) as book:
         return written(book.shape(book.names[0]))
 
@@ -341,3 +341,32 @@ class TestReviewBatch15:
         # an empty field past the first holds no value: DuckDB lets it by
         path = write(tmp_path, "t.csv", b"x\n\ny,\n")
         assert both(path) == {"A1": "x", "A3": "y"}
+
+    def test_the_null_string_straddling_two_chunks_is_still_seen(self, tmp_path, monkeypatch):
+        """R15-15 (U3): read a byte at a time, the marker spans chunks."""
+        monkeypatch.setattr(duckdb_csv, "_CHUNK", 1)
+        path = write(tmp_path, "t.csv", "Région;Ville\n;Métropole\n1\n".encode())
+        assert shape(duckdb_csv, path) == {"unplaced": ["longer_rows", "shorter_rows"]}
+
+    def test_rows_the_cells_scan_counted_apart_are_unplaced(self, tmp_path):
+        """R15-15 (U9): the ragged scan's rows must be the cells' rows."""
+        path = write(tmp_path, "t.csv", b"a;b\n1\n")
+        with duckdb_csv.open_book(path) as book:
+            book._count += 1
+            assert written(book.shape(book.names[0])) == {
+                "unplaced": ["longer_rows", "shorter_rows"]}
+
+    def test_any_record_duckdb_rejects_but_a_long_one_makes_it_abstain(self, tmp_path,
+                                                                          monkeypatch):
+        """R15-15 (U10): a rejected record is a row missing from its cells."""
+        monkeypatch.setattr(duckdb_csv._File, "_rejected",
+                            lambda self, width: (2, {2: "UNQUOTED VALUE"}))
+        path = write(tmp_path, "t.csv", b"a;b\n1;2\n")
+        with pytest.raises(Unreadable, match="DuckDB rejects record 2: unquoted value"):
+            duckdb_csv.open_book(path).__enter__()
+
+    def test_a_preview_leaves_blank_records_out(self, tmp_path):
+        """R15-16: a leading blank line gave an empty preview line."""
+        path = write(tmp_path, "t.csv", b"\na,b;c\n1,2;3\n")
+        with delimited.open_book(path) as book:
+            assert [c["preview"][0] for c in book.found["candidates"]] == ["a ┆ b;c", "a,b ┆ c"]

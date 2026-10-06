@@ -23,8 +23,12 @@ pinned preview (tasks 15.1, 15.2):
 - told that no field is null (a `nullstr` no field holds), it reads an
   empty field as text and leaves nulls to padding alone: a short row is
   one with a null inside the header's width, and a long row one with a
-  value past it (extra empty fields it drops, as they hold no cell).
-of one, as an empty value: our reader reads them the same way."""
+  value past it (extra empty fields it drops, as they hold no cell);
+- left to its first 20,480 rows, its sniffer misses a quote first used
+  after them: it sniffs the whole file.
+It drops a blank line in a file of several columns and keeps it in a file
+of one, as an empty value: our reader reads them the same way. A file
+mixing CRLF, LF and CR endings it cannot sniff, and abstains on."""
 
 import codecs
 import tempfile
@@ -47,7 +51,7 @@ _SAMPLE = 1 << 20
 _CHUNK = 1 << 20
 _FETCH = 1_000
 # the null string DuckDB is given to find ragged rows: two private-use
-# characters, which a file holding them makes this reader abstain on them
+# characters no text holds — a file that does leaves its ragged rows unplaced
 _ABSENT = "\ue000\ue001"
 # the narrowest scan: a row wider than its scan is rejected at a cost
 _WIDE = 32
@@ -62,8 +66,8 @@ def _sample(path: Path) -> bytes:
     # a sample cut inside a character reads as another encoding altogether
     # (UTF-8 cut short reads as Shift-JIS): end it after a line
     end = head.rindex(b"\n") + 1
-    if end % 2 and end < len(head) and head[end] == 0:
-        # UTF-16 LE's newline is \n then a zero byte
+    # UTF-16 and UTF-32 LE write a newline as \n then zero bytes: keep them
+    while end < len(head) and end % 4 and head[end] == 0:
         end += 1
     return head[:end]
 
@@ -80,6 +84,15 @@ def _codec(path: Path) -> tuple[str, str]:
     return best.encoding, "utf_8_sig" if best.bom and best.encoding == "utf_8" else best.encoding
 
 
+def _written(dst, text: str, held: bool, tail: str) -> tuple[bool, str]:
+    """`text` written out, checked: (whether `_ABSENT` was seen, the last
+    character, for a marker straddling two chunks)."""
+    if "\x00" in text:
+        raise Unreadable("unreadable (it holds a NUL: binary, not text)")
+    dst.write(text)
+    return held or _ABSENT in tail + text, text[-1:] or tail
+
+
 def _transcode(path: Path, codec: str, out: Path) -> bool:
     """The file in UTF-8, decoded with the codec found, a chunk at a time;
     whether it holds `_ABSENT`."""
@@ -88,15 +101,9 @@ def _transcode(path: Path, codec: str, out: Path) -> bool:
     with path.open("rb") as src, out.open("w", encoding="utf-8", newline="") as dst:
         try:
             for chunk in iter(lambda: src.read(_CHUNK), b""):
-                text = decoder.decode(chunk)
-                if "\x00" in text:
-                    raise Unreadable("unreadable (it holds a NUL: binary, not text)")
-                # the last character kept: the marker may straddle two chunks
-                held = held or _ABSENT in tail + text
-                tail = text[-1:] or tail
-                dst.write(text)
+                held, tail = _written(dst, decoder.decode(chunk), held, tail)
                 done += len(chunk)
-            dst.write(decoder.decode(b"", final=True))
+            held, _ = _written(dst, decoder.decode(b"", final=True), held, tail)
         except UnicodeDecodeError as exc:
             raise Unreadable(f"unreadable ({codec}, which charset-normalizer found, fails at "
                              f"byte {done + exc.start})") from exc
