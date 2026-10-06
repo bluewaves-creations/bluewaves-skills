@@ -550,10 +550,10 @@ def test_a_workbook_both_readers_fail_on_writes_nothing(tmp_path, capsys):
     assert not list(tmp_path.glob(".*.tmp"))
 
 
-def test_the_judge_refuses_a_workbook_rather_than_crash(tmp_path):
-    # judge.py takes a source's units from here: a workbook's cells have no judge yet
+def test_a_workbook_has_no_pages_to_count(tmp_path):
+    # a page or frame count of a workbook would crash: its units are its sheets
     xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76})
-    with pytest.raises(read.Refused, match="no judge reads a workbook's cells yet"):
+    with pytest.raises(read.Refused, match="no pages or frames to count"):
         read.units_of(xlsx)
 
 

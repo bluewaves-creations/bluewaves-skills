@@ -116,8 +116,8 @@ def units_of(path: Path) -> tuple[Family, int]:
     if fam is None:
         raise Refused("no reader for this type")
     if fam is SHEETS:
-        raise Refused("no judge reads a workbook's cells yet: decide its disputed cells "
-                      "with shaping verify --decide")
+        # its units are sheets, read by read_sheets and judged by judge_sheets
+        raise Refused("a workbook has no pages or frames to count: its units are its sheets")
     return fam, (page_count(path) if fam.text_layer else frame_count(path))
 
 
