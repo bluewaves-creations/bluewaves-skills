@@ -217,10 +217,16 @@ class _File:
         """Whether any record holds a value past its first field."""
         with self._text() as text:
             records = csv.reader(self._lines(text), delimiter=self._delimiter, strict=True)
+            row = 0
             try:
-                return any(any(r[1:]) for r in records)
+                for record in records:
+                    # a blank line is a row here: the file is one column so far
+                    row += 1
+                    if any(record[1:]):
+                        return True
             except csv.Error as exc:
-                raise Unreadable(f"unreadable ({exc})") from exc
+                raise Unreadable(f"unreadable (row {row + 1}: {exc})") from exc
+            return False
 
     @contextmanager
     def _text(self) -> Iterator[io.TextIOWrapper]:

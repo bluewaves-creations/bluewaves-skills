@@ -433,3 +433,9 @@ class TestReviewBatch15:
             shown = sample.decode(codec)
             # ended after a line wherever one fits in it
             assert shown.endswith("\n") or "\n" not in shown
+
+    def test_a_one_column_file_refused_says_which_row(self, tmp_path):
+        """RR15-6: the one-column check lost the refusal's row number."""
+        path = write(tmp_path, "t.csv", b'say\n"Hello" she said\n\nend\n')
+        with pytest.raises(Unreadable, match="row 2"):
+            delimited.open_book(path).__enter__()
