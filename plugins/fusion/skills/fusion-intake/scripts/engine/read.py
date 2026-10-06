@@ -164,8 +164,9 @@ def load_disagreements(path: Path, count: int, flag: str = "--regions",
     found = []
     for entry in raw:
         unit = entry.get("unit") if isinstance(entry, dict) else None
-        page = (int(unit[1:]) if isinstance(unit, str) and unit[:1] == prefix and unit[1:].isdigit()
-                else 0)
+        # ASCII digits only: `²` is a digit to isdigit(), and int() refuses it
+        page = (int(unit[1:]) if isinstance(unit, str) and unit[:1] == prefix
+                and unit[1:].isascii() and unit[1:].isdigit() else 0)
         if not 1 <= page <= count:
             raise Refused(f"{flag} {path.name}: {unit!r} is no {'frame' if prefix == 'f' else 'page'} "
                           "of this source")

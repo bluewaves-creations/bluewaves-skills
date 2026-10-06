@@ -138,6 +138,15 @@ class TestFrames:
         with readers.open_source(tmp_path / "photo.jpg") as source:
             assert len(source) == 1
 
+    def test_an_animated_pngs_frames_are_not_pages(self, tmp_path):
+        # an animation, not a document: one frame, the one any viewer shows
+        # first (batch-13 review R13-11)
+        shot = _text("Alpha 11")
+        shot.save(tmp_path / "anim.png", save_all=True, append_images=[_text("Beta 22")] * 11)
+        assert Image.open(tmp_path / "anim.png").n_frames == 12
+        with readers.open_source(tmp_path / "anim.png") as source:
+            assert len(source) == 1
+
     def test_a_frame_is_one_figure_as_a_scanned_page_is(self, tmp_path, monkeypatch):
         # ADR "a scanned page": the whole frame is asked for estimates once
         monkeypatch.setattr(apple_vision, "is_mac", lambda: False)
@@ -294,6 +303,18 @@ class TestRefusals:
         monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)
         code, rec = _read(tmp_path / "photo.png", tmp_path)
         assert code == 1 and rec is None and "photo.png: too large to read" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("unit", ["p²", "p¹", "f³"])
+    def test_a_unit_named_with_a_superscript_is_refused_not_crashed(self, tmp_path, capsys, unit):
+        # `²`.isdigit() is True and int("²") raises (batch-13 review R13-12)
+        doc = pymupdf.open()
+        doc.new_page().insert_text((60, 120), "Alpha 11", fontsize=28)
+        doc.save(tmp_path / "r.pdf")
+        regions = tmp_path / "d.json"
+        regions.write_text(json.dumps([{"unit": unit, "bbox": [0, 0, 1, 1], "readings": {}}]))
+        code, rec = _read(tmp_path / "r.pdf", tmp_path, "--regions", str(regions))
+        err = capsys.readouterr().err
+        assert code == 2 and rec is None and "is no page of this source" in err and "Traceback" not in err
 
     def test_a_third_reading_of_an_image_is_refused_by_name(self, tmp_path, capsys):
         # Apple OCR and Qwen are already its two readers: Qwen again would be

@@ -116,10 +116,11 @@ class PdfSource:
         return figures(self._doc[n - 1])
 
 
-# the frames of these are pages of content; a JPEG's other frames (MPO) are
-# the same shot again, as a preview or a depth map
+# a TIFF's or HEIF's frames are pages of content; a JPEG's other frames (MPO)
+# are the same shot again, as a preview or a depth map, and an animated PNG's
+# are an animation whose first frame is what any viewer shows (R13-11)
 IMAGES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".heic", ".heif"}
-_ONE_FRAME = {".jpg", ".jpeg"}
+_ONE_FRAME = {".jpg", ".jpeg", ".png"}
 _HEIF = {".heic", ".heif"}
 # what goes over the wire: at most a 2048×2048 frame's pixels, whatever the
 # shape — enough to read print; a bound on the long side would shrink a tall
