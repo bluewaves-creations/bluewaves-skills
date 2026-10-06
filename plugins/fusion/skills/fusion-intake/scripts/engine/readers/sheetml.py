@@ -429,6 +429,7 @@ class _Workbook:
         rows: set[int] = set()
         columns: set[int] = set()
         merged: set[tuple[int, int, int, int]] = set()
+        default = "visible"
         row = 0
         data: ET.Element | None = None
         for event, node in _iterparse(self.zip, part, ("start", "end")):
@@ -445,6 +446,9 @@ class _Workbook:
                         # kept, it would make a block off the grid (R14-11)
                         raise Unreadable(f"unreadable (hidden row {row} lies off the grid)")
                     rows.add(row)
+            elif node.tag == f"{main}sheetFormatPr" and _true(node.get("zeroHeight")):
+                # every row not listed is hidden; a listed row by its own `hidden`
+                default = "hidden"
             elif node.tag == f"{main}col" and _true(node.get("hidden")):
                 low, high = (_int(node.get(k), "a column number") for k in ("min", "max"))
                 if not 1 <= low <= high <= _MAX_COL:
@@ -452,7 +456,8 @@ class _Workbook:
                 columns.update(range(low, high + 1))
             elif node.tag == f"{main}mergeCell":
                 merged.add(_merge(node.get("ref", "")))
-        return Shape(state, frozenset(rows), frozenset(columns), frozenset(merged))
+        return Shape(state, frozenset(rows), frozenset(columns), frozenset(merged),
+                     default_rows=default)
 
     def close(self) -> None:
         self.zip.close()

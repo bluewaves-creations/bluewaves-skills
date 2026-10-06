@@ -50,20 +50,22 @@ STYLES = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 def workbook(path: Path, sheets: dict[str, str], strings: list[str] | None = None,
              date1904: bool = False, states: dict[str, str] | None = None,
              strict: bool = False, cols: dict[str, str] | None = None,
-             merges: dict[str, list[str]] | None = None) -> Path:
+             merges: dict[str, list[str]] | None = None,
+             formats: dict[str, str] | None = None) -> Path:
     """An xlsx whose sheets hold the given `<sheetData>` rows, written by
     hand; `strings` are raw `<si>` bodies. `strict`: ECMA-376's Strict
     flavour, the same parts under its own namespaces. `cols`: a sheet's raw
-    `<col>` elements; `merges`: its merged ranges."""
+    `<col>` elements; `merges`: its merged ranges; `formats`: its raw
+    `<sheetFormatPr>` attributes."""
     if strict:
         loose = workbook(path.with_name(f"loose-{path.name}"), sheets, strings, date1904, states,
-                         cols=cols, merges=merges)
+                         cols=cols, merges=merges, formats=formats)
         with zipfile.ZipFile(loose) as a, zipfile.ZipFile(path, "w") as b:
             for n in a.namelist():
                 b.writestr(n, a.read(n).replace(MAIN.encode(), STRICT_MAIN.encode())
                            .replace(REL.encode(), STRICT_REL.encode()))
         return path
-    states, cols, merges = states or {}, cols or {}, merges or {}
+    states, cols, merges, formats = states or {}, cols or {}, merges or {}, formats or {}
     names = list(sheets)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", (
@@ -104,6 +106,7 @@ def workbook(path: Path, sheets: dict[str, str], strings: list[str] | None = Non
         for i, n in enumerate(names, 1):
             z.writestr(f"xl/worksheets/sheet{i}.xml", (
                 f'<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="{MAIN}">'
+                + (f"<sheetFormatPr {formats[n]}/>" if n in formats else "")
                 + (f"<cols>{cols[n]}</cols>" if n in cols else "")
                 + f"<sheetData>{sheets[n]}</sheetData>"
                 + (f'<mergeCells count="{len(merges[n])}">'
@@ -580,6 +583,46 @@ def test_each_reader_reads_hidden_rows_columns_and_merges(tmp_path, reader):
                                                      "merged": ["B1:C2", "E5:F6"]}
         assert cells.written(book.shape("Secret")) == {"state": "hidden"}
         assert cells.written(book.shape("Vault")) == {"state": "veryHidden"}
+
+
+# rows hidden by default (16.2): Excel writes a sheet hiding most of its rows as
+# `zeroHeight`, every row it does not list hidden — LibreOffice's import reads
+# a listed row by its own `hidden` alone (oox sheetdatacontext, worksheethelper)
+DEFAULT_HIDDEN = ('<row r="1" ht="15" customHeight="1"><c r="A1"><v>1</v></c></row>'
+                  '<row r="4" ht="15" customHeight="1"><c r="A4"><v>4</v></c></row>'
+                  '<row r="5" hidden="1"><c r="A5"><v>5</v></c></row>')
+# an outline group collapsed under its summary row: Excel hides the detail
+# rows and columns (`hidden`) and marks the summary `collapsed`
+COLLAPSED = ('<row r="1"><c r="A1"><v>1</v></c></row>'
+             + "".join(f'<row r="{r}" outlineLevel="1" hidden="1"><c r="A{r}"><v>{r}</v></c></row>'
+                       for r in (2, 3, 4))
+             + '<row r="5" collapsed="1"><c r="A5"><v>5</v></c></row>')
+COLLAPSED_COLS = '<col min="2" max="3" outlineLevel="1" hidden="1"/><col min="4" max="4" collapsed="1"/>'
+
+
+def _hiding(tmp_path) -> Path:
+    return workbook(tmp_path / "hiding.xlsx", {"Default": DEFAULT_HIDDEN, "Outline": COLLAPSED},
+                    formats={"Default": 'defaultRowHeight="15" zeroHeight="1"'},
+                    cols={"Outline": COLLAPSED_COLS})
+
+
+@pytest.mark.parametrize("reader", [sheetml, openpyxl_reader], ids=["sheetml", "openpyxl"])
+def test_each_reader_reads_rows_hidden_by_default_and_collapsed_groups(tmp_path, reader):
+    with reader.open_book(_hiding(tmp_path)) as book:
+        assert cells.written(book.shape("Default")) == {"default_rows": "hidden",
+                                                        "hidden_rows": ["5"]}
+        assert cells.written(book.shape("Outline")) == {"hidden_rows": ["2:4"],
+                                                        "hidden_columns": ["B:C"]}
+
+
+def test_rows_hidden_by_default_stay_one_unit_and_mark_every_block(tmp_path):
+    # never listed row by row: a 3-row sheet would become a thousand blocks
+    _, record = _read(tmp_path, _hiding(tmp_path))
+    default = record["units"][0]
+    assert default["id"] == "s1"
+    assert [r["default_rows"] for r in default["readings"]] == ["hidden", "hidden"]
+    shape = cells.Shape(default_rows="hidden", hidden_rows=frozenset({5}))
+    assert cells.written(shape, (1_001, 2_000)) == {"default_rows": "hidden"}
 
 
 def test_a_merged_range_keeps_its_value_once(tmp_path):

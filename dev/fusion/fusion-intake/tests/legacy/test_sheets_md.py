@@ -177,16 +177,55 @@ class TestDelimited:
 
 
 class TestBlocks:
-    def test_a_sheet_read_in_blocks_is_one_table(self, tmp_path):
+    """A sheet read in row blocks is marked once per block, so each marker
+    carries its own block's status (16.2, Gaps 14.3)."""
+
+    def test_each_block_opens_on_its_own_marker(self, tmp_path):
         out = _render(tmp_path,
                       _unit("s1r1", "Long", OWN | {"regions": [_cell("A1", "s", "h")]},
                             rows=[1, 1000]),
                       _unit("s1r1001", "Long", OWN | {"regions": [_cell("B1500", "n", "7")]},
                             rows=[1001, 2000]),
                       _unit("s2", "Next", OWN | {"regions": [_cell("A1", "s", "n")]}))
-        assert out == ("<!-- sheet 1 -->\n\n## Long\n\n| | A | B |\n|---|---|---|\n"
-                       "| 1 | h | |\n| 1500 | | 7 |\n"
+        assert out == ("<!-- sheet 1 rows 1–1000 -->\n\n## Long\n\n| | A | B |\n|---|---|---|\n"
+                       "| 1 | h | |\n"
+                       "\n<!-- sheet 1 rows 1001–2000 -->\n\n| | A | B |\n|---|---|---|\n"
+                       "| 1500 | | 7 |\n"
                        "\n<!-- sheet 2 -->\n\n## Next\n\n| | A |\n|---|---|\n| 1 | n |\n")
+
+    def test_a_block_the_first_reader_found_empty_says_so(self, tmp_path):
+        out = _render(tmp_path,
+                      _unit("s1r1", "Long", OWN | {"regions": [_cell("A1", "s", "h")]},
+                            rows=[1, 1000]),
+                      _unit("s1r1001", "Long", OWN | {"regions": []},
+                            OPX | {"regions": [_cell("A1001", "s", "x")]}, rows=[1001, 2000]))
+        assert out.endswith("\n<!-- sheet 1 rows 1001–2000 -->\n\nNo cells in these rows.\n")
+
+    def test_a_long_sheet_waiting_for_judgment_says_so_on_every_block(self, tmp_path):
+        tie = DELIM | {"regions": [], "candidates": [{"delimiter": ",", "preview": ["a"]},
+                                                     {"delimiter": ";", "preview": ["b"]}]}
+        out = _render(tmp_path, _unit("s1r1", "t.csv", tie, rows=[1, 1000]),
+                      _unit("s1r1001", "t.csv", tie, rows=[1001, 2000]))
+        assert out.count("waits for judgment") == 2 and "| |" not in out
+
+
+class TestHiddenByDefault:
+    def test_rows_hidden_by_default_are_said(self, tmp_path):
+        out = _render(tmp_path, _unit("s1", "S", OWN | {
+            "default_rows": "hidden", "hidden_rows": ["5"],
+            "regions": [_cell("A1", "n", "1"), _cell("A5", "n", "5")]}))
+        assert out == ("<!-- sheet 1 -->\n\n## S\n\n"
+                       "Rows hidden by default: a row the sheet does not list is hidden.\n\n"
+                       "| | A |\n|---|---|\n| 1 | 1 |\n| 5 (hidden) | 5 |\n")
+
+
+class TestCovered:
+    def test_a_merge_shows_its_value_once_and_keeps_what_it_covers(self, tmp_path):
+        # LibreOffice's "keep the contents of hidden cells": both readers read them
+        out = _render(tmp_path, _unit("s1", "S", OWN | {"merged": ["A1:B2"], "regions": [
+            _cell("A1", "s", "Titre"), _cell("B1", "s", "caché"), _cell("A2", "n", "3")]}))
+        assert ("| 1 | Titre (merged A1:B2) | caché (covered by A1:B2) |\n"
+                "| 2 | 3 (covered by A1:B2) | |\n") in out
 
 
 class TestRecord:
@@ -220,3 +259,17 @@ class TestRecord:
         sheets_md.check_source(path, tmp_path / "same.xlsx")
         with pytest.raises(sheets_md.RecordError, match="another source"):
             sheets_md.check_source(path, tmp_path / "other.xlsx")
+
+    def test_merges_over_many_blocks_are_swept_not_scanned(self, tmp_path, monkeypatch):
+        # a merge per row over 3,000 rows: each row looks at its own merge alone
+        units = [_unit(f"s1r{b}", "Long", OWN | {
+            "merged": [f"A{r}:B{r}" for r in range(b, b + 1000)],
+            "regions": [_cell(f"A{r}", "n", str(r)) for r in range(b, b + 1000)]},
+            rows=[b, b + 999]) for b in (1, 1001, 2001)]
+        looked = []
+        real = sheets_md._covering
+        monkeypatch.setattr(sheets_md, "_covering",
+                            lambda over, r, c: looked.append(len(over)) or real(over, r, c))
+        out = _render(tmp_path, *units)
+        assert "| 2500 | 2500 (merged A2500:B2500) | |" in out
+        assert max(looked) == 1

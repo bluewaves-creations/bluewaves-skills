@@ -115,7 +115,9 @@ class Shape(NamedTuple):
     columns by number, each merge as (top, left, bottom, right). A
     delimited file's rows with more or fewer fields than its header are
     ragged (C92); `unplaced`: the reader found them but cannot say which
-    rows they are."""
+    rows they are. `default_rows` is `hidden` when every row the sheet does
+    not list is hidden (`zeroHeight`): a part of its own, never a run of
+    rows to the grid's end."""
     state: str = "visible"
     hidden_rows: frozenset[int] = frozenset()
     hidden_columns: frozenset[int] = frozenset()
@@ -123,6 +125,7 @@ class Shape(NamedTuple):
     longer_rows: frozenset[int] = frozenset()
     shorter_rows: frozenset[int] = frozenset()
     unplaced: bool = False
+    default_rows: str = "visible"
 
 
 def letters(n: int) -> str:
@@ -149,8 +152,8 @@ def written(shape: Shape, rows: tuple[int, int] | None = None) -> dict:
     """The shape as both readers write it, each part only when it holds
     something. `rows`: a block's first and last row — it then carries its
     own hidden and ragged rows and the merges whose first cell sits in it,
-    whatever they span; the state and hidden columns are the sheet's, on
-    every block."""
+    whatever they span; the state, the default rows and the hidden columns
+    are the sheet's, on every block."""
     first, last = rows or (1, _MAX_ROW)
     hidden = spans(r for r in shape.hidden_rows if first <= r <= last)
     columns = spans(shape.hidden_columns, letters)
@@ -159,6 +162,7 @@ def written(shape: Shape, rows: tuple[int, int] | None = None) -> dict:
     longer = spans(r for r in shape.longer_rows if first <= r <= last)
     shorter = spans(r for r in shape.shorter_rows if first <= r <= last)
     return (({} if shape.state == "visible" else {"state": shape.state})
+            | ({} if shape.default_rows == "visible" else {"default_rows": shape.default_rows})
             | ({"hidden_rows": hidden} if hidden else {})
             | ({"hidden_columns": columns} if columns else {})
             | ({"merged": merges} if merges else {})

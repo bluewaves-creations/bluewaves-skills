@@ -350,3 +350,20 @@ def test_an_excel_95_workbooks_formulas_are_found_under_its_sheet_names(
     path = tmp_path / "x.xls"
     path.write_bytes(b"")
     assert libreoffice_xls.formula_cells(path) == {"Données": frozenset({(1, 1)})}
+
+
+@pytest.mark.soffice
+def test_rows_hidden_by_default_and_collapsed_groups_read_alike(tmp_path):
+    # 16.2: an xls says it hides rows by default in DEFAULTROWHEIGHT (fDyZero),
+    # which xlrd reads from the file and LibreOffice carries into its xlsx
+    import subprocess
+    from test_sheets import _hiding
+    subprocess.run([shutil.which("soffice"), f"-env:UserInstallation={(tmp_path / 'p').as_uri()}",
+                    "--headless", "--convert-to", "xls", "--outdir", str(tmp_path / "xls"),
+                    str(_hiding(tmp_path))], check=True, capture_output=True)
+    path = tmp_path / "xls" / "hiding.xls"
+    expected = [{"default_rows": "hidden", "hidden_rows": ["5"]},
+                {"hidden_rows": ["2:4"], "hidden_columns": ["B:C"]}]
+    for reader in (xlrd_reader, libreoffice_xls):
+        with reader.open_book(path) as book:
+            assert [written(book.shape(n)) for n in book.names] == expected, reader

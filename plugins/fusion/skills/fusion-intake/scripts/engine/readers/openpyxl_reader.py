@@ -166,6 +166,8 @@ class _Book:
                        if attrs.get("hidden") in ("1", "true")
                        for n in range(int(attrs["min"]), int(attrs["max"]) + 1)]
             refs = [m.ref for m in parser.merged_cells.mergeCell] if parser.merged_cells else []
+            # parsed into the parser's own `sheet_format` when the sheet has one
+            zero = getattr(getattr(parser, "sheet_format", None), "zeroHeight", None)
         except Exception as exc:  # noqa: BLE001 — any failure inside openpyxl is the file's
             raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
         merged = []
@@ -178,7 +180,8 @@ class _Book:
                 1 <= top and bottom <= _MAX_ROW and 1 <= left and right <= _MAX_COL
                 for top, left, bottom, right in merged):
             raise Unreadable(f"unreadable (sheet {name!r} hides or merges off the grid)")
-        return Shape(state, frozenset(rows), frozenset(columns), frozenset(merged))
+        return Shape(state, frozenset(rows), frozenset(columns), frozenset(merged),
+                     default_rows="hidden" if zero else "visible")
 
     def close(self) -> None:
         self._values.close()

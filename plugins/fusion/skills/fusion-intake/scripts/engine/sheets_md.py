@@ -174,14 +174,12 @@ def check_source(record: Path, source: Path) -> None:
 
 
 class _Sheet(NamedTuple):
-    """What one pass over a sheet's units finds before any row is written."""
-    name: str
+    """What one pass over a sheet's units finds before any row is written:
+    its width, the columns it hides, and every merge of it — a merge may
+    cover rows of a later block than the one its first cell sits in."""
     width: int
     hidden_columns: frozenset[int]
-    state: str
-    waiting: str | None
-    unread: bool
-    rows: bool
+    merges: tuple[tuple[int, int, int, int, str], ...]
 
 
 class _Rows(NamedTuple):
@@ -189,8 +187,18 @@ class _Rows(NamedTuple):
     rows: list[int]
     cells: dict[tuple[int, int], dict]
     formulas: dict[tuple[int, int], str]
-    merges: dict[tuple[int, int], str]
     flags: dict[int, list[str]]
+
+
+def _merges(reading: dict) -> list[tuple[int, int, int, int, str]]:
+    """(top, left, bottom, right, span) of each merge the reading holds."""
+    out = []
+    for span in reading.get("merged", []):
+        m = _SPAN.fullmatch(span)
+        if m is None:
+            raise RecordError(f"merged range {span!r} is no range")
+        out.append((int(m[2]), _column(m[1]), int(m[4]), _column(m[3]), span))
+    return out
 
 
 def _unit_rows(unit: dict) -> _Rows:
@@ -200,45 +208,36 @@ def _unit_rows(unit: dict) -> _Rows:
     only the other reader holds is the notary's to dispute, never shown."""
     readings = unit.get("readings") or []
     if not readings or readings[0].get("candidates"):
-        return _Rows([], {}, {}, {}, {})
+        return _Rows([], {}, {}, {})
     first = readings[0]
     cells = {_ref(c["ref"]): c for c in first.get("regions", [])}
     reader = next((r for r in readings if "formula" not in r.get("abstains", [])), {})
     formulas = {key: c["formula"] for c in reader.get("regions", [])
                 if c.get("formula") is not None and (key := _ref(c["ref"])) in cells}
-    merges: dict[tuple[int, int], str] = {}
-    for span in first.get("merged", []):
-        m = _SPAN.fullmatch(span)
-        if m is None:
-            raise RecordError(f"merged range {span!r} is no range")
-        merges[(int(m[2]), _column(m[1]))] = span
     flags: dict[int, list[str]] = {}
     for flag, key in (("hidden", "hidden_rows"), ("fewer fields", "shorter_rows"),
                       ("more fields", "longer_rows")):
         for row in sorted(_rows(first.get(key, []))):
             flags.setdefault(row, []).append(flag)
-    rows = sorted({r for r, _ in cells} | {r for r, _ in merges} | set(flags))
-    return _Rows(rows, cells, formulas, merges, flags)
+    starts = {top for top, *_ in _merges(first)}
+    rows = sorted({r for r, _ in cells} | starts | set(flags))
+    return _Rows(rows, cells, formulas, flags)
 
 
 def _plan(path: Path) -> dict[int, _Sheet]:
-    """Each sheet's width and standing, over all of its blocks."""
+    """Each sheet's width, hidden columns and merges, over all of its blocks."""
     plans: dict[int, _Sheet] = {}
     for unit in _units(path):
         readings = unit.get("readings") or []
-        first = readings[0] if readings else {}
+        first = readings[0] if readings and not readings[0].get("candidates") else {}
         found = _unit_rows(unit)
+        merges = _merges(first)
         hidden = frozenset(_columns(first.get("hidden_columns", [])))
-        width = max([c for _, c in found.cells] + [c for _, c in found.merges]
-                    + [_column(m[3]) for s in found.merges.values() if (m := _SPAN.fullmatch(s))]
+        width = max([c for _, c in found.cells] + [right for *_, right, _ in merges]
                     + list(hidden), default=0)
-        before = plans.get(unit["_sheet"])
-        plans[unit["_sheet"]] = _Sheet(
-            unit.get("name", ""), max(width, before.width if before else 0),
-            hidden | (before.hidden_columns if before else frozenset()),
-            first.get("state", "visible"),
-            _judgment(first) if first.get("candidates") else None,
-            not readings, bool(found.rows) or bool(before and before.rows))
+        before = plans.get(unit["_sheet"], _Sheet(0, frozenset(), ()))
+        plans[unit["_sheet"]] = _Sheet(max(width, before.width), hidden | before.hidden_columns,
+                                       before.merges + tuple(merges))
     return plans
 
 
@@ -247,34 +246,84 @@ def _line(values: list[str]) -> str:
     return "|" + "".join(f" {v} |" if v else " |" for v in values) + "\n"
 
 
+class _Sweep:
+    """The merges over each row, rows taken in order: a merge joins when
+    its top row comes and leaves past its bottom one, so a row looks only
+    at the merges over it — never at every merge of the sheet."""
+
+    def __init__(self, merges: tuple[tuple[int, int, int, int, str], ...]) -> None:
+        self._waiting = sorted(merges, reverse=True)
+        self._over: list[tuple[int, int, int, int, str]] = []
+
+    def at(self, row: int) -> list[tuple[int, int, int, int, str]]:
+        while self._waiting and self._waiting[-1][0] <= row:
+            self._over.append(self._waiting.pop())
+        self._over = [m for m in self._over if m[2] >= row]
+        return self._over
+
+
+def _covering(over: list[tuple[int, int, int, int, str]], row: int, col: int
+              ) -> tuple[str | None, str | None]:
+    """(the merge whose first cell this is, the merge covering it otherwise)."""
+    for top, left, _, right, span in over:
+        if (row, col) == (top, left):
+            return span, None
+        if left <= col <= right:
+            return None, span
+    return None, None
+
+
+def _body(unit: dict, sheet: _Sheet, sweep: _Sweep, blocked: bool) -> Iterator[str]:
+    """One unit's part of its sheet: a table of its rows, or why there is none."""
+    readings = unit.get("readings") or []
+    if not readings:
+        yield "Not converted: no reader could read it.\n"
+        return
+    if readings[0].get("candidates"):
+        yield _judgment(readings[0]) + "\n"
+        return
+    found = _unit_rows(unit)
+    if not found.rows:
+        yield "No cells in these rows.\n" if blocked else "No cells.\n"
+        return
+    yield _line(["", *(_letters(c) + (" (hidden)" if c in sheet.hidden_columns else "")
+                       for c in range(1, sheet.width + 1))])
+    yield "|---" * (sheet.width + 1) + "|\n"
+    for row in found.rows:
+        flags = found.flags.get(row)
+        values = [f"{row} ({', '.join(flags)})" if flags else str(row)]
+        over = sweep.at(row)
+        for col in range(1, sheet.width + 1):
+            cell = found.cells.get((row, col))
+            start, covered = _covering(over, row, col) if over else (None, None)
+            shown = _cell(cell, found.formulas.get((row, col)), start)
+            if covered is not None and shown:
+                # LibreOffice keeps what a merge hides: kept beside it, never as its value
+                shown += f" (covered by {covered})"
+            values.append(shown)
+        yield _line(values)
+
+
 def render(path: Path) -> Iterator[str]:
-    """The document's sheet sections, each opening on its `<!-- sheet N -->`
-    marker, one chunk at a time."""
+    """The document's sheet sections, one chunk at a time. Each sheet opens
+    on its `<!-- sheet N -->` marker; a sheet read in row blocks opens each
+    block on its own, `<!-- sheet N rows 1001–2000 -->`, so each carries
+    its own block's status."""
     plans = _plan(path)
-    current = None
+    current, sweep = None, _Sweep(())
     for unit in _units(path):
         n = unit["_sheet"]
-        sheet = plans[n]
+        rows = unit.get("rows")
+        marker = f"<!-- sheet {n}" + (f" rows {rows[0]}–{rows[1]}" if rows else "") + " -->\n\n"
         if n != current:
-            yield "" if current is None else "\n"
-            yield f"<!-- sheet {n} -->\n\n## {sheet.name}\n\n"
-            if sheet.state != "visible":
-                yield "Hidden sheet.\n\n" if sheet.state == "hidden" else "Very hidden sheet.\n\n"
-            if sheet.unread:
-                yield "Not converted: no reader could read it.\n"
-            elif sheet.waiting is not None:
-                yield sheet.waiting + "\n"
-            elif not sheet.rows:
-                yield "No cells.\n"
-            else:
-                yield _line(["", *(_letters(c) + (" (hidden)" if c in sheet.hidden_columns else "")
-                                   for c in range(1, sheet.width + 1))])
-                yield "|---" * (sheet.width + 1) + "|\n"
-            current = n
-        found = _unit_rows(unit)
-        for row in found.rows:
-            flags = found.flags.get(row)
-            label = f"{row} ({', '.join(flags)})" if flags else str(row)
-            yield _line([label, *(_cell(found.cells.get((row, c)), found.formulas.get((row, c)),
-                                        found.merges.get((row, c)))
-                                  for c in range(1, sheet.width + 1))])
+            yield ("" if current is None else "\n") + marker + f"## {unit.get('name', '')}\n\n"
+            first = (unit.get("readings") or [{}])[0]
+            state = first.get("state", "visible")
+            if state != "visible":
+                yield "Hidden sheet.\n\n" if state == "hidden" else "Very hidden sheet.\n\n"
+            if first.get("default_rows") == "hidden":
+                yield "Rows hidden by default: a row the sheet does not list is hidden.\n\n"
+            current, sweep = n, _Sweep(plans[n].merges)
+        else:
+            yield "\n" + marker
+        yield from _body(unit, plans[n], sweep, rows is not None)

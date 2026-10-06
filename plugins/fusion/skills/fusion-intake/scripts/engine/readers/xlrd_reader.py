@@ -122,7 +122,9 @@ class _Book:
                          frozenset(c + 1 for c, info in sheet.colinfo_map.items() if info.hidden),
                          # upper limits exclusive, zero-based: one-based and inclusive
                          frozenset((rlo + 1, clo + 1, rhi, chi)
-                                   for rlo, rhi, clo, chi in sheet.merged_cells))
+                                   for rlo, rhi, clo, chi in sheet.merged_cells),
+                         # DEFAULTROWHEIGHT's fDyZero: a row with no ROW record is hidden
+                         default_rows="hidden" if sheet.default_row_hidden else "visible")
         finally:
             self._book.unload_sheet(name)
 
