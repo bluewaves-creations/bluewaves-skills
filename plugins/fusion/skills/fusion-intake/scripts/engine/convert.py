@@ -533,6 +533,8 @@ Examples:
     print(f"  Warnings: {len(results['warnings'])}")
     print(f"  Errors: {len(results['errors'])}")
     print("=" * 60)
+    # a file not converted is never a green run
+    sys.exit(1 if results["errors"] else 0)
 
 
 if __name__ == "__main__":

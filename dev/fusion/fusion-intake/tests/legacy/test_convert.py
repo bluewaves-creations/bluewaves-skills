@@ -228,6 +228,18 @@ class TestGivenReadings:
         assert "not read" in results["errors"][-1]["error"]
         assert list(out.iterdir()) == []
 
+    def test_a_failed_file_fails_the_run(self, tmp_project):
+        src = tmp_project / "sources" / "data" / "given.xlsx"
+        src.write_bytes(b"one")
+        record = tmp_project / "given.readings.jsonl"
+        record.write_text("".join(_record(src, [self.UNIT])))
+        src.write_bytes(b"two")
+        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "convert.py"),
+                              "--input", str(src), "--readings", str(record),
+                              "--output", str(tmp_project / "out"), "--no-report"],
+                             capture_output=True, text=True)
+        assert run.returncode == 1, run.stdout
+
     def test_source_date_epoch_fixes_the_converted_date(self, tmp_project):
         src = tmp_project / "sources" / "data" / "given.xlsx"
         src.write_bytes(b"one")
