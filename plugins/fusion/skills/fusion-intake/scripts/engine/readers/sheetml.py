@@ -19,7 +19,7 @@ import re
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import IO, NamedTuple
+from typing import NamedTuple
 
 from readers import Unreadable
 from readers.cells import BrokenText, region, shown
@@ -221,20 +221,30 @@ def _int(raw: str | None, what: str) -> int:
         raise Unreadable(f"unreadable ({what} {raw!r} is not a number)") from exc
 
 
+# The guards below wrap only the standard library's own decoders — zipfile
+# and ElementTree — whole, whatever they raise (an unknown XML encoding is a
+# LookupError, a part the package lacks a KeyError): any of it is the
+# file's fault. Our own code runs outside them, so a fault of ours still
+# crashes visibly (the batch-13 rule, R13-15 and R13-22).
+
+def _broken(exc: Exception, name: str) -> Unreadable:
+    if isinstance(exc, KeyError):
+        return Unreadable(f"unreadable (no part {name})")
+    return Unreadable(f"unreadable ({name}: {exc.__class__.__name__}: {exc})")
+
+
 def _part(z: zipfile.ZipFile, name: str) -> bytes:
     try:
         return z.read(name)
-    except KeyError as exc:
-        raise Unreadable(f"unreadable (no part {name})") from exc
-    except (zipfile.BadZipFile, OSError, EOFError, zipfile.LargeZipFile) as exc:
-        raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
+    except Exception as exc:  # noqa: BLE001 — see the guards' note above
+        raise _broken(exc, name) from exc
 
 
 def _xml(data: bytes, name: str) -> ET.Element:
     try:
         return ET.fromstring(data)
-    except ET.ParseError as exc:
-        raise Unreadable(f"unreadable ({name}: {exc})") from exc
+    except Exception as exc:  # noqa: BLE001 — see the guards' note above
+        raise _broken(exc, name) from exc
 
 
 def _rels(z: zipfile.ZipFile, part: str) -> dict[str, tuple[str, str]]:
@@ -262,24 +272,24 @@ def _text(node: ET.Element, main: str) -> str:
     return unescape("".join(parts))
 
 
-def _iterparse(source: IO[bytes], name: str, events: tuple[str, ...]):
+def _iterparse(z: zipfile.ZipFile, name: str, events: tuple[str, ...]):
+    """A part's XML events, streamed. Only opening and parsing are guarded:
+    what the caller does with each event runs in the caller's frame."""
     try:
-        yield from ET.iterparse(source, events=events)
-    except ET.ParseError as exc:
-        raise Unreadable(f"unreadable ({name}: {exc})") from exc
-    except (zipfile.BadZipFile, OSError, EOFError) as exc:
-        raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
+        with z.open(name) as source:
+            yield from ET.iterparse(source, events=events)
+    except Exception as exc:  # noqa: BLE001 — see the guards' note above
+        raise _broken(exc, name) from exc
 
 
 def _strings(z: zipfile.ZipFile, name: str | None, main: str) -> list[str]:
     if name is None or name not in z.NameToInfo:
         return []
     out = []
-    with z.open(name) as f:
-        for _, node in _iterparse(f, name, ("end",)):
-            if node.tag == f"{main}si":
-                out.append(_text(node, main))
-                node.clear()
+    for _, node in _iterparse(z, name, ("end",)):
+        if node.tag == f"{main}si":
+            out.append(_text(node, main))
+            node.clear()
     return out
 
 
@@ -287,8 +297,8 @@ class _Workbook:
     def __init__(self, path: Path) -> None:
         try:
             self.zip = zipfile.ZipFile(path)
-        except (zipfile.BadZipFile, OSError, EOFError) as exc:
-            raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
+        except Exception as exc:  # noqa: BLE001 — see the guards' note above
+            raise _broken(exc, path.name) from exc
         try:
             self._open()
         except BaseException:
@@ -328,27 +338,26 @@ class _Workbook:
         found: list[tuple[int, int, dict]] = []
         shared: dict[str, tuple[str, int, int]] = {}
         row, col = 0, 0
-        with self.zip.open(part) as f:
-            for event, node in _iterparse(f, part, ("start", "end")):
-                if event == "start":
-                    if node.tag == f"{main}row":
-                        row = _int(node.get("r"), "a row number") if node.get("r") else row + 1
-                        col = 0
-                    continue
-                if node.tag != f"{main}c":
-                    continue
-                ref = node.get("r")
-                if ref:
-                    r, col = _cell_ref(ref)
-                    if r != row:
-                        raise Unreadable(f"unreadable (cell {ref} sits in row {row})")
-                else:
-                    col += 1
-                    ref = f"{col_letters(col)}{row}"
-                cell = self._cell(node, ref, row, col, shared)
-                if cell is not None:
-                    found.append((row, col, cell))
-                node.clear()
+        for event, node in _iterparse(self.zip, part, ("start", "end")):
+            if event == "start":
+                if node.tag == f"{main}row":
+                    row = _int(node.get("r"), "a row number") if node.get("r") else row + 1
+                    col = 0
+                continue
+            if node.tag != f"{main}c":
+                continue
+            ref = node.get("r")
+            if ref:
+                r, col = _cell_ref(ref)
+                if r != row:
+                    raise Unreadable(f"unreadable (cell {ref} sits in row {row})")
+            else:
+                col += 1
+                ref = f"{col_letters(col)}{row}"
+            cell = self._cell(node, ref, row, col, shared)
+            if cell is not None:
+                found.append((row, col, cell))
+            node.clear()
         return [c for _, _, c in sorted(found, key=lambda t: (t[0], t[1]))]
 
     def _formula(self, f: ET.Element, ref: str, row: int, col: int,

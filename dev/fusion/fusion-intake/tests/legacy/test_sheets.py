@@ -409,3 +409,29 @@ def test_a_time_in_a_1904_workbook_is_a_time(tmp_path):
     for reading in both(workbook(tmp_path / "t.xlsx", {"S": rows}, date1904=True)):
         assert cells_of(first(reading))["A1"]["text"] == "14:30"
 
+
+
+def _rewrite(xlsx: Path, part: str, change) -> Path:
+    """The workbook with one part's bytes changed — or gone, when `change`
+    returns None."""
+    out = xlsx.with_name(f"broken-{xlsx.name}")
+    with zipfile.ZipFile(xlsx) as a, zipfile.ZipFile(out, "w") as b:
+        for n in a.namelist():
+            data = a.read(n) if n != part else change(a.read(n))
+            if data is not None:
+                b.writestr(n, data)
+    return out
+
+
+@pytest.mark.parametrize(("part", "change"), [
+    ("xl/worksheets/sheet1.xml", lambda b: None),
+    ("xl/sharedStrings.xml", lambda b: b.replace(b'encoding="UTF-8"', b'encoding="no-such"')),
+    ("xl/worksheets/sheet1.xml", lambda b: b.replace(b'encoding="UTF-8"', b'encoding="no-such"')),
+    ("xl/styles.xml", lambda b: b.replace(b'encoding="UTF-8"', b'encoding="no-such"')),
+    ("xl/workbook.xml", lambda b: b.replace(b'encoding="UTF-8"', b'encoding="no-such"')),
+], ids=["a listed sheet missing", "strings in an unknown encoding", "a sheet in an unknown encoding",
+        "styles in an unknown encoding", "the workbook in an unknown encoding"])
+def test_a_package_its_parts_cannot_back_is_unreadable(tmp_path, part, change):
+    xlsx = _rewrite(workbook(tmp_path / "p.xlsx", {"S": C76}, ["<t>x</t>"]), part, change)
+    with pytest.raises(readers.Unreadable, match="unreadable"):
+        sheetml.read(xlsx)
