@@ -149,7 +149,8 @@ class _File:
             try:
                 delim, quote, escape, columns = _duckdb("sniffs no dialect", lambda: con.execute(
                     "SELECT Delimiter, Quote, Escape, Columns FROM sniff_csv($path, "
-                    "ignore_errors=true, header=false, skip=0)", self._params).fetchone())
+                    "ignore_errors=true, header=false, skip=0, sample_size=-1)",
+                    self._params).fetchone())
             finally:
                 con.close()
             self._params |= {"delim": _option(delim), "quote": _option(quote),

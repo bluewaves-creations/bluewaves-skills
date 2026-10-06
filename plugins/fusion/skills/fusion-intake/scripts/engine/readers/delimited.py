@@ -167,14 +167,25 @@ class _File:
             sample = text.read(_SAMPLE)
             cut = bool(text.read(1))
         fits = sniff(sample, cut)
-        self._one_column = not fits
         self._delimiter = fits[0] if fits else "\t" if path.suffix.lower() == ".tsv" else ","
+        # one column only while no record holds a value past it, as DuckDB
+        # widens on the first that does — then a blank line is no row (R15-6)
+        self._one_column = not fits and not self._split()
         self.found = {"encoding": self._codec, "delimiter": self._delimiter}
         if len(fits) > 1:
             self._candidates = [{"delimiter": d, "preview": [
                 _shown(" | ".join(r)) for r in _records(_whole(sample, cut), d)[:PREVIEW_ROWS]]}
                 for d in fits]
             self.found = {"encoding": self._codec, "candidates": self._candidates}
+
+    def _split(self) -> bool:
+        """Whether any record holds a value past its first field."""
+        with self._text() as text:
+            records = csv.reader(self._lines(text), delimiter=self._delimiter, strict=True)
+            try:
+                return any(any(r[1:]) for r in records)
+            except csv.Error as exc:
+                raise Unreadable(f"unreadable ({exc})") from exc
 
     @contextmanager
     def _text(self) -> Iterator[io.TextIOWrapper]:

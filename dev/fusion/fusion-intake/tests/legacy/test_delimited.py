@@ -314,3 +314,30 @@ class TestRaggedRows:
         for unit_id, unit in units.items():
             for reading in unit["readings"]:
                 assert reading.get("shorter_rows") == (["1500"] if unit_id == "s1r1001" else None)
+
+
+class TestReviewBatch15:
+    def test_quotes_first_seen_past_duckdbs_sample_are_still_quotes(self, tmp_path):
+        """R15-4: sniffing its first 20,480 rows, DuckDB found no quote and
+        split `"Smith, John"` and a quoted line break into invented rows."""
+        body = "".join(f"{i},x{i}\n" for i in range(30_000))
+        path = write(tmp_path, "late.csv",
+                     ("n,name\n" + body + '30000,"Smith, John"\n30001,"two\nlines"\n').encode())
+        got = both(path)
+        assert (got["B30002"], got["B30003"]) == ("Smith, John", "two\nlines")
+        for reader in READERS:
+            assert shape(reader, path) == {}
+
+    def test_a_one_column_file_with_one_split_row_numbers_its_rows_alike(self, tmp_path):
+        """R15-6: a single row holding a delimiter made DuckDB read two
+        columns (dropping the blank line) while ours read one (keeping it):
+        every row after the blank line moved apart."""
+        path = write(tmp_path, "t.csv", b"x\ny\n\nz\nq,r\n")
+        assert both(path) == {"A1": "x", "A2": "y", "A3": "z", "A4": "q", "B4": "r"}
+        for reader in READERS:
+            assert shape(reader, path) == {"longer_rows": ["4"]}
+
+    def test_a_trailing_delimiter_keeps_a_file_one_column(self, tmp_path):
+        # an empty field past the first holds no value: DuckDB lets it by
+        path = write(tmp_path, "t.csv", b"x\n\ny,\n")
+        assert both(path) == {"A1": "x", "A3": "y"}
