@@ -166,7 +166,7 @@ def _decoded(decode: Callable[[], T]) -> T:
         # machine cannot hold: neither is a broken file (R13-23)
         raise Unreadable("too large to read") from None
     except Exception as exc:
-        raise Unreadable(f"unreadable ({type(exc).__name__}: {exc})") from None
+        raise Unreadable(f"unreadable ({type(exc).__name__}: {exc})") from exc
 
 
 class NeedsLibrary(Exception):
