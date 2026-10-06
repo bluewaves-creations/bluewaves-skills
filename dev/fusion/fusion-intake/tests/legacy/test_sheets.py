@@ -143,7 +143,8 @@ def test_each_reader_reads_c76s_five_cells_as_stored(tmp_path, reader):
     xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76})
     reading = first(reader.read(xlsx))
     assert cells_of(reading) == C76_CELLS
-    assert all(r["bbox"] is None for r in reading["regions"])
+    # a cell is placed by its reference: no box, not even a null one (14 B a cell)
+    assert all("bbox" not in r for r in reading["regions"])
 
 
 def test_the_two_readers_are_independent_lineages(tmp_path):

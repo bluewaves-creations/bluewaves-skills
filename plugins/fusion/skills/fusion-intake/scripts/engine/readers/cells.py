@@ -7,10 +7,10 @@ value, so the notary compares cells exactly (C76, twin C89).
 
 The readers stay independent: each finds the cell's value in the file its
 own way, and only this last step, from a Python value to its text, is
-shared. A cell region is `{"bbox": None, "ref", "type", "text"}`, plus
-`"formula"` when the cell holds one. `type` is n (number), s (text),
-b (boolean), e (error) or d (date, time or duration), and None when there
-is no stored value."""
+shared. A cell region is `{"ref", "type", "text"}` — placed by its
+reference, so it carries no box — plus `"formula"` when the cell holds
+one. `type` is n (number), s (text), b (boolean), e (error) or d (date,
+time or duration), and None when there is no stored value."""
 
 import datetime as dt
 import math
@@ -95,7 +95,7 @@ def shown(value: object) -> tuple[str | None, str]:
 
 
 def region(ref: str, kind: str | None, text: str, formula: str | None) -> dict:
-    out: dict = {"bbox": None, "ref": ref, "type": kind, "text": text}
+    out: dict = {"ref": ref, "type": kind, "text": text}
     if formula is not None:
         out["formula"] = formula
     return out
