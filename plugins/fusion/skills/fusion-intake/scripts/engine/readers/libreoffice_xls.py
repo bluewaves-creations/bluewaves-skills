@@ -17,7 +17,12 @@ as a bare error formula (`=#REF!` whatever the error, `=NA()` for `#N/A`),
 and its TRUE as `=TRUE()`. The xls itself tells a constant from a formula
 (a BOOLERR record or a FORMULA one): such a formula is dropped only where
 the source holds none, so none is invented and a real `=NA()` is kept
-(RR15-2). A source whose records cannot be scanned drops them all."""
+(RR15-2). A source whose records cannot be scanned drops them all.
+
+LibreOffice writes every number with 15 significant digits, in xlsx and
+ods alike (measured, review R15-8): a stored 0.30000000000000004, or 1/3,
+reads apart from xlrd. Ruled: such a cell is a dispute for judgment —
+no tolerance lets two readers agree on a rounded value."""
 
 import io
 import re
