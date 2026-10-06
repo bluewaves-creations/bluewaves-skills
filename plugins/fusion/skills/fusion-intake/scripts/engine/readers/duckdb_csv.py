@@ -157,7 +157,8 @@ class _File:
             # one column stays one: a blank line is then its empty value
             self._width = self._widened(1 if len(columns) == 1 else
                                         min(max(2 * len(columns), _WIDE), _MAX_COL))
-        self.found = {"encoding": found, "delimiter": self._params.get("delim", ",")}
+        self.found: dict[str, object] = {"encoding": found,
+                                         "delimiter": self._params.get("delim", ",")}
 
     def _rejected(self, width: int) -> tuple[int, dict[int, str]]:
         """(the rows DuckDB returns at `width`, each record it rejects by its

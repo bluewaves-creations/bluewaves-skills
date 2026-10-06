@@ -13,12 +13,17 @@ exactly — nothing trimmed, nothing typed (a column's type is the dataset's
 business, under the locale C67 settles). An empty field is no cell.
 
 A blank line is no row in a file of several columns, as DuckDB reads it;
-in a file of one column it is an empty value, so a row."""
+in a file of one column it is an empty value, so a row.
+
+Two delimiters, or two encodings, that fit the file equally are never
+guessed (C93): the reader reads no cell and lists each candidate with a
+preview, for judgment."""
 
 import codecs
 import collections
 import csv
 import io
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -41,6 +46,14 @@ _CHUNK = 1 << 20
 _BOMS = ((codecs.BOM_UTF32_LE, "utf-32-le"), (codecs.BOM_UTF32_BE, "utf-32-be"),
          (codecs.BOM_UTF8, "utf-8"), (codecs.BOM_UTF16_LE, "utf-16-le"),
          (codecs.BOM_UTF16_BE, "utf-16-be"))
+
+# Windows-1252 and ISO-8859-15 read these eight bytes apart (`¤` or `€`,
+# `½` or `œ`…) and every other byte alike, unless one falls in 0x80–0x9F,
+# where ISO-8859-15 has only control characters
+_LATIN9_APART = re.compile(rb"[\xa4\xa6\xa8\xb4\xb8\xbc\xbd\xbe]")
+_C1 = re.compile(rb"[\x80-\x9f]")
+# what judgment is shown of each candidate: its first lines, cut short
+PREVIEW_ROWS, PREVIEW_WIDTH = 3, 120
 
 # a field may run long (a pasted note): the default 128 KiB would refuse it
 csv.field_size_limit(2**31 - 1)
@@ -96,29 +109,43 @@ def _records(text: str, delimiter: str) -> list[list[str]]:
     return list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=False))
 
 
-def sniff(sample: str, cut: bool) -> str | None:
-    """The delimiter whose records most often share one width of two
-    fields or more; None when no delimiter splits the file (one column).
-    Two that fit equally are not guessed (C93)."""
-    if cut and "\n" in sample:
-        # the last record may be cut short
-        sample = sample[:sample.rindex("\n") + 1]
+def _whole(sample: str, cut: bool) -> str:
+    # the last record may be cut short
+    return sample[:sample.rindex("\n") + 1] if cut and "\n" in sample else sample
+
+
+def sniff(sample: str, cut: bool) -> list[str]:
+    """The delimiters whose records most often share one width of two
+    fields or more: none when no delimiter splits the file (one column),
+    two or more when they fit equally — never guessed between (C93)."""
     fits: dict[str, float] = {}
     for delimiter in DELIMITERS:
-        widths = [len(r) for r in _records(sample, delimiter) if r]
+        widths = [len(r) for r in _records(_whole(sample, cut), delimiter) if r]
         if not widths:
             continue
         width, count = collections.Counter(widths).most_common(1)[0]
         if width >= 2:
             fits[delimiter] = count / len(widths)
-    if not fits:
-        return None
-    best = max(fits.values())
-    tied = [d for d, fit in fits.items() if fit == best]
-    if len(tied) > 1:
-        shown = " and ".join(repr(d) for d in tied)
-        raise Unreadable(f"unreadable ({shown} fit equally as its delimiter)")
-    return tied[0]
+    best = max(fits.values(), default=0)
+    return [d for d, fit in fits.items() if fit == best]
+
+
+def _shown(line: str) -> str:
+    return line if len(line) <= PREVIEW_WIDTH else line[:PREVIEW_WIDTH - 1] + "…"
+
+
+def latin9_apart(path: Path, start: int) -> list[bytes]:
+    """The first lines Windows-1252 and ISO-8859-15 would read apart, when
+    both read the file: none when only Windows-1252 does, or both alike."""
+    found: list[bytes] = []
+    with path.open("rb") as f:
+        f.seek(start)
+        for line in f:
+            if _C1.search(line):
+                return []
+            if len(found) < PREVIEW_ROWS and _LATIN9_APART.search(line):
+                found.append(line.rstrip(b"\r\n"))
+    return found
 
 
 class _File:
@@ -126,15 +153,28 @@ class _File:
 
     def __init__(self, path: Path) -> None:
         self._path = path
+        self.names = [path.name]
         self._codec, self._start = encoding(path)
+        # what judgment is asked between (C93): while it stands, no cell is read
+        self._candidates: list[dict] = []
+        if self._codec == "cp1252" and (apart := latin9_apart(path, self._start)):
+            self._candidates = [{"encoding": codec, "preview": [
+                _shown(line.decode(codec)) for line in apart]}
+                for codec in ("cp1252", "iso8859-15")]
+            self.found: dict[str, object] = {"candidates": self._candidates}
+            return
         with self._text() as text:
             sample = text.read(_SAMPLE)
             cut = bool(text.read(1))
-        found = sniff(sample, cut)
-        self._one_column = found is None
-        self._delimiter = found or ("\t" if path.suffix.lower() == ".tsv" else ",")
-        self.names = [path.name]
+        fits = sniff(sample, cut)
+        self._one_column = not fits
+        self._delimiter = fits[0] if fits else "\t" if path.suffix.lower() == ".tsv" else ","
         self.found = {"encoding": self._codec, "delimiter": self._delimiter}
+        if len(fits) > 1:
+            self._candidates = [{"delimiter": d, "preview": [
+                _shown(" | ".join(r)) for r in _records(_whole(sample, cut), d)[:PREVIEW_ROWS]]}
+                for d in fits]
+            self.found = {"encoding": self._codec, "candidates": self._candidates}
 
     @contextmanager
     def _text(self) -> Iterator[io.TextIOWrapper]:
@@ -177,7 +217,10 @@ class _File:
                 yield row, record
 
     def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
-        """(row number, its cells in column order) for each row holding one."""
+        """(row number, its cells in column order) for each row holding one;
+        none while the delimiter or the encoding waits for judgment."""
+        if self._candidates:
+            return
         for row, record in self._numbered():
             found = [region(f"{letters(c)}{row}", "s", value, None)
                      for c, value in enumerate(record, 1) if value]
@@ -189,6 +232,8 @@ class _File:
         those holding a value past its last column (C92) — extra empty
         fields hold no cell, so lose nothing, as DuckDB reads them. A
         delimited file hides and merges nothing."""
+        if self._candidates:
+            return Shape()
         width, longer, shorter = 0, set(), set()
         for row, record in self._numbered():
             if row == 1:

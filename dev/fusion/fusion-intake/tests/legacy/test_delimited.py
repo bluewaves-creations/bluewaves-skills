@@ -131,9 +131,56 @@ class TestRefusals:
 
     def test_two_delimiters_fitting_equally_are_not_guessed(self, tmp_path):
         path = write(tmp_path, "t.csv", b"a,b;c\n1,2;3\n4,5;6\n")
-        with pytest.raises(Unreadable, match="',' and ';' fit equally"), \
-                delimited.open_book(path):
-            pass
+        with delimited.open_book(path) as book:
+            assert list(book.rows(book.names[0])) == []
+            assert book.found == {"encoding": "utf-8", "candidates": [
+                {"delimiter": ",", "preview": ["a | b;c", "1 | 2;3", "4 | 5;6"]},
+                {"delimiter": ";", "preview": ["a,b | c", "1,2 | 3", "4,5 | 6"]}]}
+
+
+class TestJudgment:
+    """C93 (twin C80): two delimiters or two encodings that fit equally go
+    to judgment with a preview under each; nothing is guessed."""
+
+    def test_two_encodings_fitting_equally_are_not_guessed(self, tmp_path):
+        # 0xA4 is `¤` in Windows-1252 and `€` in ISO-8859-15, and no byte
+        # in 0x80–0x9F shows which: either is a text
+        path = write(tmp_path, "t.csv", b"article;prix\nlivre;12 \xa4\nstylo;3\n")
+        with delimited.open_book(path) as book:
+            assert list(book.rows(book.names[0])) == []
+            assert book.found == {"candidates": [
+                {"encoding": "cp1252", "preview": ["livre;12 ¤"]},
+                {"encoding": "iso8859-15", "preview": ["livre;12 €"]}]}
+
+    def test_a_byte_only_windows_1252_prints_decides(self, tmp_path):
+        # `’` (0x92) is a control character in ISO-8859-15: cp1252 alone fits
+        path = write(tmp_path, "t.csv", "a;b\nl’été;12 ¤\n".encode("cp1252"))
+        with delimited.open_book(path) as book:
+            assert book.found == {"encoding": "cp1252", "delimiter": ";"}
+
+    def test_an_encoding_preview_shows_the_first_lines_that_differ(self, tmp_path):
+        lines = [b"n;v"] + [f"{i};x".encode() for i in range(50)] + [
+            b"a;\xbd", b"b;\xbc", b"c;\xa4", b"d;\xbe"]
+        path = write(tmp_path, "t.csv", b"\n".join(lines) + b"\n")
+        with delimited.open_book(path) as book:
+            (cp, iso) = book.found["candidates"]
+        assert cp["preview"] == ["a;½", "b;¼", "c;¤"]
+        assert iso["preview"] == ["a;œ", "b;Œ", "c;€"]
+
+    def test_a_preview_line_is_cut_short(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a,b;c\n" + b"x" * 500 + b",1;2\n")
+        with delimited.open_book(path) as book:
+            previews = [c["preview"] for c in book.found["candidates"]]
+        assert all(len(line) <= delimited.PREVIEW_WIDTH for p in previews for line in p)
+
+    def test_the_record_carries_the_candidates_and_duckdbs_reading(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a,b;c\n1,2;3\n4,5;6\n")
+        out = tmp_path / "t.readings.jsonl"
+        assert read.main(["--input", str(path), "--out", str(out)]) == 0
+        (unit,) = read.load_record(out)["units"]
+        ours, duck = unit["readings"]
+        assert ours["regions"] == [] and len(ours["candidates"]) == 2
+        assert "candidates" not in duck and duck["regions"]
 
 
 class TestRecord:

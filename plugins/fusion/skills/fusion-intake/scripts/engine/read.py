@@ -127,7 +127,7 @@ _MAX_ROW = 1_048_576
 class Book(Protocol):
     names: list[str]
     # what the reader found about the file itself (a csv's encoding and delimiter)
-    found: dict[str, str]
+    found: dict[str, object]
 
     def shape(self, name: str) -> Shape: ...
 
