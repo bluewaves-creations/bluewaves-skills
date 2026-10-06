@@ -124,9 +124,15 @@ def _date_code(code: str) -> _Kind:
         return _NUMBER
     if not re.search(r"[dmyhs]", first, re.IGNORECASE):
         return _NUMBER
+    # AM/PM and A/P print the half of the day, not a month (RR15-4)
+    first = re.sub(r"AM/PM|A/P", "", first, flags=re.IGNORECASE)
     minutes = re.sub(r"(h+[^dmyhs]*)m+|m+([^dmyhs]*s)", r"\1\2", first, flags=re.IGNORECASE)
     return _Kind(True, bool(_ELAPSED.search(first)),
                  bool(re.search(r"[dym]", minutes, re.IGNORECASE)))
+
+
+# the xls reader reads a format code's day by this same rule
+date_kind = _date_code
 
 
 class _Formats:

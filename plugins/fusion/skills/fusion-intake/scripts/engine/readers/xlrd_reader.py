@@ -10,8 +10,10 @@ xlrd reads each cell's stored value, never its formula: its readings say
 so (`abstains: ["formula"]`), and a formula then stands on LibreOffice's
 reading alone. It tells a date from a number by its own test of the number
 format; what it cannot tell, it is told by the same format: a format with
-`[h]`, `[m]` or `[s]` prints a duration, and a serial below 1 in the 1900
-system is a time of day (the system has no day 0). It finds what a sheet
+`[h]`, `[m]` or `[s]` prints a duration, and a serial below 1 is a time of
+day in the 1900 system (it has no day 0), and in the 1904 one unless the
+format prints a day — read by the SpreadsheetML reader's rule, so the two
+readers never split on what a format shows. It finds what a sheet
 hides and merges with `formatting_info`."""
 
 import datetime as dt
@@ -22,17 +24,13 @@ from pathlib import Path
 
 import xlrd
 
-from readers import Unreadable
+from readers import Unreadable, sheetml
 from readers.cells import STATES, Shape, letters, region, shown
 
 READER = {"reader": "xlrd", "engine": "xlrd", "version": xlrd.__version__, "lineage": "xlrd",
           "abstains": ["formula"]}
 
 _ELAPSED = re.compile(r"\[(h+|m+|s+)\]", re.IGNORECASE)
-# a quoted literal, an escaped character or a [colour] prints no date part;
-# a day is a `d` or a `y` (an `m` alone may be minutes)
-_LITERAL = re.compile(r'"[^"]*"|\\.|\[[^\]]*\]')
-_DAY = re.compile(r"[dy]", re.IGNORECASE)
 _MS = dt.timedelta(milliseconds=1)
 
 
@@ -76,8 +74,7 @@ class _Book:
             return serial
         # the 1900 system has no day 0; the 1904 one's is a day only a
         # format printing one shows (R15-7)
-        if 0 <= serial < 1 and (self._book.datemode == 0 or not _DAY.search(
-                _LITERAL.sub("", code.split(";")[0]))):
+        if 0 <= serial < 1 and (self._book.datemode == 0 or not sheetml.date_kind(code).day):
             return (dt.datetime.min + dt.timedelta(milliseconds=round(serial * 86_400_000))).time()
         try:
             return _ms(xlrd.xldate_as_datetime(serial, self._book.datemode))

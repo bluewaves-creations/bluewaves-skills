@@ -265,8 +265,9 @@ def test_records_that_cannot_be_read_name_no_formula(tmp_path):
 def test_a_real_error_formula_is_kept(tmp_path):
     """RR15-2: `=NA()` is a formula a chart's gaps are made with — only
     where the source holds a constant is Calc's formula dropped."""
-    import openpyxl
     import subprocess
+
+    import openpyxl
     book = openpyxl.Workbook()
     sheet = book.active
     sheet.title = "S"
@@ -279,3 +280,23 @@ def test_a_real_error_formula_is_kept(tmp_path):
                    check=True, capture_output=True)
     got = cells(libreoffice_xls, out / "f.xls")["S"]
     assert got["A1"] == ("e", "#N/A", "=NA()")
+
+
+@pytest.mark.parametrize(("code", "shown"), [
+    ("mmm", "1904-01-01 12:00"), ("mm", "1904-01-01 12:00"), ("mmmm yy", "1904-01-01 12:00"),
+    ("h:mm AM/PM", "12:00"), ("h:mm A/P", "12:00"), ("mm:ss", "12:00"), ("hh:mm", "12:00")])
+def test_a_1904_serial_below_1_shows_its_day_only_if_its_format_does(tmp_path, code, shown):
+    """RR15-3, RR15-4: a lone `m` is a month, the `M` of AM/PM is none."""
+    wb = xlwt.Workbook()
+    wb.dates_1904 = True
+    wb.add_sheet("S").write(0, 0, 0.5, xlwt.easyxf(num_format_str=code))
+    path = tmp_path / "f.xls"
+    wb.save(str(path))
+    assert cells(xlrd_reader, path)["S"]["A1"] == ("d", shown, None)
+
+
+def test_am_pm_prints_no_month():
+    from readers import sheetml
+    assert not sheetml._date_code("h:mm AM/PM").day
+    assert not sheetml._date_code("[$-409]h:mm:ss AM/PM").day
+    assert sheetml._date_code("mmm d, h:mm AM/PM").day
