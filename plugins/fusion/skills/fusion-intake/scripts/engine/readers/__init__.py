@@ -18,7 +18,7 @@ see a source through `open_source`: its units as pictures, numbered from 1.
 import io
 from collections.abc import Callable
 from pathlib import Path
-from typing import Self
+from typing import Self, TypeVar
 
 import pymupdf
 from PIL import Image, ImageOps
@@ -131,12 +131,14 @@ class Unreadable(Exception):
     """A supported source that cannot be read; the message is the reason."""
 
 
+# the scripts' floor is 3.11: no PEP 695 type parameters
+T = TypeVar("T")
 # what Pillow raises on a file it cannot decode: not an image, cut short, or
 # a broken chunk (PNG raises SyntaxError for those)
 _UNDECODABLE = (OSError, SyntaxError, ValueError, EOFError)
 
 
-def _decoded[T](decode: Callable[[], T]) -> T:
+def _decoded(decode: Callable[[], T]) -> T:
     try:
         return decode()
     except Image.DecompressionBombError:
