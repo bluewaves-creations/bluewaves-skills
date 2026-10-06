@@ -12,10 +12,11 @@ LibreOffice runs headless, in a profile of its own, so a LibreOffice the
 person has open is never touched. Where it is not installed it abstains,
 and the workbook lands single reader (C62).
 
-Calc has no error or boolean constant: it writes an xls's `#REF!` cell
-back as the formula `=#REF!`, and its TRUE as `=TRUE()`. A formula that is
-only its own cell's constant is dropped, so none is invented; a formula
-that truly became `=#REF!` keeps its value and loses only that text."""
+Calc has no error or boolean constant: it writes an xls's error cell back
+as a bare error formula (`=#REF!` whatever the error, `=NA()` for `#N/A`),
+and its TRUE as `=TRUE()`. Such a formula on its own constant is dropped,
+so none is invented; a formula that truly became `=#REF!` keeps its value
+and loses only that text."""
 
 import shutil
 import subprocess
@@ -64,11 +65,17 @@ def convert(path: Path, out: Path) -> Path:
     return xlsx
 
 
+# what Calc writes for an error constant, whatever the error: `=#REF!`
+# over a `#DIV/0!` too (measured, review R15-2), and `=NA()` for `#N/A`
+_ERROR_FORMULAS = frozenset(["=#NULL!", "=#DIV/0!", "=#VALUE!", "=#REF!", "=#NAME?", "=#NUM!",
+                             "=#N/A", "=NA()"])
+
+
 def _constant(cell: dict) -> bool:
-    """A formula LibreOffice wrote for a constant: the error or the boolean
-    the cell holds, and nothing else."""
+    """A formula LibreOffice wrote for a constant: a bare error on an error
+    cell, or the boolean the cell holds, and nothing else."""
     formula = cell.get("formula")
-    return (cell["type"] == "e" and formula == f"={cell['text']}"
+    return (cell["type"] == "e" and formula in _ERROR_FORMULAS
             or cell["type"] == "b" and formula == f"={cell['text']}()")
 
 

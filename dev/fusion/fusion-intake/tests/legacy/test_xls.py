@@ -123,7 +123,7 @@ def test_a_constant_libreoffice_wrote_as_a_formula_is_no_formula():
     for cell in ({"ref": "C2", "type": "e", "text": "#REF!", "formula": "=#REF!"},
                  {"ref": "D2", "type": "b", "text": "TRUE", "formula": "=TRUE()"}):
         assert libreoffice_xls._constant(cell)
-    for cell in ({"ref": "C2", "type": "e", "text": "#REF!", "formula": "=1/0"},
+    for cell in ({"ref": "C2", "type": "e", "text": "#DIV/0!", "formula": "=1/0"},
                  {"ref": "D2", "type": "b", "text": "TRUE", "formula": "=A1>0"},
                  {"ref": "E2", "type": "n", "text": "1", "formula": "=1"}):
         assert not libreoffice_xls._constant(cell)
@@ -177,3 +177,25 @@ def test_read_py_reads_an_xls_twice(tmp_path):
         assert (xl["reader"], lo["reader"]) == ("xlrd", "LibreOffice")
         assert xl["abstains"] == ["formula"] and "abstains" not in lo
         assert xl["regions"] == lo["regions"]
+
+
+ERRORS = ["#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A"]
+
+
+@pytest.mark.soffice
+def test_no_error_or_boolean_constant_comes_back_as_a_formula(tmp_path):
+    """R15-2: Calc writes every error constant back as a formula, `=#REF!`
+    or `=NA()` whatever the error, and booleans as `=TRUE()`/`=FALSE()`."""
+    wb = xlwt.Workbook()
+    ws = wb.add_sheet("S")
+    # by BIFF code: xlwt spells #N/A its own way
+    for c, code in enumerate([0, 7, 15, 23, 29, 36, 42]):
+        ws.row(0).set_cell_error(c, code)
+    ws.write(1, 0, True)
+    ws.write(1, 1, False)
+    path = tmp_path / "errors.xls"
+    wb.save(str(path))
+    got = cells(libreoffice_xls, path)["S"]
+    assert got == cells(xlrd_reader, path)["S"]
+    assert [got[f"{chr(65 + c)}1"] for c in range(7)] == [("e", e, None) for e in ERRORS]
+    assert (got["A2"], got["B2"]) == (("b", "TRUE", None), ("b", "FALSE", None))
