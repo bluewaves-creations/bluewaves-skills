@@ -8,6 +8,8 @@
 #   "ocrmac>=1.0.1; sys_platform == 'darwin'",
 #   "pyyaml>=6.0",
 #   "openpyxl>=3.1.0",
+#   "charset-normalizer==3.5.2",
+#   "duckdb==2.0.0.dev2610011535",
 # ]
 # ///
 """Read a source with every independent reader available — no reconciling.
@@ -25,7 +27,8 @@ A PDF's units are its pages (`p1`…); an image's are its frames (`f1`…),
 read by the pixels' readers alone; a workbook's are its sheets (`s1`…, each
 naming its sheet), read cell by cell by our own SpreadsheetML reader and by
 openpyxl — a sheet past 1,000 rows as one unit per block of rows (`s1r1`,
-`s1r1001`…).
+`s1r1001`…). A csv or tsv is a workbook of one sheet, read by our own
+decoder and sniffer and by DuckDB `read_csv`.
 
 `--regions` takes what `shaping verify --json` printed (the object or its
 `disagreements` array) and re-reads only those stretches, with the third
@@ -56,6 +59,7 @@ import estimates as second_estimates  # noqa: E402
 import judges  # noqa: E402
 from models import POLICIES, PolicyError, policy_for  # noqa: E402
 from readers import (  # noqa: E402
+    DELIMITED,
     DPI,
     PAGES,
     SHEETS,
@@ -64,6 +68,8 @@ from readers import (  # noqa: E402
     NeedsLibrary,
     Unreadable,
     apple_vision,
+    delimited,
+    duckdb_csv,
     family,
     open_source,
     openpyxl_reader,
@@ -120,6 +126,8 @@ _MAX_ROW = 1_048_576
 
 class Book(Protocol):
     names: list[str]
+    # what the reader found about the file itself (a csv's encoding and delimiter)
+    found: dict[str, str]
 
     def shape(self, name: str) -> Shape: ...
 
@@ -242,15 +250,23 @@ def _drain(pending: list, rest: Iterator) -> Iterator:
     yield from rest
 
 
-def read_sheets(path: Path, readers: Sequence = (sheetml, openpyxl_reader)) -> Iterator[dict]:
+def sheet_readers(path: Path) -> list:
+    """A workbook's two readers, or a delimited file's."""
+    if path.suffix.lower() in DELIMITED:
+        return [delimited, duckdb_csv]
+    return [sheetml, openpyxl_reader]
+
+
+def read_sheets(path: Path, readers: Sequence | None = None) -> Iterator[dict]:
     """Every unit of a workbook, streamed, read by each of `readers`."""
     with contextlib.ExitStack() as stack:
         books = []
-        for reader in readers:
+        for reader in sheet_readers(path) if readers is None else readers:
             try:
-                books.append((reader.READER, stack.enter_context(reader.open_book(path))))
+                book = stack.enter_context(reader.open_book(path))
             except Unreadable as exc:
                 raise Abstains(reader.READER["reader"], exc) from exc
+            books.append((reader.READER | book.found, book))
         yield from sheet_units(books)
 
 
@@ -379,7 +395,7 @@ def write_sheets(out: Path, header: dict, path: Path) -> None:
     why, and the record starts over without it: its readings of the sheets
     before the fault are withdrawn too. Only when every reader fails is the
     workbook unreadable."""
-    readers = [sheetml, openpyxl_reader]
+    readers = sheet_readers(path)
     failed: list[Unreadable] = []
     while True:
         try:

@@ -1,0 +1,182 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pytest"]
+# ///
+"""Delimited text as a source (C91, twin C78): a csv or tsv is a workbook of
+one sheet, read cell by cell by two independent readers — our own decoder
+and sniffer, and DuckDB `read_csv`, which finds the dialect on its own and
+reads the bytes charset-normalizer decoded. Every cell is its text exactly.
+
+The files here are written byte by byte: no csv writer shapes them, so
+neither reader reads back what its own library wrote."""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import read  # noqa: E402
+import readers  # noqa: E402
+from readers import Unreadable, delimited, duckdb_csv  # noqa: E402
+
+READERS = (delimited, duckdb_csv)
+MARKET = ("Région;Ville;Montant\r\n"
+          "Île-de-France;Métropole;1 234,5 €\r\n"
+          "Sud;L’Isle;12 €\r\n")
+
+
+def cells(reader, path: Path) -> dict[str, str]:
+    """ref → text, every cell the reader read, each a text cell."""
+    with reader.open_book(path) as book:
+        (name,) = book.names
+        found = [c for _, row in book.rows(name) for c in row]
+    assert all(c["type"] == "s" and "formula" not in c for c in found)
+    return {c["ref"]: c["text"] for c in found}
+
+
+def both(path: Path) -> dict[str, str]:
+    """The cells, once the two readers are seen to read them alike."""
+    ours, theirs = (cells(r, path) for r in READERS)
+    assert ours == theirs
+    return ours
+
+
+def write(tmp_path: Path, name: str, data: bytes) -> Path:
+    path = tmp_path / name
+    path.write_bytes(data)
+    return path
+
+
+class TestEncodings:
+    """C91's table, both readers."""
+
+    def test_semicolon_cp1252_reads_its_accents_euro_and_apostrophe(self, tmp_path):
+        path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
+        got = both(path)
+        assert (got["B2"], got["C2"], got["B3"]) == ("Métropole", "1 234,5 €", "L’Isle")
+        assert "MÃ©tropole" not in got.values()
+
+    def test_utf16_tab_reads_as_its_utf8_twin(self, tmp_path):
+        tabbed = MARKET.replace(";", "\t")
+        # Excel's "Unicode text": UTF-16 little-endian with its BOM, tab, CRLF
+        twin16 = write(tmp_path, "unicode.txt.tsv", "﻿".encode("utf-16-le")
+                       + tabbed.encode("utf-16-le"))
+        twin8 = write(tmp_path, "plain.tsv", tabbed.encode())
+        assert both(twin16) == both(twin8)
+        assert both(twin8)["A1"] == "Région"
+
+    def test_utf16_big_endian_without_bom(self, tmp_path):
+        path = write(tmp_path, "be.tsv", MARKET.replace(";", "\t").encode("utf-16-be"))
+        assert both(path)["B2"] == "Métropole"
+
+    def test_a_utf8_bom_leaves_no_stray_character_on_the_first_header(self, tmp_path):
+        path = write(tmp_path, "bom.csv", b"\xef\xbb\xbfh1,h2\r\n1,2\r\n")
+        got = both(path)
+        assert got["A1"] == "h1" and not got["A1"].startswith("﻿")
+
+    def test_a_pipe_file_has_its_columns(self, tmp_path):
+        path = write(tmp_path, "export.csv", b"id|name|city\n1|Ada|Paris\n2|Bo|Lyon\n")
+        assert both(path) == {"A1": "id", "B1": "name", "C1": "city", "A2": "1", "B2": "Ada",
+                              "C2": "Paris", "A3": "2", "B3": "Bo", "C3": "Lyon"}
+
+    def test_each_reader_says_what_it_found(self, tmp_path):
+        path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
+        with delimited.open_book(path) as book:
+            assert book.found == {"encoding": "cp1252", "delimiter": ";"}
+        with duckdb_csv.open_book(path) as book:
+            # charset-normalizer may name any codec decoding these bytes alike
+            # (cp1250 here): the notary compares the text, never the name
+            assert book.found["delimiter"] == ";" and book.found["encoding"]
+
+
+class TestText:
+    """Every cell as the file stores it: nothing trimmed, nothing typed."""
+
+    def test_text_is_kept_exactly(self, tmp_path):
+        path = write(tmp_path, "t.csv", b'a,b,c\n"  lead",0012,"q""x"\n1e3,=SUM(A1),\n')
+        assert both(path) == {"A1": "a", "B1": "b", "C1": "c", "A2": "  lead", "B2": "0012",
+                              "C2": 'q"x', "A3": "1e3", "B3": "=SUM(A1)"}
+
+    def test_an_empty_field_is_no_cell(self, tmp_path):
+        path = write(tmp_path, "t.csv", b'a,b,c\n1,,3\n,"",\n')
+        assert both(path) == {"A1": "a", "B1": "b", "C1": "c", "A2": "1", "C2": "3"}
+
+    def test_a_blank_line_is_no_row_between_columns(self, tmp_path):
+        # DuckDB drops a blank line in a file of several columns: both read
+        # it as no row, so the rows after it keep their numbers alike
+        path = write(tmp_path, "t.csv", b"a;b\n\n1;2\n\n\n3;4\n")
+        assert both(path) == {"A1": "a", "B1": "b", "A2": "1", "B2": "2", "A3": "3", "B3": "4"}
+
+    def test_a_blank_line_in_one_column_is_an_empty_row(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"h\n\nx\n\ny\n")
+        assert both(path) == {"A1": "h", "A3": "x", "A5": "y"}
+
+    def test_a_longer_row_moves_no_row_after_it(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a;b\n1;2;3;4;5\n6;7\n")
+        assert both(path) == {"A1": "a", "B1": "b", "A2": "1", "B2": "2", "C2": "3",
+                              "D2": "4", "E2": "5", "A3": "6", "B3": "7"}
+
+
+class TestRefusals:
+    @pytest.mark.parametrize("reader", READERS, ids=lambda r: r.__name__)
+    def test_a_nul_byte_is_no_text(self, tmp_path, reader):
+        # a NUL inside csv text: eight bytes alone would read as UTF-16
+        path = write(tmp_path, "t.csv", b"a,b\n" + b"1,2\n" * 30 + b"3,\x00\n")
+        with pytest.raises(Unreadable, match="NUL"), reader.open_book(path) as book:
+            list(book.rows(book.names[0]))
+
+    def test_two_delimiters_fitting_equally_are_not_guessed(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a,b;c\n1,2;3\n4,5;6\n")
+        with pytest.raises(Unreadable, match="',' and ';' fit equally"), \
+                delimited.open_book(path):
+            pass
+
+
+class TestRecord:
+    def test_a_csv_is_one_sheet_in_the_sheet_family(self, tmp_path):
+        for name in ("a.csv", "B.TSV"):
+            assert readers.family(Path(name)) is readers.SHEETS
+
+    def test_read_py_writes_one_unit_read_twice(self, tmp_path):
+        path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
+        out = tmp_path / "ventes.readings.jsonl"
+        assert read.main(["--input", str(path), "--out", str(out)]) == 0
+        record = read.load_record(out)
+        (unit,) = record["units"]
+        assert (unit["id"], unit["kind"], unit["name"]) == ("s1", "sheet", "ventes.csv")
+        assert [r["reader"] for r in unit["readings"]] == ["own delimited", "duckdb"]
+        assert unit["readings"][0]["encoding"] == "cp1252"
+        assert {r["delimiter"] for r in unit["readings"]} == {";"}
+        texts = [{c["ref"]: c["text"] for c in r["regions"]} for r in unit["readings"]]
+        assert texts[0] == texts[1] and texts[0]["B2"] == "Métropole"
+
+    def test_a_long_file_is_read_in_row_blocks(self, tmp_path):
+        path = write(tmp_path, "long.csv",
+                     b"n,sq\n" + b"".join(f"{i},{i * i}\n".encode() for i in range(1, 2500)))
+        out = tmp_path / "long.readings.jsonl"
+        assert read.main(["--input", str(path), "--out", str(out)]) == 0
+        units = read.load_record(out)["units"]
+        assert [u["id"] for u in units] == ["s1r1", "s1r1001", "s1r2001"]
+        last = {c["ref"]: c["text"] for c in units[-1]["readings"][1]["regions"]}
+        assert last["B2500"] == str(2499 * 2499)
+
+    def test_a_reader_failing_on_the_file_abstains(self, tmp_path, capsys):
+        # a quote never closed: our reader refuses to read the rest of the
+        # file as one field, while DuckDB's sniffer finds no quoting at all
+        path = write(tmp_path, "t.csv", b'a,b\n1,"open\n2,3\n')
+        out = tmp_path / "t.readings.jsonl"
+        assert read.main(["--input", str(path), "--out", str(out)]) == 0
+        (unit,) = read.load_record(out)["units"]
+        assert [r["reader"] for r in unit["readings"]] == ["duckdb"]
+        assert "own delimited abstains" in capsys.readouterr().err
+
+    def test_json_is_the_record(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a\n")
+        out = tmp_path / "t.readings.jsonl"
+        assert read.main(["--input", str(path), "--out", str(out)]) == 0
+        head = json.loads(out.read_text(encoding="utf-8").splitlines()[0])
+        assert head["schema"] == "shaping.readings/1"

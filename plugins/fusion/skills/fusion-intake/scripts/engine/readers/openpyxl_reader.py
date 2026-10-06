@@ -90,6 +90,9 @@ class _Book:
     """Both of openpyxl's loads, read-only so a sheet streams row by row:
     one gives each cell's cached value, the other its formula."""
 
+    # a workbook says what it is: nothing about the file to report
+    found: dict[str, str] = {}
+
     def __init__(self, path: Path) -> None:
         self._values = _open(path, data_only=True)
         try:

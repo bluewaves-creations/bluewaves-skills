@@ -313,6 +313,9 @@ def _strings(z: zipfile.ZipFile, name: str | None, main: str) -> list[str]:
 
 
 class _Workbook:
+    # a workbook says what it is: nothing about the file to report
+    found: dict[str, str] = {}
+
     def __init__(self, path: Path) -> None:
         try:
             self.zip = zipfile.ZipFile(path)

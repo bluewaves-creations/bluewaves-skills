@@ -89,9 +89,11 @@ class Family(NamedTuple):
 
 PAGES = Family("p", "page", text_layer=True)
 FRAMES = Family("f", "frame", text_layer=False)
-# a workbook's units are its sheets, read cell by cell — no pixels at all
+# a workbook's units are its sheets, read cell by cell — no pixels at all;
+# a delimited file is a workbook of one sheet
 SHEETS = Family("s", "sheet", text_layer=False)
 WORKBOOKS = {".xlsx", ".xlsm"}
+DELIMITED = {".csv", ".tsv"}
 
 
 class PdfSource:
@@ -284,7 +286,7 @@ Source = PdfSource | ImageSource
 def family(path: Path) -> Family | None:
     """The one place a file's type is told: None when nothing here reads it."""
     suffix = path.suffix.lower()
-    if suffix in WORKBOOKS:
+    if suffix in WORKBOOKS or suffix in DELIMITED:
         return SHEETS
     return FRAMES if suffix in IMAGES else PAGES if suffix == ".pdf" else None
 

@@ -1,0 +1,187 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""Our own reader of delimited text (C91, twin C78): it finds the file's
+encoding and its delimiter itself, then parses it with Python's `csv`, so
+where it agrees with DuckDB, which finds both its own way, two readings
+agree.
+
+A delimited file is a workbook of one sheet named after the file: row 1 is
+its first record, header or not, and every field is a text cell kept
+exactly — nothing trimmed, nothing typed (a column's type is the dataset's
+business, under the locale C67 settles). An empty field is no cell.
+
+A blank line is no row in a file of several columns, as DuckDB reads it;
+in a file of one column it is an empty value, so a row."""
+
+import codecs
+import collections
+import csv
+import io
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+from readers import Unreadable
+from readers.cells import Shape, letters, region
+
+READER = {"reader": "own delimited", "engine": "delimited", "version": "1",
+          "lineage": "delimited"}
+
+# what a delimiter can be: a comma, a semicolon (a comma-decimal locale's
+# csv), a tab and a pipe
+DELIMITERS = (",", ";", "\t", "|")
+# the grid a sheet allows: a cell past it could not be named
+_MAX_COL, _MAX_ROW = 16_384, 1_048_576
+# the delimiter is told from the first records: enough to see it repeat
+_SAMPLE = 1 << 16
+_CHUNK = 1 << 20
+# UTF-32's marks come first: UTF-32 LE's begins with UTF-16 LE's
+_BOMS = ((codecs.BOM_UTF32_LE, "utf-32-le"), (codecs.BOM_UTF32_BE, "utf-32-be"),
+         (codecs.BOM_UTF8, "utf-8"), (codecs.BOM_UTF16_LE, "utf-16-le"),
+         (codecs.BOM_UTF16_BE, "utf-16-be"))
+
+# a field may run long (a pasted note): the default 128 KiB would refuse it
+csv.field_size_limit(2**31 - 1)
+
+
+def _decodes(path: Path, start: int, encoding: str) -> bool:
+    """Whether every byte past `start` decodes, the whole file read once."""
+    decoder = codecs.getincrementaldecoder(encoding)("strict")
+    with path.open("rb") as f:
+        f.seek(start)
+        try:
+            for chunk in iter(lambda: f.read(_CHUNK), b""):
+                decoder.decode(chunk)
+            decoder.decode(b"", final=True)
+        except UnicodeDecodeError:
+            return False
+    return True
+
+
+def _utf16(head: bytes) -> str | None:
+    """UTF-16 without its mark, by where its zero bytes fall: Latin text in
+    UTF-16 has a zero in every other byte, on the high side."""
+    even, odd = head[0::2].count(0), head[1::2].count(0)
+    half = len(head) // 2
+    if odd > half * 0.3 and even * 4 < odd:
+        return "utf-16-le"
+    if even > half * 0.3 and odd * 4 < even:
+        return "utf-16-be"
+    return None
+
+
+def encoding(path: Path) -> tuple[str, int]:
+    """(the codec, the length of its byte-order mark): a mark first, then
+    UTF-16 by its zero bytes, then UTF-8 if every byte decodes, then
+    Windows-1252, where five bytes are undefined, and Latin-1, which decodes
+    any byte."""
+    with path.open("rb") as f:
+        head = f.read(4096)
+    for mark, codec in _BOMS:
+        if head.startswith(mark):
+            if not _decodes(path, len(mark), codec):
+                raise Unreadable(f"unreadable (its {codec} mark is followed by bytes {codec} "
+                                 "does not decode)")
+            return codec, len(mark)
+    for codec in (_utf16(head), "utf-8", "cp1252"):
+        if codec is not None and _decodes(path, 0, codec):
+            return codec, 0
+    return "latin-1", 0
+
+
+def _records(text: str, delimiter: str) -> list[list[str]]:
+    # loose: the sample may end inside a quoted field
+    return list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=False))
+
+
+def sniff(sample: str, cut: bool) -> str | None:
+    """The delimiter whose records most often share one width of two
+    fields or more; None when no delimiter splits the file (one column).
+    Two that fit equally are not guessed (C93)."""
+    if cut and "\n" in sample:
+        # the last record may be cut short
+        sample = sample[:sample.rindex("\n") + 1]
+    fits: dict[str, float] = {}
+    for delimiter in DELIMITERS:
+        widths = [len(r) for r in _records(sample, delimiter) if r]
+        if not widths:
+            continue
+        width, count = collections.Counter(widths).most_common(1)[0]
+        if width >= 2:
+            fits[delimiter] = count / len(widths)
+    if not fits:
+        return None
+    best = max(fits.values())
+    tied = [d for d, fit in fits.items() if fit == best]
+    if len(tied) > 1:
+        shown = " and ".join(repr(d) for d in tied)
+        raise Unreadable(f"unreadable ({shown} fit equally as its delimiter)")
+    return tied[0]
+
+
+class _File:
+    """The file's one sheet: its name, and its rows on demand."""
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._codec, self._start = encoding(path)
+        with self._text() as text:
+            sample = text.read(_SAMPLE)
+            cut = bool(text.read(1))
+        found = sniff(sample, cut)
+        self._one_column = found is None
+        self._delimiter = found or ("\t" if path.suffix.lower() == ".tsv" else ",")
+        self.names = [path.name]
+        self.found = {"encoding": self._codec, "delimiter": self._delimiter}
+
+    @contextmanager
+    def _text(self) -> Iterator[io.TextIOWrapper]:
+        with self._path.open("rb") as raw:
+            raw.seek(self._start)
+            # newline="": a newline inside a quoted field stays as written
+            text = io.TextIOWrapper(raw, encoding=self._codec, errors="strict", newline="")
+            try:
+                yield text
+            finally:
+                text.detach()
+
+    def _lines(self, text: io.TextIOWrapper) -> Iterator[str]:
+        for n, line in enumerate(text, 1):
+            if "\x00" in line:
+                raise Unreadable(f"unreadable (line {n} holds a NUL: binary, not text)")
+            yield line
+
+    def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
+        """(row number, its cells in column order) for each row holding one."""
+        row = 0
+        with self._text() as text:
+            records = csv.reader(self._lines(text), delimiter=self._delimiter, strict=True)
+            while True:
+                try:
+                    record = next(records)
+                except StopIteration:
+                    return
+                except csv.Error as exc:
+                    raise Unreadable(f"unreadable (row {row + 1}: {exc})") from exc
+                if not record and not self._one_column:
+                    continue
+                row += 1
+                if row > _MAX_ROW or len(record) > _MAX_COL:
+                    raise Unreadable(f"unreadable (row {row} lies past a sheet's grid of "
+                                     f"{_MAX_ROW:,} rows and {_MAX_COL:,} columns)")
+                found = [region(f"{letters(c)}{row}", "s", value, None)
+                         for c, value in enumerate(record, 1) if value]
+                if found:
+                    yield row, found
+
+    def shape(self, name: str) -> Shape:
+        # a delimited file hides and merges nothing
+        return Shape()
+
+
+@contextmanager
+def open_book(path: Path) -> Iterator[_File]:
+    """The file as a workbook of one sheet."""
+    yield _File(path)
