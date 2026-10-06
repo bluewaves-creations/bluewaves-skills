@@ -49,11 +49,13 @@ import judges  # noqa: E402
 from models import POLICIES, PolicyError, policy_for  # noqa: E402
 from readers import (  # noqa: E402
     DPI,
-    IMAGES,
+    PAGES,
     SPACE,
+    Family,
     NeedsLibrary,
     Unreadable,
     apple_vision,
+    family,
     open_source,
     qwen,
     textlayer,
@@ -85,9 +87,12 @@ def page_count(path: Path) -> int:
         return doc.page_count
 
 
-def units_of(path: Path) -> tuple[str, int]:
-    """The source's unit prefix and count: an image's frames, a PDF's pages."""
-    return ("f", frame_count(path)) if path.suffix.lower() in IMAGES else ("p", page_count(path))
+def units_of(path: Path) -> tuple[Family, int]:
+    """The source's family and unit count, every unit checked readable."""
+    fam = family(path)
+    if fam is None:
+        raise Refused("no reader for this type")
+    return fam, (page_count(path) if fam.text_layer else frame_count(path))
 
 
 def frame_count(path: Path) -> int:
@@ -101,9 +106,7 @@ def frame_count(path: Path) -> int:
 
 def read_source(path: Path, policy: str, requests: Requests | None) -> list[dict]:
     """Every unit of a PDF (pages) or an image (frames), read by each reader."""
-    image = path.suffix.lower() in IMAGES
-    prefix, kind = ("f", "frame") if image else ("p", "page")
-    count = frame_count(path) if image else page_count(path)
+    fam, count = units_of(path)
     if requests is not None:
         if requests and not qwen.endpoints(policy):
             raise Refused(f"no third reader available under {policy} (see roles.yaml)")
@@ -111,10 +114,11 @@ def read_source(path: Path, policy: str, requests: Requests | None) -> list[dict
         if requests and not third:
             # configured, yet nothing read: an empty record would pass for an answer
             raise Refused(f"no third reader answered under {policy}")
-        return [{"id": f"p{n}", "kind": "page", "readings": [third[n]] if n in third else []}
+        return [{"id": f"{fam.prefix}{n}", "kind": fam.kind,
+                 "readings": [third[n]] if n in third else []}
                 for n in sorted(requests) if n <= count]
     # an image has no text layer: its readers are the pixels' own
-    per_reader = [] if image else [textlayer.read_pdf(path)]
+    per_reader = [textlayer.read_pdf(path)] if fam.text_layer else []
     if apple_vision.available():
         per_reader.append(apple_vision.read(path))
     per_model: list[dict[int, dict]] = []
@@ -128,7 +132,7 @@ def read_source(path: Path, policy: str, requests: Requests | None) -> list[dict
         first = qwen.estimate(path, policy, strikes)
         per_model = [first, second_estimates.second(path, policy, first, seconds)]
     return [
-        {"id": f"{prefix}{n}", "kind": kind,
+        {"id": f"{fam.prefix}{n}", "kind": fam.kind,
          "readings": [r[n] for r in per_reader if n in r]}
         # estimates beside the readings, never among them: no reader prints one (C95)
         | ({"estimates": found} if (found := [e[n] for e in per_model if n in e]) else {})
@@ -149,10 +153,10 @@ def _box(raw: object, flag: str) -> list[float] | None:
 
 
 def load_disagreements(path: Path, count: int, flag: str = "--regions",
-                       prefix: str = "p") -> list[tuple[int, dict]]:
+                       fam: Family = PAGES) -> list[tuple[int, dict]]:
     """(unit number, entry) for each disagreement `shaping verify --json`
     printed (the object or its `disagreements` array), its bbox checked.
-    `prefix`: the source's units, `p` pages or `f` frames."""
+    `fam`: the source's units, pages or frames."""
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -165,10 +169,10 @@ def load_disagreements(path: Path, count: int, flag: str = "--regions",
     for entry in raw:
         unit = entry.get("unit") if isinstance(entry, dict) else None
         # ASCII digits only: `²` is a digit to isdigit(), and int() refuses it
-        page = (int(unit[1:]) if isinstance(unit, str) and unit[:1] == prefix
+        page = (int(unit[1:]) if isinstance(unit, str) and unit[:1] == fam.prefix
                 and unit[1:].isascii() and unit[1:].isdigit() else 0)
         if not 1 <= page <= count:
-            raise Refused(f"{flag} {path.name}: {unit!r} is no {'frame' if prefix == 'f' else 'page'} "
+            raise Refused(f"{flag} {path.name}: {unit!r} is no {fam.kind} "
                           "of this source")
         found.append((page, entry | {"bbox": _box(entry.get("bbox"), flag)}))
     return found
@@ -183,9 +187,6 @@ def load_requests(path: Path, count: int) -> Requests:
         if entry.get("kind") != "locale" and entry["bbox"] is not None:
             requests.setdefault(page, []).append(entry["bbox"])
     return requests
-
-
-TYPES = {".pdf", *IMAGES}
 
 
 def write_atomic(out: Path, payload: dict) -> None:
@@ -206,13 +207,13 @@ def main(argv: list[str] | None = None) -> int:
                     help="re-read only these stretches (`shaping verify --json` output)")
     args = ap.parse_args(argv)
 
-    suffix = args.input.suffix.lower()
-    if suffix not in TYPES:
+    fam = family(args.input)
+    if fam is None:
         print(f"read.py: {args.input.name}: no reader for this type", file=sys.stderr)
         return 2
     try:
         args.policy = policy_for(args.input, args.policy)
-        if args.regions is not None and suffix in IMAGES:
+        if args.regions is not None and not fam.text_layer:
             raise Refused("no third reader for an image: Apple OCR and Qwen are already its two "
                           "readers (a judge settles its disagreements)")
         requests = (None if args.regions is None

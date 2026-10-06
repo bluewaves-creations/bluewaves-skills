@@ -19,7 +19,7 @@ import io
 import struct
 from collections.abc import Callable
 from pathlib import Path
-from typing import Self, TypeVar
+from typing import NamedTuple, Self, TypeVar
 
 import pymupdf
 from PIL import Image, ImageOps
@@ -78,10 +78,24 @@ def figures(page: pymupdf.Page) -> list[list[float]]:
     return out
 
 
+class Family(NamedTuple):
+    """What a source's units are: their id prefix and kind, and whether a
+    text layer reads them beside the pixels — only then is Qwen a third
+    reader that can settle a dispute by re-reading it."""
+
+    prefix: str
+    kind: str
+    text_layer: bool
+
+
+PAGES = Family("p", "page", text_layer=True)
+FRAMES = Family("f", "frame", text_layer=False)
+
+
 class PdfSource:
     """A PDF's pages: unit n is page n."""
 
-    prefix, kind = "p", "page"
+    family = PAGES
 
     def __init__(self, path: Path) -> None:
         self._doc = pymupdf.open(path)
@@ -187,7 +201,7 @@ def _bounded(image: Image.Image) -> bytes:
 class ImageSource:
     """An image's frames: unit n is frame n, upright."""
 
-    prefix, kind = "f", "frame"
+    family = FRAMES
 
     def __init__(self, path: Path) -> None:
         suffix = path.suffix.lower()
@@ -253,5 +267,11 @@ class ImageSource:
 Source = PdfSource | ImageSource
 
 
+def family(path: Path) -> Family | None:
+    """The one place a file's type is told: None when nothing here reads it."""
+    suffix = path.suffix.lower()
+    return FRAMES if suffix in IMAGES else PAGES if suffix == ".pdf" else None
+
+
 def open_source(path: Path) -> Source:
-    return ImageSource(path) if path.suffix.lower() in IMAGES else PdfSource(path)
+    return ImageSource(path) if family(path) is FRAMES else PdfSource(path)
