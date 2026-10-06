@@ -68,10 +68,11 @@ def _line_end(head: bytes, data: bytes) -> int | None:
     while (at := head.rfind(b"\n", 0, at)) >= 0:
         if at % 4 == 0 and data[at + 1:at + 4] == b"\0\0\0":
             return at + 4
-        if at % 4 == 0 and data[at + 1:at + 2] == b"\0" and data[at + 2:at + 3] != b"\0" \
-                and data[at + 3:at + 4] == b"\0":
-            # UTF-32 LE's U+X000A (`0A 00 0X 00`, U+2000A among them): a
-            # character, not UTF-16's newline before a control (RR15c-2)
+        if (at % 4 == 0 and len(data) > at + 3 and data[at + 1] == 0 and data[at + 3] == 0
+                and 1 <= data[at + 2] <= 16):
+            # UTF-32 LE's U+X000A (`0A 00 0X 00`, X a plane from 1 to 16:
+            # U+2000A among them) is a character, not UTF-16's newline
+            # before a control (RR15c-2); `0A 00 41 00` is `\nA`
             continue
         if at % 2 == 0 and data[at + 1:at + 2] == b"\0":
             return at + 2

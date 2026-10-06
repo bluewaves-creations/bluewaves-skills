@@ -513,3 +513,10 @@ class TestReviewBatch15Round2:
             path = write(tmp_path, "t.csv", text.encode("utf-32-le"))
             sample = duckdb_csv._sample(path)
             assert len(sample) % width == 0
+
+    def test_a_utf16_newline_before_a_letter_is_a_newline(self):
+        """RR15c-2's skip must not take UTF-16 LE's `\\nA` (`0A 00 41 00`)
+        for UTF-32's U+X000A: X is a plane, 1 to 16."""
+        data = "ab\nA".encode("utf-16-le")
+        # the newline sits at offset 4, a 4-byte boundary
+        assert duckdb_csv._line_end(data, data) == 6
