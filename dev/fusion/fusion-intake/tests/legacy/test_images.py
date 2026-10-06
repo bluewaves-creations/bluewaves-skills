@@ -10,6 +10,7 @@ import base64
 import builtins
 import io
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -190,6 +191,47 @@ class TestRefusals:
         (tmp_path / "photo.png").write_bytes(buf.getvalue()[: len(buf.getvalue()) // 2])
         code, rec = _read(tmp_path / "photo.png", tmp_path)
         assert code == 1 and rec is None and "photo.png: unreadable" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("cut", ["inside the second frame's header", "past the end"])
+    @pytest.mark.parametrize("mac", [False, pytest.param(True, marks=needs_mac)])
+    def test_a_broken_multi_frame_tiff_is_unreadable(self, tmp_path, monkeypatch, capsys, cut, mac):
+        # counting frames walks every header: a broken one must be said, not
+        # crash (batch-13 review R13-2)
+        monkeypatch.setattr(apple_vision, "is_mac", lambda: mac)
+        words = _text("Alpha 11").convert("L")
+        words.save(tmp_path / "ok.tiff", save_all=True, append_images=[words], compression="packbits")
+        data = bytearray((tmp_path / "ok.tiff").read_bytes())
+        first = struct.unpack_from("<I", data, 4)[0]
+        link = first + 2 + 12 * struct.unpack_from("<H", data, first)[0]
+        second = struct.unpack_from("<I", data, link)[0]
+        if cut == "past the end":
+            struct.pack_into("<I", data, link, len(data) + 1000)
+        else:
+            data = data[: second + 6]
+        (tmp_path / "scan.tiff").write_bytes(bytes(data))
+        code, rec = _read(tmp_path / "scan.tiff", tmp_path)
+        err = capsys.readouterr().err
+        assert code == 1 and rec is None
+        assert "scan.tiff: unreadable" in err and "Traceback" not in err
+
+    @pytest.mark.parametrize("orientation", [5, 6, 7, 8])
+    def test_an_uncompressed_tiff_stored_turned_is_refused_by_name(self, tmp_path, capsys, orientation):
+        # Pillow decodes these pixels scrambled, past repair (batch-13 review
+        # R13-5): said, never read as garbage
+        _text("Alpha 11").save(tmp_path / "scan.tiff", compression="raw", tiffinfo={0x0112: orientation})
+        code, rec = _read(tmp_path / "scan.tiff", tmp_path)
+        assert code == 1 and rec is None
+        assert "scan.tiff: unreadable (an uncompressed TIFF stored turned" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("orientation", [1, 2, 3, 4])
+    @pytest.mark.parametrize("compression", ["raw", "packbits"])
+    def test_a_tiff_turned_any_other_way_is_read(self, tmp_path, monkeypatch, orientation, compression):
+        monkeypatch.setattr(apple_vision, "is_mac", lambda: False)
+        _qwen(monkeypatch, tmp_path, ["Alpha 11"])
+        _text("Alpha 11").save(tmp_path / "scan.tiff", compression=compression,
+                               tiffinfo={0x0112: orientation})
+        code, rec = _read(tmp_path / "scan.tiff", tmp_path)
+        assert code == 0 and [u["id"] for u in rec["units"]] == ["f1"]
 
     def test_an_image_too_large_to_decode_safely_is_refused(self, tmp_path, monkeypatch, capsys):
         _text("Alpha 11").save(tmp_path / "photo.png")

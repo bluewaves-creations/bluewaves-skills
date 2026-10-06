@@ -16,6 +16,7 @@ see a source through `open_source`: its units as pictures, numbered from 1.
 """
 
 import io
+import struct
 from collections.abc import Callable
 from pathlib import Path
 from typing import Self, TypeVar
@@ -133,9 +134,11 @@ class Unreadable(Exception):
 
 # the scripts' floor is 3.11: no PEP 695 type parameters
 T = TypeVar("T")
-# what Pillow raises on a file it cannot decode: not an image, cut short, or
-# a broken chunk (PNG raises SyntaxError for those)
-_UNDECODABLE = (OSError, SyntaxError, ValueError, EOFError)
+# what Pillow raises on a file it cannot decode: not an image, cut short, a
+# broken chunk (PNG raises SyntaxError), a TIFF header missing its size
+# (TypeError) or cut inside a field (struct.error)
+_UNDECODABLE = (OSError, SyntaxError, ValueError, EOFError, TypeError, struct.error)
+_ORIENTATION, _COMPRESSION, _RAW = 0x0112, 0x0103, 1
 
 
 def _decoded(decode: Callable[[], T]) -> T:
@@ -190,7 +193,13 @@ class ImageSource:
                 raise NeedsLibrary("needs pillow-heif") from None
             register_heif_opener()
         self._image = _decoded(lambda: Image.open(path))
-        self._count = 1 if suffix in _ONE_FRAME else getattr(self._image, "n_frames", 1)
+        try:
+            # counting walks every frame's header: a broken one is said here
+            self._count = (1 if suffix in _ONE_FRAME
+                           else _decoded(lambda: getattr(self._image, "n_frames", 1)))
+        except Unreadable:
+            self._image.close()
+            raise
         # one frame decoded at a time: a 100-page TIFF never sits in memory whole
         self._frame: tuple[int, Image.Image] | None = None
 
@@ -206,12 +215,21 @@ class ImageSource:
     def picture(self, n: int, dpi: int) -> Image.Image:
         """Frame n at its own resolution: an image has no DPI to render at."""
         if self._frame is None or self._frame[0] != n:
-            self._frame = (n, _decoded(lambda: self._seek_upright(n)))
+            # only Pillow's decoding is guarded: a fault of ours stays a fault
+            self._frame = (n, _upright(_decoded(lambda: self._seek_loaded(n))))
         return self._frame[1]
 
-    def _seek_upright(self, n: int) -> Image.Image:
+    def _seek_loaded(self, n: int) -> Image.Image:
         self._image.seek(n - 1)
-        return _upright(self._image)
+        tags = getattr(self._image, "tag_v2", {})
+        turned = tags.get(_ORIENTATION)
+        if tags.get(_COMPRESSION) == _RAW and turned in (5, 6, 7, 8):
+            # Pillow 12.3 decodes these pixels scrambled, past repair after
+            # load (batch-13 review R13-5): said, never read as garbage
+            raise Unreadable(f"unreadable (an uncompressed TIFF stored turned, orientation "
+                             f"{turned}: re-save it compressed or upright)")
+        self._image.load()
+        return self._image
 
     def png(self, n: int, box: list[float] | None = None) -> bytes:
         frame = self.picture(n, DPI)
