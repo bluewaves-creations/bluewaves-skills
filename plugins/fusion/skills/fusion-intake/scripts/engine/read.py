@@ -7,6 +7,7 @@
 #   "pillow-heif>=1.0",
 #   "ocrmac>=1.0.1; sys_platform == 'darwin'",
 #   "pyyaml>=6.0",
+#   "openpyxl>=3.1.0",
 # ]
 # ///
 """Read a source with every independent reader available — no reconciling.
@@ -20,7 +21,9 @@ no readings, so nothing goes silently missing.
         [--policy local-only|local-preferred|cloud-ok] [--regions disagreements.json]
 
 A PDF's units are its pages (`p1`…); an image's are its frames (`f1`…),
-read by the pixels' readers alone.
+read by the pixels' readers alone; a workbook's are its sheets (`s1`…, each
+naming its sheet), read cell by cell by our own SpreadsheetML reader and by
+openpyxl.
 
 `--regions` takes what `shaping verify --json` printed (the object or its
 `disagreements` array) and re-reads only those stretches, with the third
@@ -50,6 +53,7 @@ from models import POLICIES, PolicyError, policy_for  # noqa: E402
 from readers import (  # noqa: E402
     DPI,
     PAGES,
+    SHEETS,
     SPACE,
     Family,
     NeedsLibrary,
@@ -57,7 +61,9 @@ from readers import (  # noqa: E402
     apple_vision,
     family,
     open_source,
+    openpyxl_reader,
     qwen,
+    sheetml,
     textlayer,
 )
 
@@ -92,7 +98,31 @@ def units_of(path: Path) -> tuple[Family, int]:
     fam = family(path)
     if fam is None:
         raise Refused("no reader for this type")
+    if fam is SHEETS:
+        return fam, len(read_sheets(path))
     return fam, (page_count(path) if fam.text_layer else frame_count(path))
+
+
+def read_sheets(path: Path) -> list[dict]:
+    """Every sheet a reader found, in workbook order, with each reader's
+    reading. A reader that fails on the file abstains, saying why; only
+    when every reader fails is the workbook unreadable."""
+    found: list[dict[str, dict]] = []
+    failed: list[Unreadable] = []
+    for reader in (sheetml, openpyxl_reader):
+        try:
+            found.append(reader.read(path))
+        except Unreadable as exc:
+            failed.append(exc)
+            print(f"read.py: {path.name}: {reader.READER['reader']} abstains: {exc}",
+                  file=sys.stderr)
+    if not found:
+        raise failed[0]
+    # our reader's order where it read: a sheet only the other lists comes after
+    names = list(dict.fromkeys(name for f in found for name in f))
+    return [{"id": f"{SHEETS.prefix}{n}", "kind": SHEETS.kind, "name": name,
+             "readings": [f[name] for f in found if name in f]}
+            for n, name in enumerate(names, 1)]
 
 
 def frame_count(path: Path) -> int:
@@ -105,7 +135,13 @@ def frame_count(path: Path) -> int:
 
 
 def read_source(path: Path, policy: str, requests: Requests | None) -> list[dict]:
-    """Every unit of a PDF (pages) or an image (frames), read by each reader."""
+    """Every unit of a PDF (pages), an image (frames) or a workbook
+    (sheets), read by each reader."""
+    if family(path) is SHEETS:
+        if requests is not None:
+            raise Refused("no third reader for a workbook: its two readers read every cell "
+                          "(a judge settles their disagreements)")
+        return read_sheets(path)
     fam, count = units_of(path)
     if requests is not None:
         if requests and not qwen.endpoints(policy):
@@ -213,6 +249,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         args.policy = policy_for(args.input, args.policy)
+        if args.regions is not None and fam is SHEETS:
+            raise Refused("no third reader for a workbook: its two readers read every cell "
+                          "(a judge settles their disagreements)")
         if args.regions is not None and not fam.text_layer:
             raise Refused("no third reader for an image: Apple OCR and Qwen are already its two "
                           "readers (a judge settles its disagreements)")

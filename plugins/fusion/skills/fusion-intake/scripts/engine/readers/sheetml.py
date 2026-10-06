@@ -1,0 +1,414 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0"]
+# ///
+"""Our own SpreadsheetML reader (ECMA-376 Part 1 §18): an xlsx or xlsm read
+from its XML with the standard library alone, independent of openpyxl.
+
+Every sheet the workbook lists is read, in its order, keyed by name; each
+non-empty cell becomes one region (`readers.cells`). A formula sits beside
+its cached value, a shared formula is translated to each cell it fills, and
+a number is a date when its number format says so (§18.8.30–31).
+
+What the file cannot back is refused as `Unreadable`, naming the fault; a
+fault of our own code still crashes visibly."""
+
+import datetime as dt
+import posixpath
+import re
+import zipfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import IO
+
+from readers import Unreadable
+from readers.cells import region, shown
+
+MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+_REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+_R_ID = "{" + _REL_NS + "}id"
+_PKG = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+# the Strict flavour of ECMA-376 names the same parts under its own namespaces
+_STRICT_MAIN = "{http://purl.oclc.org/ooxml/spreadsheetml/main}"
+_STRICT_REL = "http://purl.oclc.org/ooxml/officeDocument/relationships"
+
+READER = {"reader": "own SpreadsheetML", "engine": "sheetml", "version": "1",
+          "lineage": "sheetml"}
+
+_REF = re.compile(r"([A-Z]{1,3})([0-9]+)")
+_MAX_COL, _MAX_ROW = 16_384, 1_048_576
+# ST_Xstring: a character XML cannot carry is written `_xHHHH_`
+_ESCAPE = re.compile(r"_x([0-9A-Fa-f]{4})_")
+# §18.8.30: the built-in formats that print a date or a time (14–22, 45–47),
+# and the East Asian ones every locale maps to dates (27–36, 50–58)
+_DATE_IDS = frozenset([*range(14, 23), *range(45, 48), *range(27, 37), *range(50, 59)])
+_ELAPSED_IDS = frozenset([46])
+_WINDOWS_EPOCH = dt.datetime(1899, 12, 30)
+_MAC_EPOCH = dt.datetime(1904, 1, 1)
+
+
+def col_number(letters: str) -> int:
+    n = 0
+    for c in letters:
+        n = n * 26 + ord(c) - 64
+    return n
+
+
+def col_letters(n: int) -> str:
+    out = ""
+    while n:
+        n, rem = divmod(n - 1, 26)
+        out = chr(65 + rem) + out
+    return out
+
+
+def _cell_ref(ref: str) -> tuple[int, int]:
+    m = _REF.fullmatch(ref)
+    row, col = (int(m[2]), col_number(m[1])) if m else (0, 0)
+    if not (1 <= row <= _MAX_ROW and 1 <= col <= _MAX_COL):
+        raise Unreadable(f"unreadable (a cell reference {ref!r} names no cell)")
+    return row, col
+
+
+def unescape(text: str) -> str:
+    """`_x000D_` is a carriage return; `_x005F_` escapes the `_` of a
+    literal `_xHHHH_`. A character past the BMP comes as a surrogate pair."""
+    out = _ESCAPE.sub(lambda m: chr(int(m[1], 16)), text)
+    if not any("\ud800" <= c <= "\udfff" for c in out):
+        return out
+    try:
+        return out.encode("utf-16", "surrogatepass").decode("utf-16")
+    except UnicodeDecodeError as exc:
+        raise Unreadable("unreadable (a string holds half of a character)") from exc
+
+
+# --- number formats ---------------------------------------------------------
+
+# a quoted literal, an escaped or padding character, a [Red] or [$-409]
+# bracket — none of them prints a date part (§18.8.31)
+_LITERAL = re.compile(r'"[^"]*"|\\.|_.|\*.|\[(?![hms]+\])[^\]]*\]', re.IGNORECASE)
+_ELAPSED = re.compile(r"\[(h+|m+|s+)\]", re.IGNORECASE)
+
+
+def _date_code(code: str) -> tuple[bool, bool]:
+    """(prints a date or time, as an elapsed duration) — read from the
+    code's first section, the one a positive number takes."""
+    first = _LITERAL.sub("", code.split(";")[0])
+    if first.strip().lower() == "general":
+        return False, False
+    return bool(re.search(r"[dmyhs]", first, re.IGNORECASE)), bool(_ELAPSED.search(first))
+
+
+class _Formats:
+    def __init__(self, styles: ET.Element | None, main: str) -> None:
+        codes: dict[int, str] = {}
+        xfs: list[int] = []
+        if styles is not None:
+            for fmt in styles.iter(f"{main}numFmt"):
+                codes[_int(fmt.get("numFmtId"), "a number format id")] = fmt.get("formatCode", "")
+            cell_xfs = styles.find(f"{main}cellXfs")
+            if cell_xfs is not None:
+                xfs = [_int(xf.get("numFmtId", "0"), "a number format id")
+                       for xf in cell_xfs.findall(f"{main}xf")]
+        self._kind: list[tuple[bool, bool]] = []
+        for fid in xfs:
+            if fid in codes:
+                self._kind.append(_date_code(codes[fid]))
+            else:
+                self._kind.append((fid in _DATE_IDS, fid in _ELAPSED_IDS))
+
+    def kind(self, style: int) -> tuple[bool, bool]:
+        # a style past the list is the default: General
+        return self._kind[style] if 0 <= style < len(self._kind) else (False, False)
+
+
+def _date(serial: float, date1904: bool, elapsed: bool) -> object:
+    """The value a date-formatted number stands for: a duration, a time of
+    day, or a date and time to the millisecond. A serial no calendar holds
+    stays the number it is. Below 1 the 1900 system has no day (Excel prints
+    the nonexistent 1900-01-00), so it is a time of day; the 1904 system's
+    serial 0 is 1904-01-01."""
+    if elapsed:
+        return dt.timedelta(milliseconds=round(serial * 86_400_000))
+    day, fraction = divmod(serial, 1)
+    clock = dt.timedelta(milliseconds=round(fraction * 86_400_000))
+    if not date1904 and 0 <= serial < 1 and clock.days == 0:
+        return (dt.datetime.min + clock).time()
+    if date1904:
+        epoch = _MAC_EPOCH
+    else:
+        epoch = _WINDOWS_EPOCH
+        # Lotus's 1900-02-29 sits at serial 60: every serial below it is a day early
+        if 0 < serial < 60:
+            day += 1
+    try:
+        return epoch + dt.timedelta(days=day) + clock
+    except OverflowError:
+        return serial
+
+
+# --- shared formulas ---------------------------------------------------------
+
+_STRING = re.compile(r'"(?:[^"]|"")*"')
+_SHEET = re.compile(r"'(?:[^']|'')*'")
+_TOKEN = re.compile(
+    r"(?<![A-Za-z0-9_.])"
+    r"(?:(?P<c1>\$?)(?P<col>[A-Z]{1,3})(?P<r1>\$?)(?P<row>[0-9]+)(?![A-Za-z0-9_(.!])"
+    r"|(?P<a1>\$?)(?P<cola>[A-Z]{1,3}):(?P<a2>\$?)(?P<colb>[A-Z]{1,3})(?![A-Za-z0-9_(.!])"
+    r"|(?P<b1>\$?)(?P<rowa>[0-9]+):(?P<b2>\$?)(?P<rowb>[0-9]+)(?![A-Za-z0-9_(.!:]))")
+
+
+def _moved(fixed: str, value: int, by: int, limit: int) -> int | None:
+    n = value if fixed else value + by
+    return n if 1 <= n <= limit else None
+
+
+def _shift_refs(part: str, drow: int, dcol: int) -> str:
+    def sub(m: re.Match[str]) -> str:
+        if m["col"]:
+            c = _moved(m["c1"], col_number(m["col"]), dcol, _MAX_COL)
+            r = _moved(m["r1"], int(m["row"]), drow, _MAX_ROW)
+            return "#REF!" if c is None or r is None else f"{m['c1']}{col_letters(c)}{m['r1']}{r}"
+        if m["cola"]:
+            a = _moved(m["a1"], col_number(m["cola"]), dcol, _MAX_COL)
+            b = _moved(m["a2"], col_number(m["colb"]), dcol, _MAX_COL)
+            return ("#REF!" if a is None or b is None
+                    else f"{m['a1']}{col_letters(a)}:{m['a2']}{col_letters(b)}")
+        a = _moved(m["b1"], int(m["rowa"]), drow, _MAX_ROW)
+        b = _moved(m["b2"], int(m["rowb"]), drow, _MAX_ROW)
+        return "#REF!" if a is None or b is None else f"{m['b1']}{a}:{m['b2']}{b}"
+
+    return _TOKEN.sub(sub, part)
+
+
+def shift(formula: str, drow: int, dcol: int) -> str:
+    """The formula a shared formula's master gives a cell `drow` rows and
+    `dcol` columns away: relative references move, `$` ones stay, and text
+    in quotes — a string or a sheet's name — is never touched."""
+    out, i = [], 0
+    while i < len(formula):
+        quoted = _STRING.match(formula, i) or _SHEET.match(formula, i)
+        if quoted:
+            out.append(quoted[0])
+            i = quoted.end()
+            continue
+        j = i
+        while j < len(formula) and formula[j] not in "\"'":
+            j += 1
+        out.append(_shift_refs(formula[i:j], drow, dcol))
+        i = j
+    return "".join(out)
+
+
+# --- the package -------------------------------------------------------------
+
+def _int(raw: str | None, what: str) -> int:
+    try:
+        return int(raw or "")
+    except ValueError as exc:
+        raise Unreadable(f"unreadable ({what} {raw!r} is not a number)") from exc
+
+
+def _part(z: zipfile.ZipFile, name: str) -> bytes:
+    try:
+        return z.read(name)
+    except KeyError as exc:
+        raise Unreadable(f"unreadable (no part {name})") from exc
+    except (zipfile.BadZipFile, OSError, EOFError, zipfile.LargeZipFile) as exc:
+        raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
+
+
+def _xml(data: bytes, name: str) -> ET.Element:
+    try:
+        return ET.fromstring(data)
+    except ET.ParseError as exc:
+        raise Unreadable(f"unreadable ({name}: {exc})") from exc
+
+
+def _rels(z: zipfile.ZipFile, part: str) -> dict[str, tuple[str, str]]:
+    """r:id -> (type, part name) for one part's relationships."""
+    folder, name = posixpath.split(part)
+    rels_name = posixpath.join(folder, "_rels", f"{name}.rels")
+    if rels_name not in z.NameToInfo:
+        return {}
+    out = {}
+    for rel in _xml(_part(z, rels_name), rels_name).iter(f"{_PKG}Relationship"):
+        target = rel.get("Target", "")
+        if rel.get("TargetMode") == "External":
+            continue
+        resolved = (target.lstrip("/") if target.startswith("/")
+                    else posixpath.normpath(posixpath.join(folder, target)))
+        out[rel.get("Id", "")] = (rel.get("Type", ""), resolved)
+    return out
+
+
+def _text(node: ET.Element, main: str) -> str:
+    """A string item's text: its `t`, or its rich runs' `t` joined; a
+    phonetic guide (`rPh`) is a reading aid, never part of the text."""
+    parts = [t.text or "" for t in node.findall(f"{main}t")]
+    parts += [t.text or "" for r in node.findall(f"{main}r") for t in r.findall(f"{main}t")]
+    return unescape("".join(parts))
+
+
+def _iterparse(source: IO[bytes], name: str, events: tuple[str, ...]):
+    try:
+        yield from ET.iterparse(source, events=events)
+    except ET.ParseError as exc:
+        raise Unreadable(f"unreadable ({name}: {exc})") from exc
+    except (zipfile.BadZipFile, OSError, EOFError) as exc:
+        raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
+
+
+def _strings(z: zipfile.ZipFile, name: str | None, main: str) -> list[str]:
+    if name is None or name not in z.NameToInfo:
+        return []
+    out = []
+    with z.open(name) as f:
+        for _, node in _iterparse(f, name, ("end",)):
+            if node.tag == f"{main}si":
+                out.append(_text(node, main))
+                node.clear()
+    return out
+
+
+class _Workbook:
+    def __init__(self, path: Path) -> None:
+        try:
+            self.zip = zipfile.ZipFile(path)
+        except (zipfile.BadZipFile, OSError, EOFError) as exc:
+            raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
+        try:
+            self._open()
+        except BaseException:
+            self.zip.close()
+            raise
+
+    def _open(self) -> None:
+        root_rels = _rels(self.zip, "")
+        office = next((p for t, p in root_rels.values() if t.endswith("/officeDocument")), None)
+        if office is None:
+            raise Unreadable("unreadable (no workbook in the package)")
+        wb = _xml(_part(self.zip, office), office)
+        self.main = _STRICT_MAIN if wb.tag.startswith(_STRICT_MAIN) else MAIN
+        r_id = "{" + _STRICT_REL + "}id" if self.main == _STRICT_MAIN else _R_ID
+        rels = _rels(self.zip, office)
+        pr = wb.find(f"{self.main}workbookPr")
+        self.date1904 = pr is not None and pr.get("date1904", "").lower() in ("1", "true")
+        by_type = {t.rsplit("/", 1)[-1]: p for t, p in rels.values()}
+        self.formats = _Formats(
+            _xml(_part(self.zip, by_type["styles"]), by_type["styles"])
+            if "styles" in by_type else None, self.main)
+        self.strings = _strings(self.zip, by_type.get("sharedStrings"), self.main)
+        self.sheets: list[tuple[str, str | None]] = []
+        sheets = wb.find(f"{self.main}sheets")
+        for s in sheets.findall(f"{self.main}sheet") if sheets is not None else []:
+            name = s.get("name", "")
+            kind, part = rels.get(s.get(r_id, ""), ("", None))
+            if any(name == n for n, _ in self.sheets):
+                raise Unreadable(f"unreadable (two sheets named {name!r})")
+            # a chartsheet has no cells: it is listed, and reads empty
+            self.sheets.append((name, part if kind.endswith("/worksheet") else None))
+        if not self.sheets:
+            raise Unreadable("unreadable (the workbook lists no sheet)")
+
+    def cells(self, part: str) -> list[dict]:
+        main = self.main
+        found: list[tuple[int, int, dict]] = []
+        shared: dict[str, tuple[str, int, int]] = {}
+        row, col = 0, 0
+        with self.zip.open(part) as f:
+            for event, node in _iterparse(f, part, ("start", "end")):
+                if event == "start":
+                    if node.tag == f"{main}row":
+                        row = _int(node.get("r"), "a row number") if node.get("r") else row + 1
+                        col = 0
+                    continue
+                if node.tag != f"{main}c":
+                    continue
+                ref = node.get("r")
+                if ref:
+                    r, col = _cell_ref(ref)
+                    if r != row:
+                        raise Unreadable(f"unreadable (cell {ref} sits in row {row})")
+                else:
+                    col += 1
+                    ref = f"{col_letters(col)}{row}"
+                cell = self._cell(node, ref, row, col, shared)
+                if cell is not None:
+                    found.append((row, col, cell))
+                node.clear()
+        return [c for _, _, c in sorted(found, key=lambda t: (t[0], t[1]))]
+
+    def _formula(self, f: ET.Element, ref: str, row: int, col: int,
+                 shared: dict[str, tuple[str, int, int]]) -> str:
+        kind = f.get("t", "normal")
+        text = f.text or ""
+        if kind == "dataTable":
+            # a what-if table: its formula is the input cells it runs on
+            return f"=TABLE({f.get('r1', '')},{f.get('r2', '')})"
+        if kind != "shared":
+            return "=" + text
+        si = f.get("si", "")
+        if text:
+            shared[si] = (text, row, col)
+            return "=" + text
+        if si not in shared:
+            raise Unreadable(f"unreadable (cell {ref} fills a shared formula never given)")
+        master, mrow, mcol = shared[si]
+        return "=" + shift(master, row - mrow, col - mcol)
+
+    def _cell(self, node: ET.Element, ref: str, row: int, col: int,
+              shared: dict[str, tuple[str, int, int]]) -> dict | None:
+        main = self.main
+        t = node.get("t", "n")
+        f = node.find(f"{main}f")
+        formula = None if f is None else self._formula(f, ref, row, col, shared)
+        v = node.find(f"{main}v")
+        raw = None if v is None else (v.text or "")
+        if t == "inlineStr":
+            inline = node.find(f"{main}is")
+            if inline is None:
+                return None if formula is None else region(ref, None, "", formula)
+            return region(ref, "s", _text(inline, main), formula)
+        if raw is None or (raw == "" and t not in ("str", "s")):
+            # no stored value: a formula never calculated, or a styled empty cell
+            return None if formula is None else region(ref, None, "", formula)
+        if t == "s":
+            i = _int(raw, "a shared string index")
+            if not 0 <= i < len(self.strings):
+                raise Unreadable(f"unreadable (cell {ref} names string {i} of {len(self.strings)})")
+            kind, text = "s", self.strings[i]
+        elif t == "str":
+            kind, text = "s", unescape(raw)
+        elif t == "e":
+            kind, text = "e", raw
+        elif t == "b":
+            if raw not in ("0", "1", "true", "false"):
+                raise Unreadable(f"unreadable (cell {ref} holds {raw!r} as a boolean)")
+            kind, text = shown(raw in ("1", "true"))
+        elif t == "d":
+            try:
+                kind, text = shown(dt.datetime.fromisoformat(raw))
+            except ValueError as exc:
+                raise Unreadable(f"unreadable (cell {ref} holds {raw!r} as a date)") from exc
+        elif t == "n":
+            try:
+                number = float(raw)
+            except ValueError as exc:
+                raise Unreadable(f"unreadable (cell {ref} holds {raw!r} as a number)") from exc
+            style = _int(node.get("s", "0"), "a style index")
+            is_date, elapsed = self.formats.kind(style)
+            kind, text = shown(_date(number, self.date1904, elapsed) if is_date else number)
+        else:
+            raise Unreadable(f"unreadable (cell {ref} has an unknown type {t!r})")
+        return region(ref, kind, text, formula)
+
+
+def read(path: Path) -> dict[str, dict]:
+    """Every sheet's reading, by name, in workbook order."""
+    book = _Workbook(path)
+    try:
+        return {name: READER | {"regions": book.cells(part) if part else []}
+                for name, part in book.sheets}
+    finally:
+        book.zip.close()

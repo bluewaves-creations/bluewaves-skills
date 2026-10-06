@@ -1,0 +1,386 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pytest"]
+# ///
+"""Workbooks as sources (C89, twin C76; C88 for sheets): every sheet is a
+unit (`s1…`), read cell by cell by two independent readers — our own
+SpreadsheetML reader and openpyxl. Each cell is its stored value, rendered
+one canonical way; a formula sits beside its cached value.
+
+The workbooks here are hand-written XML: no writer library shapes them, so
+neither reader reads back what its own library wrote."""
+
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import read  # noqa: E402
+import readers  # noqa: E402
+from readers import cells, openpyxl_reader, sheetml  # noqa: E402
+
+MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+PKG = "http://schemas.openxmlformats.org/package/2006/relationships"
+SHEET_REL = f"{REL}/worksheet"
+STRICT_MAIN = "http://purl.oclc.org/ooxml/spreadsheetml/main"
+STRICT_REL = "http://purl.oclc.org/ooxml/officeDocument/relationships"
+
+# style 0 General · 1 a date-time code · 2 `0%` · 3 time only · 4 elapsed hours · 5 built-in 14
+STYLES = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="{MAIN}">
+<numFmts count="3">
+<numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/>
+<numFmt numFmtId="165" formatCode="[h]:mm"/>
+<numFmt numFmtId="166" formatCode="&quot;day&quot; 0"/>
+</numFmts>
+<cellXfs count="7">
+<xf numFmtId="0"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="9" applyNumberFormat="1"/>
+<xf numFmtId="20" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/>
+<xf numFmtId="14" applyNumberFormat="1"/><xf numFmtId="166" applyNumberFormat="1"/>
+</cellXfs>
+</styleSheet>"""
+
+
+def workbook(path: Path, sheets: dict[str, str], strings: list[str] | None = None,
+             date1904: bool = False, states: dict[str, str] | None = None,
+             strict: bool = False) -> Path:
+    """An xlsx whose sheets hold the given `<sheetData>` rows, written by
+    hand; `strings` are raw `<si>` bodies. `strict`: ECMA-376's Strict
+    flavour, the same parts under its own namespaces."""
+    if strict:
+        loose = workbook(path.with_name(f"loose-{path.name}"), sheets, strings, date1904, states)
+        with zipfile.ZipFile(loose) as a, zipfile.ZipFile(path, "w") as b:
+            for n in a.namelist():
+                b.writestr(n, a.read(n).replace(MAIN.encode(), STRICT_MAIN.encode())
+                           .replace(REL.encode(), STRICT_REL.encode()))
+        return path
+    states = states or {}
+    names = list(sheets)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+            '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
+            + "".join(f'<Override PartName="/xl/worksheets/sheet{i}.xml" '
+                      'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+                      for i in range(1, len(names) + 1))
+            + "</Types>"))
+        z.writestr("_rels/.rels", (
+            f'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="{PKG}">'
+            f'<Relationship Id="rId1" Type="{REL}/officeDocument" Target="xl/workbook.xml"/>'
+            "</Relationships>"))
+        pr = '<workbookPr date1904="1"/>' if date1904 else "<workbookPr/>"
+        z.writestr("xl/workbook.xml", (
+            f'<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="{MAIN}" xmlns:r="{REL}">{pr}<sheets>'
+            + "".join(f'<sheet name="{n}" sheetId="{i}" r:id="rId{i}"'
+                      + (f' state="{states[n]}"' if n in states else "") + "/>"
+                      for i, n in enumerate(names, 1))
+            + "</sheets></workbook>"))
+        z.writestr("xl/_rels/workbook.xml.rels", (
+            f'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="{PKG}">'
+            + "".join(f'<Relationship Id="rId{i}" Type="{SHEET_REL}" Target="worksheets/sheet{i}.xml"/>'
+                      for i in range(1, len(names) + 1))
+            + f'<Relationship Id="rS" Type="{REL}/styles" Target="styles.xml"/>'
+            f'<Relationship Id="rT" Type="{REL}/sharedStrings" Target="sharedStrings.xml"/>'
+            "</Relationships>"))
+        z.writestr("xl/styles.xml", STYLES)
+        sst = strings or []
+        z.writestr("xl/sharedStrings.xml", (
+            f'<?xml version="1.0" encoding="UTF-8"?><sst xmlns="{MAIN}" count="{len(sst)}" uniqueCount="{len(sst)}">'
+            + "".join(f"<si>{s}</si>" for s in sst) + "</sst>"))
+        for i, n in enumerate(names, 1):
+            z.writestr(f"xl/worksheets/sheet{i}.xml", (
+                f'<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="{MAIN}">'
+                f"<sheetData>{sheets[n]}</sheetData></worksheet>"))
+    return path
+
+
+# C76's five cells, as Excel stores them
+C76 = (
+    '<row r="1">'
+    '<c r="A1"><v>0.123456789</v></c>'
+    '<c r="B1" s="1"><v>45717.604166666664</v></c>'
+    '<c r="C1" t="e"><v>#REF!</v></c>'
+    '<c r="D1"><f>SUM(B2:B9)</f><v>1482</v></c>'
+    '<c r="E1"><f>A1*2</f></c>'
+    "</row>")
+
+
+def cells_of(reading: dict) -> dict[str, dict]:
+    return {r["ref"]: {k: v for k, v in r.items() if k not in ("ref", "bbox")}
+            for r in reading["regions"]}
+
+
+def first(reading: dict[str, dict]) -> dict:
+    return next(iter(reading.values()))
+
+
+def both(path: Path) -> list[dict[str, dict]]:
+    return [sheetml.read(path), openpyxl_reader.read(path)]
+
+
+C76_CELLS = {
+    "A1": {"type": "n", "text": "0.123456789"},
+    "B1": {"type": "d", "text": "2025-03-01 14:30"},
+    "C1": {"type": "e", "text": "#REF!"},
+    "D1": {"type": "n", "text": "1482", "formula": "=SUM(B2:B9)"},
+    "E1": {"type": None, "text": "", "formula": "=A1*2"},
+}
+
+
+@pytest.mark.parametrize("reader", [sheetml, openpyxl_reader], ids=["sheetml", "openpyxl"])
+def test_each_reader_reads_c76s_five_cells_as_stored(tmp_path, reader):
+    xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76})
+    reading = first(reader.read(xlsx))
+    assert cells_of(reading) == C76_CELLS
+    assert all(r["bbox"] is None for r in reading["regions"])
+
+
+def test_the_two_readers_are_independent_lineages(tmp_path):
+    xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76})
+    own, other = (first(r) for r in both(xlsx))
+    assert own["lineage"] != other["lineage"]
+    assert own["reader"] and other["reader"] and own["version"] and other["version"]
+
+
+def test_strings_shared_inline_rich_and_phonetic(tmp_path):
+    strings = [
+        "<t>Métropole</t>",
+        # rich runs join; the phonetic guide is not part of the text
+        '<r><t>Total </t></r><r><rPr><b/></rPr><t xml:space="preserve">net </t></r>'
+        "<rPh sb=\"0\" eb=\"1\"><t>ソウ</t></rPh>",
+        "<t>  spaced  </t>",
+    ]
+    rows = ('<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c>'
+            '<c r="C1" t="s"><v>2</v></c>'
+            '<c r="D1" t="inlineStr"><is><t>€ ’ inline</t></is></c>'
+            '<c r="E1" t="b"><v>1</v></c><c r="F1" t="b"><v>0</v></c>'
+            '<c r="G1" t="str"><f>"a"&amp;"b"</f><v>ab</v></c></row>')
+    for reading in both(workbook(tmp_path / "s.xlsx", {"S": rows}, strings)):
+        got = cells_of(first(reading))
+        assert got["A1"] == {"type": "s", "text": "Métropole"}
+        assert got["B1"] == {"type": "s", "text": "Total net "}
+        assert got["C1"] == {"type": "s", "text": "  spaced  "}
+        assert got["D1"] == {"type": "s", "text": "€ ’ inline"}
+        assert got["E1"] == {"type": "b", "text": "TRUE"}
+        assert got["F1"] == {"type": "b", "text": "FALSE"}
+        assert got["G1"] == {"type": "s", "text": "ab", "formula": '="a"&"b"'}
+
+
+def test_an_escaped_character_is_read_as_the_character(tmp_path):
+    # ECMA-376 ST_Xstring: `_x000D_` is a carriage return; `_x005F_` escapes a literal `_x`
+    xlsx = workbook(tmp_path / "e.xlsx", {"S": '<row r="1"><c r="A1" t="s"><v>0</v></c></row>'},
+                    ["<t>a_x000D_b _x005F_x0041_</t>"])
+    assert cells_of(first(sheetml.read(xlsx)))["A1"]["text"] == "a\rb _x0041_"
+
+
+def test_an_empty_string_result_is_a_string_to_us_and_unknown_to_openpyxl(tmp_path):
+    """openpyxl reads `<v></v>` as no value at all: it cannot tell an empty
+    result from none, so it gives no type — never "no stored result"."""
+    rows = '<row r="1"><c r="A1" t="str"><f>IF(1,"",2)</f><v></v></c></row>'
+    own, other = (first(r) for r in both(workbook(tmp_path / "x.xlsx", {"S": rows})))
+    assert cells_of(own)["A1"] == {"type": "s", "text": "", "formula": '=IF(1,"",2)'}
+    assert cells_of(other)["A1"] == {"type": None, "text": "", "formula": '=IF(1,"",2)'}
+
+
+def test_a_shared_formula_is_translated_for_every_cell(tmp_path):
+    rows = ('<row r="2"><c r="B2"><f t="shared" ref="B2:B4" si="0">'
+            "A2*2+$A$1+SUM(A2:A3)+'My Sheet'!A2+LOG10(A2)+LEN(\"A2\")+A:A+$C2+C$1</f>"
+            "<v>1</v></c></row>"
+            '<row r="3"><c r="B3"><f t="shared" si="0"/><v>2</v></c></row>'
+            '<row r="4"><c r="B4"><f t="shared" si="0"/><v>3</v></c></row>')
+    expected = {
+        "B2": "=A2*2+$A$1+SUM(A2:A3)+'My Sheet'!A2+LOG10(A2)+LEN(\"A2\")+A:A+$C2+C$1",
+        "B3": "=A3*2+$A$1+SUM(A3:A4)+'My Sheet'!A3+LOG10(A3)+LEN(\"A2\")+A:A+$C3+C$1",
+        "B4": "=A4*2+$A$1+SUM(A4:A5)+'My Sheet'!A4+LOG10(A4)+LEN(\"A2\")+A:A+$C4+C$1",
+    }
+    for reading in both(workbook(tmp_path / "f.xlsx", {"S": rows})):
+        got = cells_of(first(reading))
+        assert {ref: c["formula"] for ref, c in got.items()} == expected
+
+
+def test_a_shared_formula_shifted_across_columns(tmp_path):
+    rows = ('<row r="1"><c r="B1"><f t="shared" ref="B1:D1" si="3">A1+A$1+$A1</f><v>1</v></c>'
+            '<c r="C1"><f t="shared" si="3"/><v>1</v></c>'
+            '<c r="D1"><f t="shared" si="3"/><v>1</v></c></row>')
+    for reading in both(workbook(tmp_path / "g.xlsx", {"S": rows})):
+        got = {ref: c["formula"] for ref, c in cells_of(first(reading)).items()}
+        assert got == {"B1": "=A1+A$1+$A1", "C1": "=B1+B$1+$A1", "D1": "=C1+C$1+$A1"}
+
+
+def test_an_array_formula_sits_on_its_first_cell_and_the_rest_hold_values(tmp_path):
+    rows = ('<row r="1"><c r="A1"><f t="array" ref="A1:A2">B1:B2*2</f><v>2</v></c></row>'
+            '<row r="2"><c r="A2"><v>4</v></c></row>')
+    for reading in both(workbook(tmp_path / "a.xlsx", {"S": rows})):
+        got = cells_of(first(reading))
+        assert got["A1"] == {"type": "n", "text": "2", "formula": "=B1:B2*2"}
+        assert got["A2"] == {"type": "n", "text": "4"}
+
+
+@pytest.mark.parametrize(("style", "stored", "text"), [
+    (1, "45717.604166666664", "2025-03-01 14:30"),
+    (5, "45717", "2025-03-01"),
+    (3, "0.6041666666666666", "14:30"),
+    (4, "1.5625", "37:30:00"),
+    (1, "45717.60417824074", "2025-03-01 14:30:01"),
+    (5, "59", "1900-02-28"),
+    (5, "61", "1900-03-01"),
+    # a quoted word holding `d` is no date: the code prints a number
+    (6, "12", "12"),
+    (2, "0.05", "0.05"),
+], ids=["date-time", "built-in date", "time", "elapsed", "seconds", "before 1900 leap",
+        "after 1900 leap", "quoted d", "percent"])
+def test_dates_follow_the_number_format(tmp_path, style, stored, text):
+    rows = f'<row r="1"><c r="A1" s="{style}"><v>{stored}</v></c></row>'
+    for reading in both(workbook(tmp_path / "d.xlsx", {"S": rows})):
+        assert cells_of(first(reading))["A1"]["text"] == text
+
+
+def test_a_1904_workbook_shifts_its_dates(tmp_path):
+    rows = '<row r="1"><c r="B1" s="5"><v>44256</v></c><c r="C1" s="5"><v>1</v></c></row>'
+    for reading in both(workbook(tmp_path / "m.xlsx", {"S": rows}, date1904=True)):
+        got = cells_of(first(reading))
+        assert got["B1"]["text"] == "2025-03-02"
+        assert got["C1"]["text"] == "1904-01-02"
+
+
+def test_the_1904_systems_day_zero_is_a_date_openpyxl_reads_as_a_time(tmp_path):
+    """Serial 0 is 1904-01-01 in the 1904 system; openpyxl takes every
+    serial below 1 for a time of day. The readers disagree, and the notary
+    sends the cell to judgment — never a guess."""
+    rows = '<row r="1"><c r="A1" s="5"><v>0</v></c></row>'
+    own, other = (cells_of(first(r))["A1"]["text"]
+                  for r in both(workbook(tmp_path / "z.xlsx", {"S": rows}, date1904=True)))
+    assert (own, other) == ("1904-01-01", "00:00")
+
+
+@pytest.mark.parametrize(("stored", "text"), [
+    ("12", "12"), ("12.0", "12"), ("-0", "0"), ("1E+20", "1e+20"), ("1.5E-7", "1.5e-07"),
+    ("0.1", "0.1"), ("123456789012", "123456789012"), ("0.30000000000000004", "0.30000000000000004"),
+])
+def test_a_number_is_written_one_way_whatever_its_stored_spelling(tmp_path, stored, text):
+    rows = f'<row r="1"><c r="A1"><v>{stored}</v></c></row>'
+    for reading in both(workbook(tmp_path / "n.xlsx", {"S": rows})):
+        assert cells_of(first(reading))["A1"] == {"type": "n", "text": text}
+
+
+def test_every_sheet_is_a_unit_in_workbook_order_even_empty(tmp_path):
+    xlsx = workbook(tmp_path / "w.xlsx", {"Data": C76, "Vide": "", "Notes": (
+        '<row r="3"><c r="B3" t="inlineStr"><is><t>ok</t></is></c></row>')})
+    for reading in both(xlsx):
+        assert list(reading) == ["Data", "Vide", "Notes"]
+        assert reading["Vide"]["regions"] == []
+        assert [r["ref"] for r in reading["Notes"]["regions"]] == ["B3"]
+
+
+def test_cells_come_in_row_then_column_order(tmp_path):
+    rows = ('<row r="2"><c r="B2"><v>1</v></c><c r="AA2"><v>2</v></c></row>'
+            '<row r="10"><c r="A10"><v>3</v></c></row>')
+    for reading in both(workbook(tmp_path / "o.xlsx", {"S": rows})):
+        assert [r["ref"] for r in first(reading)["regions"]] == ["B2", "AA2", "A10"]
+
+
+def test_a_cell_without_a_reference_takes_the_next_column(tmp_path):
+    # ECMA-376 makes `r` optional: a cell follows the one before it in its row
+    rows = '<row r="4"><c><v>1</v></c><c><v>2</v></c></row><row><c><v>3</v></c></row>'
+    for reading in both(workbook(tmp_path / "r.xlsx", {"S": rows})):
+        assert [r["ref"] for r in first(reading)["regions"]] == ["A4", "B4", "A5"]
+
+
+def test_read_writes_a_sheet_per_unit_read_by_both(tmp_path):
+    xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76, "Notes": ""})
+    out = tmp_path / "budget.readings.json"
+    assert read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"]) == 0
+    record = json.loads(out.read_text(encoding="utf-8"))
+    assert [(u["id"], u["kind"], u["name"]) for u in record["units"]] == [
+        ("s1", "sheet", "Data"), ("s2", "sheet", "Notes")]
+    assert [len(u["readings"]) for u in record["units"]] == [2, 2]
+    assert cells_of(record["units"][0]["readings"][0]) == C76_CELLS
+
+
+def test_a_workbook_is_the_sheet_family():
+    for name in ("budget.xlsx", "MACROS.XLSM"):
+        assert readers.family(Path(name)) is readers.SHEETS
+    assert readers.SHEETS.kind == "sheet" and readers.SHEETS.prefix == "s"
+
+
+@pytest.mark.parametrize("content", [b"not a zip at all", b"PK\x03\x04broken"],
+                         ids=["not a zip", "cut zip"])
+def test_a_workbook_that_is_no_zip_is_unreadable(tmp_path, capsys, content):
+    xlsx = tmp_path / "bad.xlsx"
+    xlsx.write_bytes(content)
+    out = tmp_path / "bad.json"
+    assert read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"]) == 1
+    assert "unreadable" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_a_zip_with_no_workbook_is_unreadable(tmp_path, capsys):
+    xlsx = tmp_path / "empty.xlsx"
+    with zipfile.ZipFile(xlsx, "w") as z:
+        z.writestr("hello.txt", "hi")
+    assert read.main(["--input", str(xlsx), "--out", str(tmp_path / "o.json"),
+                      "--policy", "local-only"]) == 1
+    assert "unreadable" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("bad", [
+    '<row r="1"><c r="A1" t="s"><v>7</v></c></row>',
+    '<row r="1"><c r="A1" t="s"><v>x</v></c></row>',
+    '<row r="1"><c r="1A"><v>1</v></c></row>',
+    '<row r="1"><c r="A1"><v>1',
+], ids=["string index past the table", "string index not a number", "bad reference", "cut XML"])
+def test_our_reader_names_a_broken_sheet_unreadable(tmp_path, bad):
+    xlsx = workbook(tmp_path / "b.xlsx", {"S": bad}, ["<t>only</t>"])
+    with pytest.raises(readers.Unreadable, match="unreadable"):
+        sheetml.read(xlsx)
+
+
+def test_canonical_text_of_python_values():
+    import datetime as dt
+    assert cells.shown(True) == ("b", "TRUE")
+    assert cells.shown(3) == ("n", "3")
+    assert cells.shown(None) == (None, "")
+    assert cells.shown(dt.datetime(2025, 3, 1, 14, 30, 0, 500_000)) == ("d", "2025-03-01 14:30:00.500")
+    assert cells.shown(dt.time(0, 0)) == ("d", "00:00")
+    assert cells.shown(dt.timedelta(days=-1, hours=1)) == ("d", "-23:00:00")
+
+
+def test_a_strict_workbook_is_read_by_ours_while_openpyxl_abstains(tmp_path, capsys):
+    """openpyxl reads a Strict-flavour workbook as holding no sheet. That
+    empty answer is no reading: it abstains, says so, and every sheet lands
+    single reader rather than confirmed by an empty agreement."""
+    xlsx = workbook(tmp_path / "strict.xlsx", {"Data": C76}, strict=True)
+    assert cells_of(first(sheetml.read(xlsx))) == C76_CELLS
+    with pytest.raises(readers.Unreadable, match="openpyxl found no sheet"):
+        openpyxl_reader.read(xlsx)
+    out = tmp_path / "strict.json"
+    assert read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"]) == 0
+    assert "openpyxl abstains" in capsys.readouterr().err
+    unit = json.loads(out.read_text(encoding="utf-8"))["units"][0]
+    assert [r["reader"] for r in unit["readings"]] == ["own SpreadsheetML"]
+
+
+def test_a_workbook_listing_no_sheet_is_unreadable(tmp_path):
+    xlsx = workbook(tmp_path / "none.xlsx", {})
+    with pytest.raises(readers.Unreadable, match="lists no sheet"):
+        sheetml.read(xlsx)
+
+
+def test_regions_are_refused_for_a_workbook(tmp_path, capsys):
+    xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76})
+    regions = tmp_path / "d.json"
+    regions.write_text("[]", encoding="utf-8")
+    assert read.main(["--input", str(xlsx), "--out", str(tmp_path / "o.json"),
+                      "--policy", "local-only", "--regions", str(regions)]) == 2
+    assert "no third reader for a workbook" in capsys.readouterr().err
