@@ -244,10 +244,12 @@ class ImageSource:
         self._image.seek(n - 1)
         tags = getattr(self._image, "tag_v2", {})
         turned = tags.get(_ORIENTATION)
-        if tags.get(_COMPRESSION) == _RAW and turned in (5, 6, 7, 8):
-            # Pillow 12.3 decodes these pixels scrambled, past repair after
-            # load (batch-13 review R13-5): said, never read as garbage
-            raise Unreadable(f"unreadable (an uncompressed TIFF stored turned, orientation "
+        if (tags.get(_COMPRESSION) == _RAW and turned in (5, 6, 7, 8)
+                and self._image.mode in ("L", *_DEEP)):
+            # Pillow 12.3 decodes these grey pixels scrambled, past repair
+            # after load; colour and bilevel turn right (batch-13 review
+            # R13-5, R13-16): said, never read as garbage
+            raise Unreadable(f"unreadable (an uncompressed grey TIFF stored turned, orientation "
                              f"{turned}: re-save it compressed or upright)")
         self._image.load()
         return self._image

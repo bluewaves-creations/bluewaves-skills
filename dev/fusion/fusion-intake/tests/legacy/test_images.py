@@ -336,13 +336,30 @@ class TestRefusals:
         assert "scan.tiff: unreadable" in err and "Traceback" not in err
 
     @pytest.mark.parametrize("orientation", [5, 6, 7, 8])
-    def test_an_uncompressed_tiff_stored_turned_is_refused_by_name(self, tmp_path, capsys, orientation):
-        # Pillow decodes these pixels scrambled, past repair (batch-13 review
-        # R13-5): said, never read as garbage
-        _text("Alpha 11").save(tmp_path / "scan.tiff", compression="raw", tiffinfo={0x0112: orientation})
+    @pytest.mark.parametrize("mode", ["L", "I;16"])
+    def test_an_uncompressed_grey_tiff_stored_turned_is_refused_by_name(self, tmp_path, capsys,
+                                                                       orientation, mode):
+        # Pillow 12.3 decodes these pixels scrambled, past repair (batch-13
+        # review R13-5, R13-16): said, never read as garbage
+        grey = _text("Alpha 11").convert("L")
+        if mode == "I;16":
+            grey = grey.point(lambda v: v * 257, mode="I").convert("I;16")
+        grey.save(tmp_path / "scan.tiff", compression="raw", tiffinfo={0x0112: orientation})
         code, rec = _read(tmp_path / "scan.tiff", tmp_path)
         assert code == 1 and rec is None
-        assert "scan.tiff: unreadable (an uncompressed TIFF stored turned" in capsys.readouterr().err
+        assert "scan.tiff: unreadable (an uncompressed grey TIFF stored turned" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("mode", ["RGB", "1"])
+    def test_an_uncompressed_colour_or_bilevel_tiff_stored_turned_reads_upright(self, tmp_path, mode):
+        # Pillow turns these right: only grey is refused (R13-16)
+        upright = _text("Alpha 11")
+        # stored as a phone held sideways writes it (Orientation 6)
+        upright.rotate(90, expand=True).convert(mode).save(
+            tmp_path / "scan.tiff", compression="raw", tiffinfo={0x0112: 6})
+        with readers.open_source(tmp_path / "scan.tiff") as source:
+            seen = source.picture(1, readers.DPI)
+        ink = Image.eval(seen.convert("L"), lambda v: 255 - v).getbbox()
+        assert seen.size == upright.size and ink is not None and ink[2] < seen.width / 2
 
     @pytest.mark.parametrize("orientation", [1, 2, 3, 4])
     @pytest.mark.parametrize("compression", ["raw", "packbits"])
