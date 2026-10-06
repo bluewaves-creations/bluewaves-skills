@@ -252,9 +252,12 @@ class ImageSource:
         # missing tag as uncompressed, and Pillow takes this path all the
         # same (batch-13 review R13-25)
         if turned in (5, 6, 7, 8) and any(tile[0] == "raw" for tile in self._image.tile):
-            # Pillow 12.3 decodes many modes of these scrambled (grey, RGBA,
-            # CMYK, palette), past repair after load, and which ones moves
-            # with Pillow: none is read (batch-13 review R13-5, R13-20)
+            # Pillow 12.3's mmap fast path maps a single raw tile at the turned
+            # size, not the stored one: grey, RGBA, CMYK and palette frames
+            # come out scrambled, past repair after load. Every raw turned
+            # frame is refused, multi-strip ones Pillow reads right included:
+            # a check on Pillow's internals would break with them (R13-5,
+            # R13-20, R13-30)
             raise Unreadable(f"unreadable (an uncompressed TIFF stored turned, orientation "
                              f"{turned}: re-save it compressed or upright)")
 
