@@ -16,7 +16,6 @@ see a source through `open_source`: its units as pictures, numbered from 1.
 """
 
 import io
-import struct
 from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple, Self, TypeVar
@@ -150,21 +149,24 @@ class Unreadable(Exception):
 
 # the scripts' floor is 3.11: no PEP 695 type parameters
 T = TypeVar("T")
-# what Pillow raises on a file it cannot decode: not an image, cut short, a
-# broken chunk (PNG raises SyntaxError), a TIFF header missing its size
-# (TypeError) or cut inside a field (struct.error)
-_UNDECODABLE = (OSError, SyntaxError, ValueError, EOFError, TypeError, struct.error)
 _ORIENTATION, _COMPRESSION, _RAW = 0x0112, 0x0103, 1
 
 
 def _decoded(decode: Callable[[], T]) -> T:
+    """`decode` is Pillow's own work alone — open, count, seek, load — so
+    whatever it raises is the file's: Pillow and its plugins raise any class
+    on a malformed file (KeyError for a codec it lacks, RuntimeError from
+    pillow-heif), and a list of them only names the ones seen so far
+    (batch-13 review R13-15)."""
     try:
         return decode()
+    except Unreadable:
+        raise
     except Image.DecompressionBombError:
         # Pillow's guard against a small file that inflates past memory
         raise Unreadable("too large to read") from None
-    except _UNDECODABLE as exc:
-        raise Unreadable(f"unreadable ({exc})") from None
+    except Exception as exc:
+        raise Unreadable(f"unreadable ({type(exc).__name__}: {exc})") from None
 
 
 class NeedsLibrary(Exception):

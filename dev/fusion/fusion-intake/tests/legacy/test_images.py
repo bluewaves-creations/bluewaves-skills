@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pymupdf
 import pytest
-from PIL import Image
+from PIL import Image, PngImagePlugin, TiffImagePlugin
 
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -255,6 +255,63 @@ class TestRefusals:
         (tmp_path / "photo.png").write_bytes(buf.getvalue()[: len(buf.getvalue()) // 2])
         code, rec = _read(tmp_path / "photo.png", tmp_path)
         assert code == 1 and rec is None and "photo.png: unreadable" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("codec", [34712, 50002])
+    def test_a_frame_in_a_codec_pillow_lacks_is_unreadable(self, tmp_path, capsys, codec):
+        # JPEG 2000 / JPEG XL in the second frame: Pillow raises KeyError while
+        # counting (batch-13 review R13-15)
+        words = _text("Alpha 11").convert("L")
+        words.save(tmp_path / "ok.tiff", save_all=True, append_images=[words], compression="packbits")
+        data = bytearray((tmp_path / "ok.tiff").read_bytes())
+        first = struct.unpack_from("<I", data, 4)[0]
+        second = struct.unpack_from("<I", data, first + 2 + 12 * struct.unpack_from("<H", data, first)[0])
+        second = second[0]
+        for k in range(struct.unpack_from("<H", data, second)[0]):
+            at = second + 2 + 12 * k
+            if struct.unpack_from("<H", data, at)[0] == 0x0103:
+                struct.pack_into("<H", data, at + 8, codec)
+        (tmp_path / "scan.tiff").write_bytes(bytes(data))
+        code, rec = _read(tmp_path / "scan.tiff", tmp_path)
+        err = capsys.readouterr().err
+        assert code == 1 and rec is None
+        assert "scan.tiff: unreadable" in err and "Traceback" not in err
+
+    def test_a_heic_frame_of_zero_size_is_unreadable(self, tmp_path, capsys):
+        # pillow-heif raises RuntimeError on load (a fuzzed file, R13-15)
+        src = tmp_path / "photo.heic"
+        src.write_bytes((Path(__file__).parent / "fixtures_images" / "zero-size-frame.heic").read_bytes())
+        code, rec = _read(src, tmp_path)
+        err = capsys.readouterr().err
+        assert code == 1 and rec is None and "photo.heic: unreadable" in err
+
+    @pytest.mark.parametrize("raised", [KeyError(7), RuntimeError("codec"), IndexError(0),
+                                        MemoryError(), ZeroDivisionError()])
+    def test_whatever_pillow_raises_on_a_frame_is_unreadable(self, tmp_path, monkeypatch, capsys,
+                                                              raised):
+        # the class, not a list: any failure inside Pillow's own decoding is
+        # the file's, said by name (R13-15)
+        _text("Alpha 11").save(tmp_path / "photo.png")
+
+        def _load(self):
+            raise raised
+
+        monkeypatch.setattr(Image.Image, "load", _load)
+        monkeypatch.setattr(PngImagePlugin.PngImageFile, "load", _load, raising=False)
+        code, rec = _read(tmp_path / "photo.png", tmp_path)
+        assert code == 1 and rec is None and "photo.png: unreadable" in capsys.readouterr().err
+
+    def test_a_file_whose_frames_cannot_be_counted_is_closed(self, tmp_path, monkeypatch):
+        # the open handle must not outlive the refusal (R13-18)
+        closed: list[bool] = []
+        real = Image.Image.close
+        monkeypatch.setattr(Image.Image, "close", lambda self: closed.append(True) or real(self))
+        monkeypatch.setattr(TiffImagePlugin.TiffImageFile, "n_frames",
+                            property(lambda self: (_ for _ in ()).throw(KeyError(34712))))
+        words = _text("Alpha 11").convert("L")
+        words.save(tmp_path / "scan.tiff", save_all=True, append_images=[words], compression="packbits")
+        with pytest.raises(readers.Unreadable):
+            readers.open_source(tmp_path / "scan.tiff")
+        assert closed
 
     @pytest.mark.parametrize("cut", ["inside the second frame's header", "past the end"])
     @pytest.mark.parametrize("mac", [False, pytest.param(True, marks=needs_mac)])
