@@ -2,9 +2,14 @@
 # requires-python = ">=3.11"
 # dependencies = ["pytest"]
 # ///
-"""Every script parses on the oldest Python its PEP 723 header accepts:
-uv may resolve that one (Debian 12 ships 3.11), and syntax newer than the
-floor fails every input, PDFs included (batch-13 review R13-1)."""
+"""Every script parses at the oldest Python its PEP 723 header accepts: uv
+may resolve that one (Debian 12 ships 3.11), and syntax newer than the floor
+fails every input, PDFs included (batch-13 review R13-1).
+
+`ast` checks the grammar a newer version added (PEP 695 type parameters,
+`type` statements), not all of it: a 3.12 f-string nesting quotes, or a
+3.12 library call, parses here and fails there. Only a run on 3.11 proves
+those (R13-17)."""
 
 import ast
 import re
