@@ -12,7 +12,13 @@ other renders only where that one is absent.
 
 What a block holds is text, never markup: a paragraph opening on `#`, `-`
 or `1.`, a `<` or a `&`, stays the characters it is. A line break inside a
-paragraph is a hard break; a line's leading spaces are layout, dropped."""
+paragraph is a hard break; a line's spaces around it are layout, dropped.
+
+Given the notary's record (`--verification`), each stretch a verdict
+decided for the reader not rendered shows that reader's blocks (R21-3): in
+place of the stretch, or where it stands when the rendered reader read
+nothing there. `rendered_from` and `decided` name, in the front matter,
+what the body shows, for `shaping verify` to hold to its verdicts."""
 
 import json
 import re
@@ -53,7 +59,8 @@ def _escaped(value: str) -> str:
 
 
 def _line(line: str) -> str:
-    line = _IMAGE.sub("!\\\\[", _escaped(line.lstrip(" \t")))
+    # trailing spaces would make a hard break of their own
+    line = _IMAGE.sub("!\\\\[", _escaped(line.strip(" \t")))
     if _OPENS.match(line):
         return "\\" + line
     if m := _ORDERED.match(line):
@@ -127,16 +134,90 @@ def _rendered(regions: list[dict]) -> str:
     return out
 
 
-def render(record: Path) -> str:
+def _shown(unit: dict) -> dict | None:
+    """The reading rendered: the one that reads structure, first to last."""
+    return min(unit.get("readings") or [], default=None,
+               key=lambda r: STRUCTURAL.index(r["lineage"])
+               if r.get("lineage") in STRUCTURAL else len(STRUCTURAL))
+
+
+def rendered_from(record: Path) -> str | None:
+    """The reader whose reading the body shows."""
+    shown = next((_shown(u) for u in _units(record)), None)
+    return shown["reader"] if shown is not None else None
+
+
+def _verdicts(record: Path, verification: Path | None) -> dict[str, list[dict]]:
+    """Each unit's verdicts that decide a stretch for the reader not shown,
+    from the notary's record of this very source."""
+    if verification is None:
+        return {}
+    try:
+        verified = json.loads(verification.read_text(encoding="utf-8"))
+        with record.open(encoding="utf-8") as lines:
+            source = json.loads(next(lines))["source"]["sha256"]
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError,
+            StopIteration) as exc:
+        raise RecordError(f"{verification.name}: no verification record") from exc
+    if not isinstance(verified, dict) or verified.get("schema") != "shaping.verification/1":
+        raise RecordError(f"{verification.name}: no verification record")
+    if (verified.get("source") or {}).get("sha256") != source:
+        raise RecordError(f"{verification.name} verifies another source than {record.name} reads")
+    shown = {u["id"]: (_shown(u) or {}).get("reader") for u in _units(record)}
+    out: dict[str, list[dict]] = {}
+    for unit in verified.get("units") or []:
+        for v in unit.get("judged") or [] if isinstance(unit, dict) else []:
+            if (isinstance(v, dict) and v.get("verdict") is not None and not v.get("overruled")
+                    and v.get("kind", "reading") == "reading" and isinstance(v.get("ref"), str)
+                    and v["verdict"] != shown.get(unit.get("id"))):
+                out.setdefault(unit["id"], []).append(v)
+    return out
+
+
+def decided(record: Path, verification: Path | None) -> list[dict]:
+    """What the body renders over its shown reading: each stretch's place,
+    and the reader whose blocks it shows there."""
+    return [{"place": v["ref"], "reader": v["verdict"]}
+            for found in _verdicts(record, verification).values() for v in found]
+
+
+def _over(unit: dict, shown: dict, verdicts: list[dict]) -> list[dict]:
+    """The shown reading's blocks, each decided stretch's in the picked
+    reader's blocks: as many, they keep the shown blocks' roles."""
+    regions = list(shown["regions"])
+    index = {r["ref"]: i for i, r in enumerate(regions)}
+    by_reader = {r["reader"]: {x["ref"]: x for x in r["regions"]}
+                 for r in unit.get("readings") or []}
+    changes = []
+    for v in verdicts:
+        blocks = v.get("blocks") or {}
+        theirs = by_reader.get(v["verdict"], {})
+        try:
+            picked = [theirs[ref] for ref in blocks.get(v["verdict"], [])]
+            span = [index[ref] for ref in blocks.get(shown["reader"], [])]
+            before = (v.get("before") or {}).get(shown["reader"])
+            at = min(span) if span else index[before] if before is not None else len(regions)
+        except KeyError as exc:
+            raise RecordError(f"the verdict at {v['ref']} names block {exc.args[0]}, which "
+                              "the readings do not hold") from exc
+        new = ([regions[i] | {"text": x["text"]} for i, x in zip(sorted(span), picked, strict=True)]
+               if len(span) == len(picked) else picked)
+        changes.append((at, len(span), new))
+    # from the last stretch to the first: each splice leaves the others' places
+    for at, length, new in sorted(changes, key=lambda c: c[0], reverse=True):
+        regions[at:at + length] = new
+    return regions
+
+
+def render(record: Path, verification: Path | None = None) -> str:
     """The body of the document `record` reads: one marker per unit, then
-    its blocks."""
+    its blocks, with each verdict the notary's record holds rendered."""
+    verdicts = _verdicts(record, verification)
     out = []
     for unit in _units(record):
         number = unit["id"].removeprefix("d")
-        readings = unit.get("readings") or []
-        reading = min(readings, default=None,
-                      key=lambda r: STRUCTURAL.index(r["lineage"])
-                      if r.get("lineage") in STRUCTURAL else len(STRUCTURAL))
-        body = _rendered(reading["regions"]) if reading is not None else ""
+        shown = _shown(unit)
+        regions = _over(unit, shown, verdicts.get(unit["id"], [])) if shown is not None else []
+        body = _rendered(regions)
         out.append(f"<!-- document {number} -->\n" + (f"\n{body}\n" if body else ""))
     return "\n".join(out)

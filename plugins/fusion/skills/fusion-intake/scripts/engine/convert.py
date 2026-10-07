@@ -47,7 +47,9 @@ from typing import Dict, List
 import openpyxl
 
 from classify import classify
+from document_md import decided as document_decisions
 from document_md import render as render_document
+from document_md import rendered_from
 from models import room_ceiling
 from sheets_md import (SHEET_SUFFIXES, RecordError, check_source, dataset_names, render,
                        section_sizes, sha256, text)
@@ -261,10 +263,11 @@ DOCUMENT_SUFFIXES = frozenset({".docx", ".odt", ".rtf"})
 def convert_document(file_path: Path, output_dir: Path, project_root: Path,
                      source_category: str = None, doc_type: str = None,
                      filename_prefixes: list = None, filename_override: str = None,
-                     readings: Path = None) -> bool:
+                     readings: Path = None, verification: Path = None) -> bool:
     """A flowing document's library document, its blocks rendered from
     `readings` — the record of this very file — or from a record `read.py`
-    writes now."""
+    writes now; each stretch `verification`, the notary's record of this
+    file, decided for the other reader shows that reader's blocks (R21-3)."""
     try:
         filename = filename_override or sanitize_filename(file_path.stem, prefixes=filename_prefixes)
         if source_category is None:
@@ -283,7 +286,12 @@ def convert_document(file_path: Path, output_dir: Path, project_root: Path,
             check_source(record, file_path)
             # R16-8: `shaping verify` stamps the document only from this very record
             yaml_data["readings_sha256"] = sha256(record)
-            body = render_document(record)
+            verified = Path(verification) if verification else None
+            # what the body shows, for `shaping verify` to hold to its verdicts
+            yaml_data["rendered_from"] = rendered_from(record)
+            if decisions := document_decisions(record, verified):
+                yaml_data["decided"] = decisions
+            body = render_document(record, verified)
         output_dir.mkdir(parents=True, exist_ok=True)
         output_file = output_dir / f"{filename}.md"
         # written beside, then moved: a failure halfway leaves no half document
@@ -660,11 +668,8 @@ Examples:
                 convert_sheets(file_path, out_dir, project_root, readings=args.readings,
                                verification=args.verification, **common)
             elif ext in DOCUMENT_SUFFIXES:
-                if args.verification:
-                    results["errors"].append({"file": str(file_path), "error":
-                                              "--verification decides a sheet's form; a document has none"})
-                    continue
-                convert_document(file_path, out_dir, project_root, readings=args.readings, **common)
+                convert_document(file_path, out_dir, project_root, readings=args.readings,
+                                 verification=args.verification, **common)
             elif input_path.is_file():
                 # asked for by name, a file left unconverted is an error (R16-12)
                 results["errors"].append({"file": str(file_path), "error":
