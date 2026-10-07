@@ -211,8 +211,13 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
             names = dataset_names(record, filename)
             datasets = {n: names[n] for n, f in forms.items() if f.form == "dataset"}
             if verification is not None:
-                for n in _decide(yaml_data["classification"], Path(verification), record):
-                    datasets[n] = names[n]
+                decided = _decide(yaml_data["classification"], Path(verification), record)
+                for n, form in decided.items():
+                    if form == "dataset":
+                        datasets[n] = names[n]
+                    else:
+                        # C93: a dataset by nature a person decided knowledge
+                        datasets.pop(n, None)
             # the room the document lands in, as the notary reads it (R18-10)
             ceiling = room_ceiling(output_dir / f"{filename}.md")
             output_dir.mkdir(parents=True, exist_ok=True)
@@ -224,8 +229,8 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
                 # C91: a sheet's section past the room's ceiling is stored as a
                 # dataset, measured as written — as `shaping verify` measures it
                 sizes = section_sizes(partial)
-                over = {n: sizes[n] for n, f in forms.items()
-                        if f.form != "dataset" and n not in datasets and sizes.get(n, 0) > ceiling}
+                over = {n: sizes[n] for n in forms
+                        if n not in datasets and sizes.get(n, 0) > ceiling}
                 if over:
                     notes = {}
                     for entry in yaml_data["classification"]:
@@ -237,6 +242,7 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
                     _write(partial, yaml_data, content, record,
                            datasets | {n: names[n] for n in over}, notes)
                 partial.replace(output_file)
+                _unmade(output_dir, names, set(datasets) | set(over))
             finally:
                 partial.unlink(missing_ok=True)
 
@@ -247,10 +253,21 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
         return False
 
 
-def _decide(entries: list[dict], verification: Path, readings: Path) -> list[int]:
-    """Each ambiguous sheet's form as the notary's record settled it, on the
-    very signals it ruled on: the entry names it and who decided; returns
-    the sheets decided datasets. A record of another source is refused."""
+def _unmade(output_dir: Path, names: dict[int, str], datasets: set[int]) -> None:
+    """C93: a sheet that renders as knowledge leaves no dataset file — its
+    Parquet file, its annex, its card — whatever made it a dataset once."""
+    for n, name in names.items():
+        if n not in datasets:
+            for suffix in (".parquet", ".annex.parquet", ".md"):
+                (output_dir / "_data" / f"{name}{suffix}").unlink(missing_ok=True)
+
+
+def _decide(entries: list[dict], verification: Path, readings: Path) -> dict[int, str]:
+    """Each sheet's form as the notary's record settled it, on the very
+    signals it ruled on: an ambiguous sheet's by a judge or a person, any
+    other's by a person alone (C93); the entry names it and who decided.
+    Returns the sheets decided, by form. A record of another source is
+    refused."""
     try:
         verified = json.loads(verification.read_text(encoding="utf-8"))
         with readings.open(encoding="utf-8") as lines:
@@ -262,18 +279,17 @@ def _decide(entries: list[dict], verification: Path, readings: Path) -> list[int
     if (verified.get("source") or {}).get("sha256") != source:
         raise RecordError(f"{verification.name} verifies another source than {readings.name} reads")
     forms = verified.get("forms") or {}
-    decided = []
+    decided: dict[int, str] = {}
     for entry in entries:
         d = forms.get(f"s{entry['sheet']}")
-        if (entry["form"] != "ambiguous" or "stored" in entry or not isinstance(d, dict)
-                or d.get("signals") != entry["signals"]):
+        if ("stored" in entry or not isinstance(d, dict) or d.get("signals") != entry["signals"]
+                or entry["form"] != "ambiguous" and d.get("by") != "human"):
             continue
         entry["decided"] = d.get("form") or "knowledge"
         entry["by"], entry["who"] = d.get("by"), d.get("who")
         if d.get("note"):
             entry["note"] = d["note"]
-        if entry["decided"] == "dataset":
-            decided.append(entry["sheet"])
+        decided[entry["sheet"]] = entry["decided"]
     return decided
 
 
