@@ -74,7 +74,8 @@ def _paragraph(value: str, indent: str = "") -> str:
 
 
 def _heading(level: int, value: str) -> str:
-    title = " ".join(_escaped(x.strip()) for x in value.splitlines() if x.strip())
+    title = " ".join(_IMAGE.sub("!\\\\[", _escaped(x.strip()))
+                     for x in value.splitlines() if x.strip())
     # a closing run of `#` would be read as the heading's end, not its text
     title = _CLOSING.sub(lambda m: f"{m[1]}{m[2][:-1]}\\#", title)
     return f"{'#' * level} {title}"
@@ -90,8 +91,9 @@ def _table(cells: list[dict]) -> str:
     cols = max(c for _, c in grid)
     lines = []
     for r in range(1, rows + 1):
-        lines.append("| " + " | ".join(cell_text(grid.get((r, c), "")) for c in range(1, cols + 1))
-                     + " |")
+        # an image is fetched on view, in a cell as anywhere (R21b-7)
+        lines.append("| " + " | ".join(_IMAGE.sub("!\\\\[", cell_text(grid.get((r, c), "")))
+                                       for c in range(1, cols + 1)) + " |")
         if r == 1:
             lines.append("| " + " | ".join(["---"] * cols) + " |")
     return "\n".join(lines)
@@ -201,12 +203,25 @@ def _over(unit: dict, shown: dict, verdicts: list[dict]) -> list[dict]:
             raise RecordError(f"the verdict at {v['ref']} names block {exc.args[0]}, which "
                               "the readings do not hold") from exc
         new = ([regions[i] | {"text": x["text"]} for i, x in zip(sorted(span), picked, strict=True)]
-               if len(span) == len(picked) else picked)
+               if len(span) == len(picked) else [_into(regions, at, x) for x in picked])
         changes.append((at, len(span), new))
     # from the last stretch to the first: each splice leaves the others' places
     for at, length, new in sorted(changes, key=lambda c: c[0], reverse=True):
         regions[at:at + length] = new
     return regions
+
+
+def _into(regions: list[dict], at: int, block: dict) -> dict:
+    """A picked reader's cell, in the table it lands in: the shown table's
+    locator, its own place on the grid — under its reader's locator the
+    renderer would cut the table around it (R21b-2)."""
+    m = _CELL.fullmatch(block["role"])
+    near = [regions[i] for i in (at, at - 1) if 0 <= i < len(regions)
+            and _CELL.fullmatch(regions[i]["role"])]
+    if m is None or not near:
+        return block
+    table = near[0]["ref"].split(".")[0]
+    return block | {"ref": f"{table}.r{m[1]}c{m[2]}"}
 
 
 def render(record: Path, verification: Path | None = None) -> str:

@@ -40,6 +40,10 @@ _DEEPEST = 9
 # a table past the grid a spreadsheet holds is no text document's: a 3 KB
 # file repeating a row 10^8 times would hold every copy (R21-7)
 _MAX_ROW, _MAX_COL = 1_048_576, 16_384
+# the cells a table's repeats may copy, past the first of each: rows and
+# columns capped apart still multiply (R21b-1) — a real document repeats a
+# blank, never a hundred thousand filled cells
+_COPIES = 100_000
 # in a paragraph, no text of it: a note's citation and body, a comment, a
 # ruby's reading; a drawing's title and description
 _NOT_TEXT = frozenset({f"{_TEXT}note", f"{_OFFICE}annotation", f"{_OFFICE}annotation-end",
@@ -100,19 +104,23 @@ class _Document:
     def _table(self, node: ET.Element) -> None:
         table = f"t{self._ref()}"
         # a cell spanning rows covers the cells below it: they hold nothing
-        r = 0
+        r, copies = 0, 0
         for row in _rows(node):
             repeat = _count(row, f"{_TABLE}number-rows-repeated")
-            if r + repeat > _MAX_ROW:
-                raise Unreadable(f"too large to read (a table past {_MAX_ROW:,} rows)")
             # a cell repeated across columns is read once
-            texts = [text for cell, times in _cells(row)
-                     for text in [self._cell_text(cell) if cell.tag == f"{_TABLE}table-cell"
-                                  else ""] * times]
-            if not any(t.strip() for t in texts):
-                # empty rows, however many repeated, place nothing
+            cells = [(self._cell_text(cell) if cell.tag == f"{_TABLE}table-cell" else "", times)
+                     for cell, times in _cells(row)]
+            texts = [text for text, times in cells for _ in range(times)]
+            filled = sum(1 for t in texts if t.strip())
+            if not filled:
+                # empty rows, however many repeated, place nothing (R21b-6)
                 r += repeat
                 continue
+            # each filled cell once is the file's own text; the rest are copies
+            copies += filled * repeat - sum(1 for text, _ in cells if text.strip())
+            if r + repeat > _MAX_ROW or copies > _COPIES:
+                raise Unreadable(f"too large to read (a table repeating its cells past "
+                                 f"{_COPIES:,} copies, or {_MAX_ROW:,} rows)")
             for _ in range(repeat):
                 r += 1
                 for col, text in enumerate(texts, 1):

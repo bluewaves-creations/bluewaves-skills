@@ -562,3 +562,38 @@ def test_convert_names_the_reading_shown_and_the_decisions_rendered(make, tmp_pa
     assert "rendered_from: own WordprocessingML\n" in text
     assert "decided:\n- place: '1'\n  reader: python-docx\n" in text
     assert text.endswith("<!-- document 1 -->\n\nVentes\n")
+
+
+class TestReviewBatch21b:
+    def test_a_cell_decided_for_the_other_reader_stays_in_its_table(self, tmp_path):
+        # R21b-2: the picked cell kept its reader's table locator and cut the table in three
+        record = _two(tmp_path / "r.jsonl",
+                      _blocks(("t2.r1c1", "cell r1c1", "Région"), ("t2.r1c2", "cell r1c2", "Ventes"),
+                              ("t2.r2c1", "cell r2c1", "Nord"), ("t2.r3c1", "cell r3c1", "Sud"),
+                              ("t2.r3c2", "cell r3c2", "5 350")),
+                      _blocks(("b2.r1c1", "cell r1c1", "Région"), ("b2.r1c2", "cell r1c2", "Ventes"),
+                              ("b2.r2c1", "cell r2c1", "Nord"), ("b2.r2c2", "cell r2c2", "7 200"),
+                              ("b2.r3c1", "cell r3c1", "Sud"), ("b2.r3c2", "cell r3c2", "5 350")))
+        verified = _verified(tmp_path / "v.json", _judged(
+            "+b2.r2c2", "python-docx", {"own WordprocessingML": [], "python-docx": ["b2.r2c2"]},
+            {"own WordprocessingML": "t2.r3c1"}))
+        assert render(record, verified) == (
+            "<!-- document 1 -->\n\n| Région | Ventes |\n| --- | --- |\n| Nord | 7 200 |\n"
+            "| Sud | 5 350 |\n")
+
+    def test_an_image_stays_text_in_a_heading_and_a_cell(self, tmp_path):
+        # R21b-7
+        record = _record(tmp_path / "r.jsonl", _blocks(
+            ("1", "heading 1", "Bilan ![p](https://tracker.example/h.png)"),
+            ("t2.r1c1", "cell r1c1", "![c](https://tracker.example/c.png)")))
+        assert render(record) == ("<!-- document 1 -->\n\n# Bilan !\\[p](https://tracker.example/h.png)"
+                                  "\n\n| !\\[c](https://tracker.example/c.png) |\n| --- |\n")
+
+    def test_python_docx_abstains_on_a_document_part_it_cannot_place(self, make, tmp_path,
+                                                                     monkeypatch):
+        # R21b-5: a document element python-docx knows no body of
+        class Bare:
+            element = object()
+        monkeypatch.setattr(python_docx_reader.docx, "Document", lambda path: Bare())
+        with pytest.raises(Unreadable, match="no body"):
+            python_docx_reader.read(make(PLAIN))

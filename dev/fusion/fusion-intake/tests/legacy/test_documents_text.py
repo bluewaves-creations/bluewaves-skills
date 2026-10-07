@@ -348,3 +348,33 @@ def test_a_figure_caption_is_read():
         {"t": "Str", "c": "Graphique"}, {"t": "Space"}, {"t": "Str", "c": "3"}]}]],
         [{"t": "Plain", "c": [{"t": "Str", "c": "corps"}]}]]}]
     assert [r["text"] for r in pandoc._Blocks(tree).regions] == ["Graphique 3", "corps"]
+
+
+class TestReviewBatch21b:
+    def test_cells_repeated_both_ways_stop_at_a_budget_of_copies(self, make):
+        # R21b-1: 100 columns × 30,000 rows passed both caps, near 1 GB
+        row = ('<table:table><table:table-row table:number-rows-repeated="30000"><table:table-cell '
+               f'table:number-columns-repeated="100">{p("x 1")}</table:table-cell>'
+               "</table:table-row></table:table>")
+        with pytest.raises(Unreadable, match="too large to read"):
+            odf_text.read(make(row))
+
+    def test_empty_rows_repeated_to_the_grid_place_nothing(self, make):
+        # R21b-6: the shape Calc writes after a table's content
+        table = ("<table:table><table:table-row>"
+                 f"<table:table-cell>{p('x 1')}</table:table-cell></table:table-row>"
+                 '<table:table-row table:number-rows-repeated="1048576"><table:table-cell/>'
+                 "</table:table-row></table:table>")
+        assert blocks(odf_text.read(make(table))) == [("cell r1c1", "x 1")]
+
+    def test_plain_ends_a_tracked_deletion(self, tmp_path):
+        # R21b-4: `\plain` resets every character property, `\deleted` with them
+        path = tmp_path / "note.rtf"
+        path.write_bytes(rb"{\rtf1\ansi Le total \deleted 12 550\plain  13 100 euros.\par}")
+        assert [r["text"] for r in striprtf_reader.read(path)["regions"]] == [
+            "Le total  13 100 euros."]
+
+    def test_binary_data_is_never_read_as_groups(self, tmp_path):
+        path = tmp_path / "note.rtf"
+        path.write_bytes(rb"{\rtf1\ansi {\deleted A \bin3 }}} B}\par Suite 7\par}")
+        assert [r["text"] for r in striprtf_reader.read(path)["regions"]] == ["Suite 7"]

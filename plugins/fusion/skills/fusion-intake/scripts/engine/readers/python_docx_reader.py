@@ -84,7 +84,8 @@ def read(path: Path) -> dict:
         # error, a missing part, a content type it refuses, lxml's parse
         # error on a cut part (no ValueError, R21-1): the file's fault
         document = docx.Document(str(path))
-        body = document.element.body
+        # a document element of another namespace has no body python-docx knows (R21b-5)
+        body = getattr(document.element, "body", None)
     except (ValueError, KeyError, OSError, zipfile.BadZipFile, PackageNotFoundError,
             etree.LxmlError) as exc:
         raise Unreadable(f"unreadable (python-docx: {exc.__class__.__name__}: {exc})") from exc

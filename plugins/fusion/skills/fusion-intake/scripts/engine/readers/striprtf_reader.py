@@ -33,17 +33,29 @@ _TOKEN = re.compile(r"\\([a-zA-Z]+)(-?[0-9]+)? ?|\\'[0-9a-fA-F]{2}|\\.|[{}]|[^\\
 def without_deletions(rtf: str) -> str:
     """The RTF with the text of its tracked deletions taken out (`\\deleted`,
     a revision mark): striprtf would read it as the document's (R21-6). A
-    deletion holds through its group, or until `\\deleted0`; control words in
-    it stay, so a deleted paragraph's mark still ends a paragraph."""
-    out, stack, deleted = [], [], False
-    for m in _TOKEN.finditer(rtf):
+    deletion holds through its group, until `\\deleted0`, or until `\\plain`
+    resets every character property (R21b-4); control words in it stay, so a
+    deleted paragraph's mark still ends a paragraph. `\\binN`'s N bytes are
+    data, never groups or text."""
+    out, stack, deleted, at = [], [], False, 0
+    while (m := _TOKEN.match(rtf, at)) is not None:
         token, word = m[0], m[1]
+        at = m.end()
+        if word == "bin" and m[2] is not None and int(m[2]) > 0:
+            # its bytes are skipped whole, kept outside a deletion
+            data = rtf[at:at + int(m[2])]
+            at += len(data)
+            if not deleted:
+                out.append(token + data)
+            continue
         if token == "{":
             stack.append(deleted)
         elif token == "}":
             deleted = stack.pop() if stack else False
         elif word == "deleted":
             deleted = m[2] != "0"
+        elif word == "plain":
+            deleted = False
         # a character, a hex char, an escaped brace, a Unicode char: its text;
         # `\\` before a line break is a paragraph's mark, as `\\par` is
         elif deleted and (word is None and token not in ("\\*", "\\\n", "\\\r")
