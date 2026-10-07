@@ -172,8 +172,23 @@ class TestSignals:
     def test_a_column_storing_two_kinds_is_mixed(self, tmp_path):
         cells = [_c for _c in _orders() if _c["ref"] != "D7"] + [_cell("D7", "s", "n/a")]
         got = _classify(tmp_path, _sheet(cells))
-        assert got[1] == classify.Form("knowledge", ["one header row", "mixed columns: D",
+        # records, keyed, with one column storing two kinds: both ways
+        assert got[1] == classify.Form("ambiguous", ["one header row", "mixed columns: D",
                                                      "unique IDs: A"])
+
+    def test_without_a_key_mixed_columns_are_knowledge(self, tmp_path):
+        cells = [_cell("A1", "s", "Poste"), _cell("B1", "s", "Montant"),
+                 _cell("A2", "s", "Ventes"), _cell("B2", "n", "12"),
+                 _cell("A3", "s", "Achats"), _cell("B3", "s", "n/a")]
+        assert _classify(tmp_path, _sheet(cells))[1] == classify.Form(
+            "knowledge", ["one header row", "mixed columns: B", "no unique IDs"])
+
+    def test_a_title_over_a_keyed_table_points_both_ways(self, tmp_path):
+        cells = [_cell("A1", "s", "Commandes 2025")] + [
+            _cell(c["ref"][0] + str(int(c["ref"][1:]) + 1), c["type"], c["text"]) for c in _orders()]
+        got = _classify(tmp_path, _sheet(cells))[1]
+        assert got == classify.Form("ambiguous", ["header rows: 2", "uniform columns",
+                                                  "unique IDs: A"])
 
     def test_an_error_is_no_kind(self, tmp_path):
         cells = [_c for _c in _orders() if _c["ref"] != "E7"] + [_cell("E7", "e", "#DIV/0!")]
@@ -193,6 +208,28 @@ class TestSignals:
         cells = [_cell("A1", "s", "Poste")] + [_cell(f"A{r}", "s", f"  Poste {r}") for r in (2, 3, 4)]
         assert not any(s.startswith("indented") for s in _classify(tmp_path, _sheet(cells))[1].signals)
 
+    def test_a_total_above_its_rows_is_a_subtotal_too(self, tmp_path):
+        cells = [c for c in _orders() if c["ref"] != "E2"] + [
+            _cell("E2", "n", "1", "=SUM(E3:E51)")]
+        assert "subtotal rows: 2" in _classify(tmp_path, _sheet(cells))[1].signals
+
+    def test_a_sum_of_another_column_or_its_own_row_is_no_subtotal(self, tmp_path):
+        cells = _orders() + [_cell("F1", "s", "Somme"), _cell("F2", "n", "1", "=SUM(E3:E9)"),
+                             _cell("G1", "s", "Boucle"), _cell("G3", "n", "1", "=SUM(G2:G4)")]
+        assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
+
+    def test_a_cell_named_by_its_own_row_and_one_other_is_no_assumption(self, tmp_path):
+        cells = _orders() + [_cell("G1", "s", "Taux"), _cell("G2", "n", "0.2"),
+                             _cell("F1", "s", "Taxe"), _cell("F2", "n", "1", "=E2*G2"),
+                             _cell("F3", "n", "1", "=E3*G2")]
+        assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
+
+    def test_two_formulas_of_one_row_are_one_row(self, tmp_path):
+        cells = _orders() + [_cell("G1", "s", "Taux"), _cell("G2", "n", "0.2"),
+                             _cell("F1", "s", "Taxe"), _cell("F3", "n", "1", "=E3*G2"),
+                             _cell("H1", "s", "Taxe bis"), _cell("H3", "n", "1", "=E3+G2")]
+        assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
+
     def test_a_running_total_feeds_no_assumption(self, tmp_path):
         cells = _orders() + [_cell("F1", "s", "Cumul"), _cell("F2", "n", "1", "=E2")]
         cells += [_cell(f"F{r}", "n", "1", f"=F{r - 1}+E{r}") for r in range(3, 52)]
@@ -210,7 +247,8 @@ class TestSignals:
         assert "assumption" not in " ".join(_classify(tmp_path, _sheet(cells))[1].signals)
 
     def test_a_reference_inside_a_string_or_a_function_name_is_none(self, tmp_path):
-        cells = _orders() + [_cell("G2", "n", "3"), _cell("F1", "s", "Log")]
+        # a function's name is no cell, even where the sheet holds that cell
+        cells = _orders() + [_cell("G2", "n", "3"), _cell("LOG10", "n", "3"), _cell("F1", "s", "Log")]
         cells += [_cell(f"F{r}", "n", "1", f'=LOG10(E{r})&"G2"') for r in range(2, 52)]
         assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
 

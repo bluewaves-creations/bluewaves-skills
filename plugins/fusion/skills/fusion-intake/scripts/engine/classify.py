@@ -20,18 +20,20 @@ signals a reading raises:
                        codes (`CMD-0001`, `007`) in any order, whole numbers
                        only as a rising sequence (a count may be distinct by
                        chance), never a computed value, over 10 rows or more
-    subtotal rows: 5, 8  a SUM, SUBTOTAL or AGGREGATE over the rows above it,
-                       in its own column; it is no record, so holds no ID
+    subtotal rows: 5, 8  a SUM, SUBTOTAL or AGGREGATE over other rows of its
+                       own column, above or below; it is no record, so holds
+                       no ID
     indented labels: A   some labels of a column indented, others not
     assumption cells: B2 a constant (or a cell of another sheet) that formulas
                        of two other rows or more name by itself
     free text: B         a column holding prose in most record rows
 
-The form: prose is knowledge, whatever else holds; one header row, uniform
-columns and unique IDs make a dataset unless a signal of knowledge points
-the other way — then, or when readings classify apart, it is ambiguous and
-goes to judgment (C92); anything else is knowledge, the side whose mistake
-costs least (ADR "Knowledge or dataset").
+The form: prose is knowledge, whatever else holds. A key column is what
+makes records: without one, knowledge, the side whose mistake costs least
+(ADR "Knowledge or dataset"). With one, a dataset when its header is one row,
+its columns each of one kind and no subtotal, indented label or assumption
+stands; anything less points both ways and is ambiguous, judged (C92) — as
+is a sheet whose readings classify apart.
 
 The record is read twice, a sheet never held whole: once for where each
 header ends and what formulas name, once for its columns. Stdlib only."""
@@ -231,7 +233,7 @@ class _Reading:
         if not _TOTAL.search(bare):
             return False
         here = _letters(col)
-        return any(m[1] is None and m[2] == m[4] == here and int(m[5]) < row
+        return any(m[1] is None and m[2] == m[4] == here and not int(m[3]) <= row <= int(m[5])
                    for m in _REFERENCE.finditer(bare) if m[4] is not None)
 
     def form(self) -> Form:
@@ -245,7 +247,6 @@ class _Reading:
         keys = sorted(c for c, col in self.columns.items()
                       if self.records >= KEY_ROWS and col.unique(self.records))
         signals.append(f"unique IDs: {_letters(keys[0])}" if keys else "no unique IDs")
-        knowledge = header > 1
         if self.subtotals:
             signals.append(f"subtotal rows: {_shown([str(r) for r in self.subtotals])}")
         if indented := [c for c, col in self.columns.items() if col.indented >= 2 and col.flush]:
@@ -254,15 +255,15 @@ class _Reading:
                           if first == -1 and ("!" in n or n in self.constants)), key=_order)
         if assumed:
             signals.append(f"assumption cells: {_shown(assumed)}")
-        knowledge = knowledge or bool(self.subtotals or indented or assumed)
+        knowledge = bool(self.subtotals or indented or assumed)
         prose = [c for c, col in self.columns.items() if col.prose * 2 > self.records > 0]
         if prose:
             signals.append(f"free text: {_columns(prose)}")
             return Form("knowledge", signals)
-        dataset = header == 1 and not mixed and bool(keys)
-        if dataset and knowledge:
-            return Form("ambiguous", signals)
-        return Form("dataset" if dataset else "knowledge", signals)
+        if not keys:
+            return Form("knowledge", signals)
+        clean = header == 1 and not mixed and not knowledge
+        return Form("dataset" if clean else "ambiguous", signals)
 
 
 def _cells(unit: dict) -> list[list[dict]]:
