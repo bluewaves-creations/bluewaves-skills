@@ -22,6 +22,7 @@ rows — so no sheet is ever held whole, however many blocks it spans."""
 import hashlib
 import json
 import re
+import unicodedata
 from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
@@ -201,6 +202,33 @@ def check_source(record: Path, source: Path) -> None:
             raise RecordError(f"{record.name}: not a {SCHEMA} record") from exc
     if sha256(source) != recorded:
         raise RecordError(f"{record.name} reads another source than {source.name}")
+
+
+def _slug(name: str) -> str:
+    folded = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
+
+
+def is_delimited(path: Path) -> bool:
+    """Read by a delimited file's reader — ours or DuckDB, which reads nothing
+    else (R17b-2) — whatever the file's suffix (a `.txt` of tab text, 18.4).
+    `shaping verify` settles `locales` only from ours."""
+    return any(r.get("engine") in ("delimited", "duckdb")
+               for unit in _units(path) for r in unit.get("readings") or [])
+
+
+def dataset_names(path: Path, stem: str) -> dict[int, str]:
+    """Each sheet's dataset file name, `stem` the document's: told apart over
+    every sheet of the workbook — never over those one call writes, so a name
+    never depends on the call (R17-3); a delimited file's is `stem` alone."""
+    sheets: dict[int, str] = {}
+    for unit in _units(path):
+        sheets.setdefault(unit["_sheet"], unit.get("name", ""))
+    if is_delimited(path):
+        return {n: stem for n in sheets}
+    slugs = {n: _slug(name) or f"sheet-{n}" for n, name in sheets.items()}
+    taken = list(slugs.values())
+    return {n: f"{stem}-{s}" + (f"-{n}" if taken.count(s) > 1 else "") for n, s in slugs.items()}
 
 
 class _Sheet(NamedTuple):
