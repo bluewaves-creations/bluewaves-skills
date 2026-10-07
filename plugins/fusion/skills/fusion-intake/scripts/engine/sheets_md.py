@@ -228,7 +228,16 @@ def dataset_names(path: Path, stem: str) -> dict[int, str]:
         return {n: stem for n in sheets}
     slugs = {n: _slug(name) or f"sheet-{n}" for n, name in sheets.items()}
     taken = list(slugs.values())
-    return {n: f"{stem}-{s}" + (f"-{n}" if taken.count(s) > 1 else "") for n, s in slugs.items()}
+    names = {n: f"{stem}-{s}" + (f"-{n}" if taken.count(s) > 1 else "") for n, s in slugs.items()}
+    # a numbered name may still meet a neighbour's own (`Parts` 1 and `Parts 1`):
+    # numbered again until no two sheets share a file (R19-2)
+    while len(set(names.values())) < len(names):
+        seen: dict[str, int] = {}
+        for n in sorted(names):
+            if names[n] in seen:
+                names[n] = f"{names[n]}-{n}"
+            seen.setdefault(names[n], n)
+    return names
 
 
 # a marker as `shaping verify` finds one: a line of its own, stamped or bare

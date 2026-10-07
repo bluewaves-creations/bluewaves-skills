@@ -242,7 +242,6 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
                     _write(partial, yaml_data, content, record,
                            datasets | {n: names[n] for n in over}, notes)
                 partial.replace(output_file)
-                _unmade(output_dir, names, set(datasets) | set(over))
             finally:
                 partial.unlink(missing_ok=True)
 
@@ -251,15 +250,6 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
     except Exception as e:
         results["errors"].append({"file": str(file_path), "error": str(e)})
         return False
-
-
-def _unmade(output_dir: Path, names: dict[int, str], datasets: set[int]) -> None:
-    """C93: a sheet that renders as knowledge leaves no dataset file — its
-    Parquet file, its annex, its card — whatever made it a dataset once."""
-    for n, name in names.items():
-        if n not in datasets:
-            for suffix in (".parquet", ".annex.parquet", ".md"):
-                (output_dir / "_data" / f"{name}{suffix}").unlink(missing_ok=True)
 
 
 def _decide(entries: list[dict], verification: Path, readings: Path) -> dict[int, str]:
