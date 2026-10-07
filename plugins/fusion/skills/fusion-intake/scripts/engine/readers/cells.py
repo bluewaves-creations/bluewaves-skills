@@ -14,13 +14,13 @@ time or duration), and None when there is no stored value; `"format"`
 says what the cell's number format shows, when it is no plain number."""
 
 import re
-from collections.abc import Callable, Iterable
 from typing import NamedTuple
 
 # a value's text is the content's canonical form (content.py), which the
 # dataset writer prints with too: kept there, stdlib alone, and re-exported
 from content import number as number
 from content import shown as shown
+from content import spans as spans
 
 # ST_Xstring (ECMA-376 §22.9.2.19): a character XML cannot carry is written
 # `_xHHHH_`, and `_x005F_` escapes the `_` of a literal `_xHHHH_`
@@ -86,17 +86,6 @@ def letters(n: int) -> str:
         n, rem = divmod(n - 1, 26)
         out = chr(65 + rem) + out
     return out
-
-
-def spans(numbers: Iterable[int], label: Callable[[int], str] = str) -> list[str]:
-    """Rows or columns as their runs, in order: 2, 7, 8, 9 are `2` and `7:9`."""
-    runs: list[list[int]] = []
-    for n in sorted(set(numbers)):
-        if runs and n == runs[-1][-1] + 1:
-            runs[-1].append(n)
-        else:
-            runs.append([n])
-    return [label(r[0]) if len(r) == 1 else f"{label(r[0])}:{label(r[-1])}" for r in runs]
 
 
 def written(shape: Shape, rows: tuple[int, int] | None = None) -> dict:

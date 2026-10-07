@@ -31,7 +31,7 @@ import datetime as dt
 import hashlib
 import json
 import math
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 VERSION = "shaping.content/1"
 
@@ -108,6 +108,17 @@ def letters(n: int) -> str:
         n, rem = divmod(n - 1, 26)
         out = chr(65 + rem) + out
     return out
+
+
+def spans(numbers: Iterable[int], label: Callable[[int], str] = str) -> list[str]:
+    """Rows or columns as their runs, in order: 2, 7, 8, 9 are `2` and `7:9`."""
+    runs: list[list[int]] = []
+    for n in sorted(set(numbers)):
+        if runs and n == runs[-1][-1] + 1:
+            runs[-1].append(n)
+        else:
+            runs.append([n])
+    return [label(r[0]) if len(r) == 1 else f"{label(r[0])}:{label(r[-1])}" for r in runs]
 
 
 def line(item: list) -> str:
