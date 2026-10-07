@@ -1,0 +1,25 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pytest"]
+# ///
+"""Each script a room runs by itself runs on its own PEP 723 dependencies:
+`tests/run.sh` gives the suite the union of every script's, so an import
+reaching past a script's own (PyMuPDF through `readers`, batch 19) passes
+the suite and fails in a room. Here each runs alone, through `uv run`."""
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+SCRIPTS = Path(__file__).parent.parent / "scripts"
+
+
+@pytest.mark.skipif(shutil.which("uv") is None, reason="uv runs the scripts")
+@pytest.mark.parametrize("script", ["write_dataset.py", "write_card.py", "content.py",
+                                    "sheets_md.py", "classify.py"])
+def test_a_script_imports_on_its_own_dependencies(script):
+    run = subprocess.run(["uv", "run", "--quiet", "--no-project", "--script", str(SCRIPTS / script),
+                          "--help"], capture_output=True, text=True, encoding="utf-8", timeout=600)
+    assert "ModuleNotFoundError" not in run.stderr, run.stderr
