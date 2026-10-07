@@ -93,6 +93,10 @@ def workbook():
               "=B{r}*[1]!Change"]
     tokenized = orders() + [cell("C1", "s", "Calcul")] + [
         cell(f"C{r}", "n", "1", scoped[r % len(scoped)].format(r=r)) for r in range(2, 32)]
+    # an array constant inside LET, a bare `.5`, R1C1, a LET's scope (R18d-2, R18d-3)
+    scopes = ["=LET(a,{{1,2}},b,3,a*b*B{r})", "=B{r}*.5", "=R1C1*2+B{r}", "=x*LET(x,1,x)+B{r}"]
+    scoped_calls = orders() + [cell("C1", "s", "Calcul")] + [
+        cell(f"C{r}", "n", "1", scopes[r % len(scopes)].format(r=r)) for r in range(2, 32)]
     apart = orders()
     theirs = [cell("A2", "s", "CMD-0003") if c["ref"] == "A2" else c for c in apart]
     record("workbook", [
@@ -115,6 +119,7 @@ def workbook():
         sheet(17, "Fonctions", functions),
         sheet(18, "Nom défini", named),
         sheet(19, "Noms portés", tokenized),
+        sheet(20, "Portées", scoped_calls),
     ])
     # an xls: xlrd reads no formula, LibreOffice's are taken (as the document shows them)
     bare = [{k: v for k, v in c.items() if k != "formula"} for c in total]

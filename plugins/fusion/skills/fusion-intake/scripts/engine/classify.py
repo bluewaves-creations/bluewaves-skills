@@ -75,6 +75,8 @@ _TOKEN = re.compile(r"""(?P<string>"(?:[^"]|"")*")
     |(?P<other>.)""", re.VERBOSE | re.DOTALL | re.IGNORECASE)
 _PREFIXES = re.compile(r"_xl(?:fn|ws|pm)\.", re.IGNORECASE)
 _CELL_WORD = re.compile(r"\$?[A-Za-z]{1,3}\$?[0-9]+")
+# an R1C1 reference: `R1C1`, `R[-1]C`, `RC[2]` (R18d-3)
+_R1C1 = re.compile(r"R(?:\[-?[0-9]+\]|[0-9]+)?C(?:\[-?[0-9]+\]|[0-9]+)?(?![\w.(!\[])")
 _COLUMN_WORD = re.compile(r"\$?[A-Za-z]{1,3}")
 _BINDERS = {"LET": 2, "LAMBDA": 1}  # every 2nd argument of LET binds, every one of LAMBDA but the last
 
@@ -91,13 +93,13 @@ def _skip_brackets(formula: str, at: int) -> int:
 
 def _labels(formula: str) -> set[str]:
     """The defined names a formula names — `TauxTVA`, `Hyp!TauxTVA`,
-    `'Mes hyp'!TauxTVA`, `[1]!TauxTVA` — never a cell, a range, a function,
-    a table, a string, an error, a boolean, or a name LET or LAMBDA binds."""
-    found: list[tuple[str, str]] = []
-    bound: set[str] = set()
-    # each open call: [binder step or 0, argument index, argument started]
-    calls: list[list[int]] = []
-    sheet = ""
+    `'Mes hyp'!TauxTVA`, `[1]!TauxTVA` — never a cell (A1 or R1C1), a range,
+    a number, a function, a table, a string, an error, a boolean, or a name
+    a LET or LAMBDA binds, inside that very call (R18d-3)."""
+    found: set[str] = set()
+    # each open call: [binder step or 0, argument index, argument started, names it binds]
+    calls: list[list] = []
+    sheet, braces = "", 0
     at = 1 if formula.startswith("=") else 0
     while at < len(formula):
         m = _TOKEN.match(formula, at)
@@ -115,37 +117,45 @@ def _labels(formula: str) -> set[str]:
             if calls:
                 calls[-1][2] = 1
             if nxt == "(":
-                calls.append([_BINDERS.get(word.upper(), 0), 0, 0])
+                calls.append([_BINDERS.get(word.upper(), 0), 0, 0, set()])
                 at += 1
             elif nxt == "!":
                 sheet, at = word + "!", at + 1
                 continue
-            elif nxt == "[":
+            elif nxt == "[" and not _R1C1.match(formula, m.start()):
                 at = _skip_brackets(formula, at)
             elif (starts and nxt == "," and calls[-1][0]
                   and calls[-1][1] % calls[-1][0] == 0):
-                bound.add(word)
-            elif not (word[:1].isdigit() or word[:1] == "$" and word[1:2].isdigit()
+                calls[-1][3].add(word)
+            elif _R1C1.match(formula, m.start()):
+                at = _R1C1.match(formula, m.start()).end()
+            elif not (word[:1].isdigit() or word[:1] in "$." and word[1:2].isdigit()
                       or _CELL_WORD.fullmatch(word) or word.upper() in _BOOLEANS
                       or (_COLUMN_WORD.fullmatch(word) and ":" in (nxt, prev))
-                      or prev == ":" or nxt == ":"):
-                found.append((sheet, word))
+                      or prev == ":" or nxt == ":"
+                      or not sheet and any(word in call[3] for call in calls)):
+                found.add(sheet + word)
             sheet = ""
             continue
         sheet = ""
         # any token but a separator starts its argument: `LET(x+1, …)` binds nothing
         if calls and value not in " ,()":
             calls[-1][2] = 1
-        if value == "[":
+        if value == "{":
+            braces += 1
+        elif value == "}":
+            braces = max(braces - 1, 0)
+        elif value == "[":
             at = _skip_brackets(formula, at - 1)
         elif value == "(":
-            calls.append([0, 0, 0])
+            calls.append([0, 0, 0, set()])
         elif value == ")" and calls:
             calls.pop()
-        elif value == "," and calls:
+        elif value == "," and calls and not braces:
+            # an array constant's commas part no arguments (R18d-2)
             calls[-1][1] += 1
             calls[-1][2] = 0
-    return {s + w for s, w in found if s or w not in bound}
+    return found
 
 
 _BOOLEANS = {"TRUE", "FALSE"}

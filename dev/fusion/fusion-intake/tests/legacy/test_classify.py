@@ -481,3 +481,22 @@ class TestTokenizedNames:
         cells += [_cell(f"F{r}", "n", "1", formula.format(r=r)) for r in range(2, 52)]
         got = _classify(tmp_path, _sheet(cells))[1]
         assert not any("hyp" in s or "TauxTVA" in s or "LETTERS" in s for s in got.signals), got.signals
+
+
+class TestTokenizerFourthPass:
+    """Batch-18 fourth pass (R18d-2, R18d-3): an array constant's commas
+    part no arguments, a bare `.5` is a number, R1C1 is a cell, and a name
+    LET binds is bound inside that LET alone."""
+
+    import pytest
+
+    @pytest.mark.parametrize(("formula", "names"), [
+        ("=LET(a,{1,2},b,3,a*b*Rate)", {"Rate"}),
+        ("=E2*.5+Rate", {"Rate"}),
+        ("=R1C1*2+Rate", {"Rate"}),
+        ("=R[-1]C*Rate", {"Rate"}),
+        ("=x*LET(x,1,x)", {"x"}),
+        ("=LET(x,1,x)+LET(y,2,y*x)", {"x"}),
+    ])
+    def test_the_names_a_formula_names(self, formula, names):
+        assert classify._labels(formula) == names
