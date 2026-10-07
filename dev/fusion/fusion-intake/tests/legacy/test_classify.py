@@ -151,6 +151,34 @@ class TestStyle:
         got = _classify(tmp_path, _sheet(cells))[1]
         assert got.form == "dataset" and got.signals[0] == "one header row"
 
+    def test_a_first_record_spanning_a_year_stays_a_record(self, tmp_path):
+        # R20-2: a text header already labels these columns; `2019 | 2020`
+        # under `Début | Fin` is a contract's span, never a second header
+        cells = [_cell("A1", "s", "Contrat"), _cell("B1", "s", "Début"), _cell("C1", "s", "Fin")]
+        cells += [c for r in range(2, 32) for c in (
+            _cell(f"A{r}", "s", f"C-{r:03d}"), _cell(f"B{r}", "n", "2019" if r == 2 else str(2000 + r % 9)),
+            _cell(f"C{r}", "n", "2020" if r == 2 else "2030"))]
+        got = _classify(tmp_path, _sheet(cells))[1]
+        assert got.form == "dataset" and got.signals[0] == "one header row"
+
+    @pytest.mark.parametrize("row", [
+        [("B2", "n", "2024", "=2023+1"), ("C2", "n", "2025", None)],
+        [("B2", "n", "2024", None)],
+    ], ids=["a year computed", "one year alone"])
+    def test_a_row_of_computed_or_lone_years_is_no_header(self, tmp_path, row):
+        # R20-4: years label a header only two or more, none computed
+        cells = [_cell("A1", "s", "Compte de résultat"), _cell("A2", "s", "Poste")]
+        cells += [_cell(ref, kind, text, formula) for ref, kind, text, formula in row]
+        cells += [_cell("A3", "s", "Ventes"), _cell("B3", "n", "12"), _cell("C3", "n", "13")]
+        assert _classify(tmp_path, _sheet(cells))[1].signals[0] == "one header row"
+
+    @pytest.mark.parametrize("indent", [True, 1.0, "2"], ids=["a boolean", "a float", "a string"])
+    def test_an_indent_that_is_no_whole_number_is_flush(self, tmp_path, indent):
+        # R20-4: a reader writes levels as an int; anything else indents nothing
+        cells = [_cell("A1", "s", "Poste"), _cell("A2", "s", "Ventes") | {"indent": indent},
+                 _cell("A3", "s", "Achats") | {"indent": indent}, _cell("A4", "s", "Total")]
+        assert not any(s.startswith("indented") for s in _classify(tmp_path, _sheet(cells))[1].signals)
+
     def test_an_indent_of_zero_is_flush(self, tmp_path):
         cells = [_cell("A1", "s", "Poste")] + [_cell(f"A{r}", "s", f"Poste {r}") | {"indent": 0}
                                               for r in (2, 3, 4)]

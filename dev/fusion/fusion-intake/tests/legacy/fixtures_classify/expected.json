@@ -236,6 +236,14 @@
     "uniform columns",
     "no unique IDs"
    ]
+  },
+  "24": {
+   "form": "dataset",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A"
+   ]
   }
  }
 }

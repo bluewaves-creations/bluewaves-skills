@@ -205,12 +205,14 @@ def _key(cell: dict) -> str | None:
     return "code" if cell["type"] == "s" and _CODE.fullmatch(text) else None
 
 
-def _years(cells: list[tuple[int, dict]], delimited: bool) -> bool:
+def _years(cells: list[tuple[int, dict]], delimited: bool, headed: set[int]) -> bool:
     """A row whose values that are no text are years labelling its columns:
     two or more, whole, rising one by one from left to right, none computed —
-    a header Excel keeps as numbers (Gaps 18.1), never a first record."""
+    a header Excel keeps as numbers (Gaps 18.1), never a first record. A
+    column a text row above already labels holds no label here: `2019 | 2020`
+    under `Début | Fin` is a span, the first record (R20-2)."""
     found = [(col, c) for col, c in cells if _kind(c, delimited) not in ("s", None)]
-    if len(found) < 2 or any(c.get("formula") is not None or c.get("type") not in ("n", "s")
+    if len(found) < 2 or any(col in headed for col, _ in found) or any(c.get("formula") is not None or c.get("type") not in ("n", "s")
                              or not _YEAR.fullmatch(c.get("text") or "") for _, c in found):
         return False
     years = [int(c["text"]) for _, c in sorted(found, key=lambda x: x[0])]
@@ -290,6 +292,7 @@ class _Reading:
         self.delimited = delimited
         self.first_value: int | None = None
         self.content = 0  # content rows above the first value
+        self.headed: set[int] = set()  # the columns those rows label
         self.first_content = self.last_content = 0
         # a cell named by itself → the row first naming it, or -1 once others do
         self.named: dict[str, int] = {}
@@ -315,11 +318,13 @@ class _Reading:
             if self.first_value is not None:
                 continue
             kinds = [_kind(c, self.delimited) for _, c in rows[row]]
-            if any(k not in ("s", None) for k in kinds) and not _years(rows[row], self.delimited):
+            if any(k not in ("s", None) for k in kinds) and not _years(rows[row], self.delimited,
+                                                                       self.headed):
                 self.first_value = row
             elif any(kinds):
                 self.content += 1
                 self.first_content = self.first_content or row
+                self.headed |= {col for col, c in rows[row] if _kind(c, self.delimited) == "s"}
                 self.last_content = row
 
     def _names(self, row: int, formula: str) -> None:

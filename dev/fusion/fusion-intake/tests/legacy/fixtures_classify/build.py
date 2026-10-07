@@ -112,6 +112,11 @@ def workbook():
                                           cell(f"B{r}", "n", str(r * 10)), cell(f"C{r}", "n", str(r)))]
     gapped = [cell("A1", "s", "Poste"), cell("B1", "n", "2024"), cell("C1", "n", "2026"),
               cell("A2", "s", "Ventes"), cell("B2", "n", "12"), cell("C2", "n", "13")]
+    # R20-2: a first record spanning one year, under a text header: no header
+    spans = [cell("A1", "s", "Contrat"), cell("B1", "s", "Début"), cell("C1", "s", "Fin")] + [
+        x for r in range(2, 32) for x in (cell(f"A{r}", "s", f"C-{r:03d}"),
+                                          cell(f"B{r}", "n", "2019" if r == 2 else "2016"),
+                                          cell(f"C{r}", "n", "2020"))]
     apart = orders()
     theirs = [cell("A2", "s", "CMD-0003") if c["ref"] == "A2" else c for c in apart]
     record("workbook", [
@@ -138,6 +143,7 @@ def workbook():
         sheet(21, "Styles", styled),
         sheet(22, "Années", yearly),
         sheet(23, "Pas des années", gapped),
+        sheet(24, "Contrats", spans),
     ])
     # an xls: xlrd reads no formula, LibreOffice's are taken (as the document shows them)
     bare = [{k: v for k, v in c.items() if k != "formula"} for c in total]
