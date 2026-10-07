@@ -231,6 +231,28 @@ def dataset_names(path: Path, stem: str) -> dict[int, str]:
     return {n: f"{stem}-{s}" + (f"-{n}" if taken.count(s) > 1 else "") for n, s in slugs.items()}
 
 
+# a marker as `shaping verify` finds one: a line of its own, stamped or bare
+_MARKER_LINE = re.compile(r" {0,3}<!-- sheet (\d+)( rows \d+–\d+)?(?: · [^\n]*?)? -->[ \t]*")
+
+
+def section_sizes(document: Path) -> dict[int, int]:
+    """Each sheet's section of a document, in UTF-8 bytes: from its first
+    marker to the next sheet's, every marker counted bare, so a stamp never
+    moves a sheet past the ceiling (shaping-rooms C91). The notary measures
+    alike (its `verify/ceiling.py`); both are held to one vector."""
+    sizes: dict[int, int] = {}
+    current = None
+    with document.open(encoding="utf-8", newline="") as lines:
+        for line in lines:
+            body = line.rstrip("\r\n")
+            if m := _MARKER_LINE.fullmatch(body):
+                current = int(m[1])
+                line = f"<!-- sheet {m[1]}{m[2] or ''} -->" + line[len(body):]
+            if current is not None:
+                sizes[current] = sizes.get(current, 0) + len(line.encode("utf-8"))
+    return sizes
+
+
 class _Sheet(NamedTuple):
     """What one pass over a sheet's units finds before any row is written:
     its width, the columns it hides, and every merge of it — a merge may
@@ -375,14 +397,16 @@ def _body(unit: dict, sheet: _Sheet, sweep: _Sweep, blocked: bool) -> Iterator[s
         yield _line(values)
 
 
-def render(path: Path, datasets: dict[int, str] | None = None) -> Iterator[str]:
+def render(path: Path, datasets: dict[int, str] | None = None,
+           notes: dict[int, str] | None = None) -> Iterator[str]:
     """The document's sheet sections, one chunk at a time. Each sheet opens
     on its `<!-- sheet N -->` marker; a sheet read in row blocks opens each
     block on its own, `<!-- sheet N rows 1001–2000 -->`, so each carries
     its own block's status. A sheet in `datasets` (number → its file's name)
     names its dataset and its annex and shows no cell: its cells are the
-    dataset's, and the notary still stamps each of its markers."""
-    datasets = datasets or {}
+    dataset's, and the notary still stamps each of its markers. `notes` says
+    why one is stored so (C91: over the ceiling)."""
+    datasets, notes = datasets or {}, notes or {}
     plans = _plan(path)
     current, sweep = None, _Sweep(())
     for unit in _units(path):
@@ -403,8 +427,9 @@ def render(path: Path, datasets: dict[int, str] | None = None) -> Iterator[str]:
             yield from _picked(first)
             if n in datasets:
                 current = n
+                why = f" — {notes[n]}" if n in notes else ""
                 yield (f"Stored as a dataset: `_data/{datasets[n]}.parquet`, its cell annex "
-                       f"`_data/{datasets[n]}.annex.parquet` beside it.\n")
+                       f"`_data/{datasets[n]}.annex.parquet` beside it{why}.\n")
                 continue
             if past := [c for c in plans[n].hidden_columns if c > plans[n].width]:
                 yield f"Hidden columns past the table: {_runs(past)}.\n\n"

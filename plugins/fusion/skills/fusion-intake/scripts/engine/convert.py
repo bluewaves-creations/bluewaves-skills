@@ -14,7 +14,9 @@ with YAML front matter. A sheet's cells come from its readings record
 never as a library displays it (C89–C92). Each sheet is classified knowledge
 or dataset from its own structure (`classify.py`), its form and signals in
 the front matter; a dataset sheet's section names its file in place of a
-table. Without `--readings`, convert runs `read.py` itself. Features: extensible extractor registry, progressive
+table, and so does one whose section would pass the room's ceiling
+(`library_ceiling`, 200 KB unset). Without `--readings`, convert runs
+`read.py` itself. Features: extensible extractor registry, progressive
 disclosure.
 
 Usage:
@@ -42,8 +44,9 @@ from typing import Dict, List
 import openpyxl
 
 from classify import classify
+from models import room_ceiling
 from sheets_md import (SHEET_SUFFIXES, RecordError, check_source, dataset_names, render,
-                       sha256, text)
+                       section_sizes, sha256, text)
 
 
 def _today() -> str:
@@ -205,18 +208,28 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
                                            for n, f in sorted(forms.items())]
             names = dataset_names(record, filename)
             datasets = {n: names[n] for n, f in forms.items() if f.form == "dataset"}
+            ceiling = room_ceiling(file_path)
             output_dir.mkdir(parents=True, exist_ok=True)
             output_file = output_dir / f"{filename}.md"
             # written beside, then moved: a failure halfway leaves no half document
             partial = output_dir / f".{filename}.md.partial"
             try:
-                with open(partial, 'w', encoding='utf-8') as f:
-                    f.write("---\n")
-                    f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True, sort_keys=False))
-                    f.write("---\n\n")
-                    f.write(content.rstrip("\n") + "\n\n")
-                    for chunk in render(record, datasets):
-                        f.write(chunk)
+                _write(partial, yaml_data, content, record, datasets, {})
+                # C91: a sheet's section past the room's ceiling is stored as a
+                # dataset, measured as written — as `shaping verify` measures it
+                sizes = section_sizes(partial)
+                over = {n: sizes[n] for n, f in forms.items()
+                        if f.form != "dataset" and sizes.get(n, 0) > ceiling}
+                if over:
+                    notes = {}
+                    for entry in yaml_data["classification"]:
+                        if (n := entry["sheet"]) in over:
+                            entry["stored"] = "dataset"
+                            entry["note"] = f"{entry['form']} by nature, stored as dataset: over ceiling"
+                            notes[n] = (f"{entry['note']} (rendered, it would hold {over[n]:,} bytes; "
+                                        f"the room's ceiling is {ceiling:,})")
+                    _write(partial, yaml_data, content, record,
+                           datasets | {n: names[n] for n in over}, notes)
                 partial.replace(output_file)
             finally:
                 partial.unlink(missing_ok=True)
@@ -226,6 +239,17 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
     except Exception as e:
         results["errors"].append({"file": str(file_path), "error": str(e)})
         return False
+
+
+def _write(path: Path, yaml_data: dict, content: str, record: Path, datasets: dict[int, str],
+           notes: dict[int, str]) -> None:
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write("---\n")
+        f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True, sort_keys=False))
+        f.write("---\n\n")
+        f.write(content.rstrip("\n") + "\n\n")
+        for chunk in render(record, datasets, notes):
+            f.write(chunk)
 
 
 # ---------------------------------------------------------------------------
