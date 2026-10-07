@@ -375,17 +375,23 @@ def _body(unit: dict, sheet: _Sheet, sweep: _Sweep, blocked: bool) -> Iterator[s
         yield _line(values)
 
 
-def render(path: Path) -> Iterator[str]:
+def render(path: Path, datasets: dict[int, str] | None = None) -> Iterator[str]:
     """The document's sheet sections, one chunk at a time. Each sheet opens
     on its `<!-- sheet N -->` marker; a sheet read in row blocks opens each
     block on its own, `<!-- sheet N rows 1001–2000 -->`, so each carries
-    its own block's status."""
+    its own block's status. A sheet in `datasets` (number → its file's name)
+    names its dataset and its annex and shows no cell: its cells are the
+    dataset's, and the notary still stamps each of its markers."""
+    datasets = datasets or {}
     plans = _plan(path)
     current, sweep = None, _Sweep(())
     for unit in _units(path):
         n = unit["_sheet"]
         rows = unit.get("rows")
         marker = f"<!-- sheet {n}" + (f" rows {rows[0]}–{rows[1]}" if rows else "") + " -->\n\n"
+        if n in datasets and n == current:
+            yield "\n" + marker.rstrip("\n") + "\n"
+            continue
         if n != current:
             yield ("" if current is None else "\n") + marker + f"## {text(unit.get('name', ''))}\n\n"
             first = (unit.get("readings") or [{}])[0]
@@ -395,6 +401,11 @@ def render(path: Path) -> Iterator[str]:
             if first.get("default_rows") == "hidden":
                 yield "Rows hidden by default: a row the sheet does not list is hidden.\n\n"
             yield from _picked(first)
+            if n in datasets:
+                current = n
+                yield (f"Stored as a dataset: `_data/{datasets[n]}.parquet`, its cell annex "
+                       f"`_data/{datasets[n]}.annex.parquet` beside it.\n")
+                continue
             if past := [c for c in plans[n].hidden_columns if c > plans[n].width]:
                 yield f"Hidden columns past the table: {_runs(past)}.\n\n"
             current, sweep = n, _Sweep(plans[n].merges)

@@ -11,8 +11,10 @@ Document Conversion Script v2.0
 Converts workbooks (xlsx, xlsm, xls) and delimited text (csv, tsv) to markdown
 with YAML front matter. A sheet's cells come from its readings record
 (`read.py`, rendered by `sheets_md.py`): every cell as the file stores it,
-never as a library displays it (C89–C92). Without `--readings`, convert runs
-`read.py` itself. Features: extensible extractor registry, progressive
+never as a library displays it (C89–C92). Each sheet is classified knowledge
+or dataset from its own structure (`classify.py`), its form and signals in
+the front matter; a dataset sheet's section names its file in place of a
+table. Without `--readings`, convert runs `read.py` itself. Features: extensible extractor registry, progressive
 disclosure.
 
 Usage:
@@ -39,7 +41,9 @@ from typing import Dict, List
 
 import openpyxl
 
-from sheets_md import SHEET_SUFFIXES, RecordError, check_source, render, sha256, text
+from classify import classify
+from sheets_md import (SHEET_SUFFIXES, RecordError, check_source, dataset_names, render,
+                       sha256, text)
 
 
 def _today() -> str:
@@ -194,6 +198,13 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
             # R16-8: the very record this rendering came from — `shaping verify`
             # refuses to stamp the document from another (a re-read, another pick)
             yaml_data["readings_sha256"] = sha256(record)
+            # C90: each sheet's form from its own structure, and why; a file
+            # waiting for its pick has none until it is read under the pick
+            forms = classify(record)
+            yaml_data["classification"] = [{"sheet": n, "form": f.form, "signals": f.signals}
+                                           for n, f in sorted(forms.items())]
+            names = dataset_names(record, filename)
+            datasets = {n: names[n] for n, f in forms.items() if f.form == "dataset"}
             output_dir.mkdir(parents=True, exist_ok=True)
             output_file = output_dir / f"{filename}.md"
             # written beside, then moved: a failure halfway leaves no half document
@@ -204,7 +215,7 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
                     f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True, sort_keys=False))
                     f.write("---\n\n")
                     f.write(content.rstrip("\n") + "\n\n")
-                    for chunk in render(record):
+                    for chunk in render(record, datasets):
                         f.write(chunk)
                 partial.replace(output_file)
             finally:

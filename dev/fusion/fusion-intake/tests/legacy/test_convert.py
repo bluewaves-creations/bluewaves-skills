@@ -288,6 +288,77 @@ class TestGivenReadings:
         assert str(meta["converted_date"]) == "2026-10-06"
 
 
+def _orders(rows=range(2, 52)):
+    cells = [{"ref": "A1", "type": "s", "text": "Commande"}, {"ref": "B1", "type": "s", "text": "Montant"}]
+    for r in rows:
+        cells += [{"ref": f"A{r}", "type": "s", "text": f"CMD-{r:04d}"},
+                  {"ref": f"B{r}", "type": "n", "text": f"{r}.5"}]
+    return cells
+
+
+OWN = {"reader": "own SpreadsheetML", "engine": "sheetml", "version": "1", "lineage": "sheetml"}
+
+
+class TestClassification:
+    """C90 (twin C96's signals): each sheet's form and the signals that
+    decided it, in the front matter; a dataset sheet's section names its
+    file and holds no table."""
+
+    def _convert(self, tmp_project, units):
+        src = tmp_project / "sources" / "data" / "Book.xlsx"
+        src.write_bytes(b"book")
+        record = tmp_project / "book.readings.jsonl"
+        record.write_text("".join(_record(src, units)))
+        out = tmp_project / "library" / "data"
+        assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
+        return (out / "book.md").read_text()
+
+    def test_each_sheet_records_its_form_and_signals(self, tmp_project):
+        notes = {"id": "s2", "kind": "sheet", "name": "Notes", "readings": [
+            OWN | {"regions": [{"ref": "A1", "type": "s", "text": "Brouillon"}]}]}
+        doc = self._convert(tmp_project, [
+            {"id": "s1", "kind": "sheet", "name": "Commandes", "readings": [OWN | {"regions": _orders()}]},
+            notes])
+        assert front_matter(doc)["classification"] == [
+            {"sheet": 1, "form": "dataset",
+             "signals": ["one header row", "uniform columns", "unique IDs: A"]},
+            {"sheet": 2, "form": "knowledge",
+             "signals": ["one header row", "uniform columns", "no unique IDs"]}]
+        # the dataset's section names its file, and shows none of its cells
+        assert ("<!-- sheet 1 -->\n\n## Commandes\n\nStored as a dataset: "
+                "`_data/book-commandes.parquet`, its cell annex "
+                "`_data/book-commandes.annex.parquet` beside it.\n\n<!-- sheet 2 -->") in doc
+        assert "CMD-0002" not in doc
+        assert "| 1 | Brouillon |" in doc
+
+    def test_a_dataset_read_in_row_blocks_keeps_a_marker_per_block(self, tmp_project):
+        # `shaping verify` stamps each block's status on its own marker (16.2)
+        doc = self._convert(tmp_project, [
+            {"id": "s1r1", "kind": "sheet", "name": "Commandes", "rows": [1, 1000],
+             "readings": [OWN | {"regions": _orders(range(2, 1001))}]},
+            {"id": "s1r1001", "kind": "sheet", "name": "Commandes", "rows": [1001, 2000],
+             "readings": [OWN | {"regions": _orders(range(1001, 1201))[2:]}]}])
+        assert front_matter(doc)["classification"][0]["form"] == "dataset"
+        assert doc.endswith("<!-- sheet 1 rows 1–1000 -->\n\n## Commandes\n\nStored as a dataset: "
+                            "`_data/book-commandes.parquet`, its cell annex "
+                            "`_data/book-commandes.annex.parquet` beside it.\n\n"
+                            "<!-- sheet 1 rows 1001–2000 -->\n")
+
+    def test_an_ambiguous_sheet_is_shown_whole_until_judged(self, tmp_project):
+        cells = _orders() + [{"ref": "B52", "type": "n", "text": "1", "formula": "=SUM(B2:B51)"}]
+        doc = self._convert(tmp_project, [
+            {"id": "s1", "kind": "sheet", "name": "Commandes", "readings": [OWN | {"regions": cells}]}])
+        assert front_matter(doc)["classification"][0]["form"] == "ambiguous"
+        assert "| 2 | CMD-0002 | 2.5 |" in doc
+
+    def test_a_file_waiting_for_its_pick_records_no_form(self, tmp_project):
+        waiting = {"id": "s1", "kind": "sheet", "name": "tie.csv", "readings": [
+            {"reader": "own delimited", "engine": "delimited", "version": "1", "lineage": "delimited",
+             "candidates": [{"delimiter": ","}, {"delimiter": ";"}], "regions": []}]}
+        doc = self._convert(tmp_project, [waiting])
+        assert front_matter(doc)["classification"] == []
+
+
 class TestScriptHeader:
     def test_pep723_header_is_runnable(self):
         # The documented invocation is `uv run convert.py …` — a malformed

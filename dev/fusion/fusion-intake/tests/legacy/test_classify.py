@@ -1,0 +1,284 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pytest"]
+# ///
+"""A sheet classified as knowledge or dataset from its own structure (twin
+C90): the signals each come from the readings record, every reading on its
+own, and the form follows from them. A file still waiting for its pick is
+not classified: its cells are not known yet."""
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import classify  # noqa: E402
+
+OWN = {"reader": "own SpreadsheetML", "engine": "sheetml", "version": "1", "lineage": "sheetml"}
+OPX = {"reader": "openpyxl", "engine": "openpyxl", "version": "3.1.5", "lineage": "openpyxl"}
+CSV = {"reader": "own delimited", "engine": "delimited", "version": "1", "lineage": "delimited"}
+DUCK = {"reader": "duckdb", "engine": "duckdb", "version": "2", "lineage": "duckdb"}
+
+
+def _cell(ref, kind, text, formula=None):
+    return {"ref": ref, "type": kind, "text": text} | ({"formula": formula} if formula else {})
+
+
+def _write(tmp_path, units):
+    path = tmp_path / "book.readings.jsonl"
+    head = {"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-preferred",
+            "source": {"path": "book.xlsx", "sha256": hashlib.sha256(b"x").hexdigest()}}
+    lines = [head, *units, {"units": len(units)}]
+    path.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines),
+                    encoding="utf-8")
+    return path
+
+
+def _sheet(cells, uid="s1", name="S", readers=(OWN, OPX), rows=None):
+    return ({"id": uid, "kind": "sheet", "name": name,
+             "readings": [r | {"regions": cells} for r in readers]}
+            | ({"rows": rows} if rows else {}))
+
+
+def _classify(tmp_path, *units):
+    return classify.classify(_write(tmp_path, list(units)))
+
+
+def _orders(n=50):
+    cells = [_cell("A1", "s", "Commande"), _cell("B1", "s", "Date"), _cell("C1", "s", "Fournisseur"),
+             _cell("D1", "s", "Quantité"), _cell("E1", "s", "Montant")]
+    for r in range(2, n + 2):
+        cells += [_cell(f"A{r}", "s", f"CMD-2025-{r - 1:04d}"), _cell(f"B{r}", "d", "2025-03-01"),
+                  _cell(f"C{r}", "s", "Dupont"), _cell(f"D{r}", "n", str(r % 7 + 1)),
+                  _cell(f"E{r}", "n", f"{r * 12.5}")]
+    return cells
+
+
+RISK = "Le fournisseur {n} pourrait livrer le lot en retard d'au moins trois semaines"
+
+
+class TestTheConcreteSheets:
+    """C90's concrete examples, each with the signals that decided it."""
+
+    def test_an_orders_sheet_with_an_order_id_column_is_a_dataset(self, tmp_path):
+        got = _classify(tmp_path, _sheet(_orders()))
+        assert got == {1: classify.Form("dataset", ["one header row", "uniform columns",
+                                                     "unique IDs: A"])}
+
+    def test_a_free_text_register_is_knowledge_across_its_row_blocks(self, tmp_path):
+        units = []
+        for first in (1, 1001, 2001):
+            cells = [] if first > 1 else [_cell("A1", "s", "id"), _cell("B1", "s", "Risque")]
+            for r in range(max(first, 2), first + 1000):
+                cells += [_cell(f"A{r}", "s", f"R-{r - 1:04d}"),
+                          _cell(f"B{r}", "s", RISK.format(n=r))]
+            units.append(_sheet(cells, uid=f"s1r{first}", rows=[first, first + 999]))
+        got = _classify(tmp_path, *units)
+        # a key beside prose does not make the prose data
+        assert got == {1: classify.Form("knowledge", ["one header row", "uniform columns",
+                                                       "unique IDs: A", "free text: B"])}
+
+    def test_a_profit_and_loss_with_subtotals_is_knowledge(self, tmp_path):
+        cells = [_cell("A1", "s", "Compte de résultat (k€)"), _cell("A2", "s", "Poste"),
+                 _cell("B2", "s", "2024"), _cell("C2", "s", "2025")]
+        lines = [(3, "  Ventes produits", "1200", "1300", None),
+                 (4, "  Ventes services", "300", "350", None),
+                 (5, "Chiffre d'affaires", "1500", "1650", "=SUM({c}3:{c}4)"),
+                 (6, "  Achats", "500", "520", None), (7, "  Personnel", "400", "410", None),
+                 (8, "Charges", "900", "930", "=SUM({c}6:{c}7)"),
+                 (9, "Résultat", "600", "720", "={c}5-{c}8")]
+        for r, label, b, c, f in lines:
+            cells += [_cell(f"A{r}", "s", label),
+                      _cell(f"B{r}", "n", b, f and f.format(c="B")),
+                      _cell(f"C{r}", "n", c, f and f.format(c="C"))]
+        got = _classify(tmp_path, _sheet(cells, name="Compte de résultat"))
+        assert got == {1: classify.Form("knowledge", ["header rows: 2", "uniform columns",
+                                                       "no unique IDs", "subtotal rows: 5, 8",
+                                                       "indented labels: A"])}
+
+
+class TestBothWays:
+    """C90 edge: signals that point both ways go to judgment (C92)."""
+
+    def test_a_total_row_under_a_dataset_points_both_ways(self, tmp_path):
+        cells = _orders() + [_cell("A52", "s", "Total"),
+                             _cell("E52", "n", "33000", "=SUM(E2:E51)")]
+        got = _classify(tmp_path, _sheet(cells))
+        # the total row holds no order ID, and is no record to hold one
+        assert got[1] == classify.Form("ambiguous", ["one header row", "uniform columns",
+                                                     "unique IDs: A", "subtotal rows: 52"])
+
+    def test_an_assumption_feeding_formulas_points_both_ways(self, tmp_path):
+        cells = _orders()
+        cells += [_cell("G1", "s", "TVA"), _cell("G2", "n", "0.2")]
+        cells += [_cell(f"F{r}", "n", "1", f"=E{r}*$G$2") for r in range(2, 52)]
+        cells = [c for c in cells if c["ref"] != "F1"] + [_cell("F1", "s", "Taxe")]
+        got = _classify(tmp_path, _sheet(cells))
+        assert got[1].form == "ambiguous"
+        assert "assumption cells: G2" in got[1].signals
+
+    def test_an_assumption_on_another_sheet_is_named_by_it(self, tmp_path):
+        cells = _orders() + [_cell("F1", "s", "Taxe")]
+        cells += [_cell(f"F{r}", "n", "1", f"=E{r}*Hypothèses!$B$2") for r in range(2, 52)]
+        got = _classify(tmp_path, _sheet(cells))
+        assert "assumption cells: Hypothèses!B2" in got[1].signals
+
+    def test_readers_classifying_apart_point_both_ways(self, tmp_path):
+        mine, theirs = _orders(), _orders()
+        theirs[5] = _cell("A2", "s", "CMD-2025-0002")  # a duplicate key in one reading only
+        got = _classify(tmp_path, {"id": "s1", "kind": "sheet", "name": "S", "readings": [
+            OWN | {"regions": mine}, OPX | {"regions": theirs}]})
+        assert got[1] == classify.Form("ambiguous", ["one header row", "uniform columns",
+                                                     "unique IDs: A", "readers classify apart"])
+
+
+class TestSignals:
+    """Each signal, and what must not raise it."""
+
+    def test_uniqueness_among_few_rows_is_no_key(self, tmp_path):
+        got = _classify(tmp_path, _sheet(_orders(9)))
+        assert got[1] == classify.Form("knowledge", ["one header row", "uniform columns",
+                                                     "no unique IDs"])
+
+    def test_distinct_numbers_are_a_key_only_as_a_sequence(self, tmp_path):
+        cells = [_cell("A1", "s", "Catégorie"), _cell("B1", "s", "Nombre")]
+        counts = [40, 12, 33, 7, 18, 25, 3, 11, 29, 14, 2, 9]
+        for r, count in enumerate(counts, start=2):
+            cells += [_cell(f"A{r}", "s", f"Catégorie {chr(63 + r)}"), _cell(f"B{r}", "n", str(count))]
+        assert "no unique IDs" in _classify(tmp_path, _sheet(cells))[1].signals
+        sequence = [c if c["ref"][0] != "B" or c["ref"] == "B1"
+                    else _cell(c["ref"], "n", str(int(c["ref"][1:]) * 10)) for c in cells]
+        assert "unique IDs: B" in _classify(tmp_path, _sheet(sequence))[1].signals
+
+    def test_a_key_with_a_gap_or_a_duplicate_is_none(self, tmp_path):
+        gap = [c for c in _orders() if c["ref"] != "A20"]
+        assert "no unique IDs" in _classify(tmp_path, _sheet(gap))[1].signals
+        twice = [_cell("A20", "s", "CMD-2025-0001") if c["ref"] == "A20" else c for c in _orders()]
+        assert "no unique IDs" in _classify(tmp_path, _sheet(twice))[1].signals
+
+    def test_codes_with_leading_zeros_are_a_key_in_any_order(self, tmp_path):
+        cells = [_cell("A1", "s", "Code")] + [_cell(f"A{r}", "s", f"{(31 - r) * 7:05d}")
+                                              for r in range(2, 22)]
+        assert "unique IDs: A" in _classify(tmp_path, _sheet(cells))[1].signals
+
+    def test_computed_values_are_no_key(self, tmp_path):
+        cells = [_cell("A1", "s", "n")] + [_cell(f"A{r}", "n", str(r), f"=ROW()")
+                                           for r in range(2, 22)]
+        assert "no unique IDs" in _classify(tmp_path, _sheet(cells))[1].signals
+
+    def test_a_column_storing_two_kinds_is_mixed(self, tmp_path):
+        cells = [_c for _c in _orders() if _c["ref"] != "D7"] + [_cell("D7", "s", "n/a")]
+        got = _classify(tmp_path, _sheet(cells))
+        assert got[1] == classify.Form("knowledge", ["one header row", "mixed columns: D",
+                                                     "unique IDs: A"])
+
+    def test_an_error_is_no_kind(self, tmp_path):
+        cells = [_c for _c in _orders() if _c["ref"] != "E7"] + [_cell("E7", "e", "#DIV/0!")]
+        assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
+
+    def test_a_first_row_of_values_is_no_header(self, tmp_path):
+        cells = [_cell(f"A{r}", "n", str(r)) for r in range(1, 30)]
+        assert _classify(tmp_path, _sheet(cells))[1].signals[0] == "no header row"
+
+    def test_text_alone_reads_its_first_row_as_the_header(self, tmp_path):
+        cells = [_cell("A1", "s", "Code"), _cell("B1", "s", "Ville")]
+        cells += [x for r in range(2, 22) for x in (_cell(f"A{r}", "s", f"V{r:03d}"),
+                                                    _cell(f"B{r}", "s", "Lyon"))]
+        assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
+
+    def test_labels_all_indented_alike_are_no_hierarchy(self, tmp_path):
+        cells = [_cell("A1", "s", "Poste")] + [_cell(f"A{r}", "s", f"  Poste {r}") for r in (2, 3, 4)]
+        assert not any(s.startswith("indented") for s in _classify(tmp_path, _sheet(cells))[1].signals)
+
+    def test_a_running_total_feeds_no_assumption(self, tmp_path):
+        cells = _orders() + [_cell("F1", "s", "Cumul"), _cell("F2", "n", "1", "=E2")]
+        cells += [_cell(f"F{r}", "n", "1", f"=F{r - 1}+E{r}") for r in range(3, 52)]
+        assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
+
+    def test_a_cell_named_twice_in_one_row_is_no_assumption(self, tmp_path):
+        cells = _orders() + [_cell("F1", "s", "Double")]
+        cells += [_cell(f"F{r}", "n", "1", f"=E{r}+E{r}*E{r}") for r in range(2, 52)]
+        assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
+
+    def test_a_formula_feeding_formulas_is_no_assumption(self, tmp_path):
+        cells = _orders() + [_cell("G1", "s", "Somme"), _cell("G2", "n", "33000", "=SUM(E2:E51)"),
+                             _cell("F1", "s", "Part")]
+        cells += [_cell(f"F{r}", "n", "0.1", f"=E{r}/$G$2") for r in range(2, 52)]
+        assert "assumption" not in " ".join(_classify(tmp_path, _sheet(cells))[1].signals)
+
+    def test_a_reference_inside_a_string_or_a_function_name_is_none(self, tmp_path):
+        cells = _orders() + [_cell("G2", "n", "3"), _cell("F1", "s", "Log")]
+        cells += [_cell(f"F{r}", "n", "1", f'=LOG10(E{r})&"G2"') for r in range(2, 52)]
+        assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
+
+    def test_long_signal_lists_are_cut(self, tmp_path):
+        cells = [_cell("A1", "s", "Poste"), _cell("B1", "s", "Montant")]
+        for r in range(2, 30):
+            cells += [_cell(f"A{r}", "s", f"P{r}"),
+                      _cell(f"B{r}", "n", "1", f"=SUM(B2:B{r - 1})" if r % 3 == 0 else None)]
+        got = _classify(tmp_path, _sheet(cells))[1]
+        assert "subtotal rows: 3, 6, 9, 12, 15 and 4 more" in got.signals
+
+    def test_a_sheet_without_cells_is_knowledge(self, tmp_path):
+        assert _classify(tmp_path, _sheet([]))[1] == classify.Form("knowledge", ["no cells"])
+
+    def test_every_sheet_is_classified_on_its_own(self, tmp_path):
+        got = _classify(tmp_path, _sheet(_orders(), uid="s1"), _sheet([], uid="s2"))
+        assert [got[1].form, got[2].form] == ["dataset", "knowledge"]
+
+
+class TestReaders:
+    """Each reading classified on its own; a reader that abstains on formulas
+    takes them from the one that reads them, as the document shows them."""
+
+    def test_a_reader_abstaining_on_formulas_takes_the_others(self, tmp_path):
+        cells = _orders() + [_cell("A52", "s", "Total"), _cell("E52", "n", "33000", "=SUM(E2:E51)")]
+        bare = [{k: v for k, v in c.items() if k != "formula"} for c in cells]
+        got = _classify(tmp_path, {"id": "s1", "kind": "sheet", "name": "S", "readings": [
+            {"reader": "xlrd", "engine": "xlrd", "version": "2", "lineage": "xlrd",
+             "abstains": ["formula"], "regions": bare}, OWN | {"regions": cells}]})
+        assert "readers classify apart" not in got[1].signals
+        assert "subtotal rows: 52" in got[1].signals
+
+    def test_one_reader_alone_is_classified(self, tmp_path):
+        assert _classify(tmp_path, _sheet(_orders(), readers=(OWN,)))[1].form == "dataset"
+
+    def test_a_sheet_no_reader_read_is_not_classified(self, tmp_path):
+        assert _classify(tmp_path, {"id": "s1", "kind": "sheet", "name": "S", "readings": []}) == {}
+
+
+class TestDelimited:
+    """C90 edge: a delimited file is classified after it is decoded, from
+    the text its fields hold; its form never changes how it was read."""
+
+    @staticmethod
+    def _csv(rows):
+        cells = []
+        for r, values in enumerate(rows, start=1):
+            cells += [_cell(f"{chr(65 + c)}{r}", "s", v) for c, v in enumerate(values) if v != ""]
+        return cells
+
+    def test_figures_are_one_kind_whatever_their_mark(self, tmp_path):
+        rows = [["id", "montant"]] + [[str(i), f"1 2{i % 10},5"] for i in range(1, 21)]
+        got = _classify(tmp_path, _sheet(self._csv(rows), readers=(CSV, DUCK)))
+        assert got[1] == classify.Form("dataset", ["one header row", "uniform columns",
+                                                    "unique IDs: A"])
+
+    def test_figures_beside_words_are_mixed(self, tmp_path):
+        rows = [["id", "montant"]] + [[str(i), "n/a" if i == 4 else "12"] for i in range(1, 21)]
+        got = _classify(tmp_path, _sheet(self._csv(rows), readers=(CSV, DUCK)))
+        assert "mixed columns: B" in got[1].signals
+
+    def test_a_file_waiting_for_its_pick_is_not_classified(self, tmp_path):
+        waiting = {"id": "s1", "kind": "sheet", "name": "tie.csv", "readings": [
+            CSV | {"candidates": [{"delimiter": ","}, {"delimiter": ";"}], "regions": []}]}
+        assert _classify(tmp_path, waiting) == {}
+
+    def test_classifying_reads_the_record_and_changes_nothing(self, tmp_path):
+        path = _write(tmp_path, [_sheet(_orders())])
+        before = path.read_bytes()
+        classify.classify(path)
+        assert path.read_bytes() == before
