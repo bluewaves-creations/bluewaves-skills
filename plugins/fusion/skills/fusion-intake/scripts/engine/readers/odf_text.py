@@ -1,0 +1,172 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0"]
+# ///
+"""Our own ODF text reader (ODF 1.3 Part 3, §5 and §9): an odt read from
+its `content.xml` with the standard library alone, independent of pandoc.
+
+The body is read in order, one region per block, as our WordprocessingML
+reader lays a docx out (`readers.ooxml_docx`): a paragraph, a heading (its
+outline level), a list item (its depth), or a table cell on the table's
+grid, each with its locator and its role. A paragraph's text is every text
+node it holds, whatever element wraps it — a span, a link, a field, an
+extension such as LibreOffice's content control — save what is no text of
+the paragraph: a note, an annotation, a ruby's reading. `text:s` is its
+spaces, `text:tab` a tab, `text:line-break` a line break. A deletion lives
+in the tracked changes, never in the body, and is not read; a text box is
+read after the paragraph that anchors it. Notes and annotations wait for
+their own reading (batch 22).
+
+What the file cannot back is refused as `Unreadable`, naming the fault; a
+fault of our own code still crashes visibly."""
+
+import xml.etree.ElementTree as ET
+import zipfile
+from collections.abc import Iterator
+from pathlib import Path
+
+from readers import Unreadable
+from readers.sheetml import _broken, _part, _xml
+
+READER = {"reader": "own ODF", "engine": "odf-text", "version": "1", "lineage": "odf-text"}
+
+_OFFICE = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
+_TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
+_TABLE = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
+_DRAW = "{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}"
+_SVG = "{urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0}"
+# a role's level runs 1–9; ODF allows outline levels to 10
+_DEEPEST = 9
+# in a paragraph, no text of it: a note's citation and body, a comment, a
+# ruby's reading; a drawing's title and description
+_NOT_TEXT = frozenset({f"{_TEXT}note", f"{_OFFICE}annotation", f"{_OFFICE}annotation-end",
+                       f"{_TEXT}ruby-text", f"{_SVG}title", f"{_SVG}desc"})
+# in the body, no block of it: the tracked changes keep deleted text, an
+# index its template, the declarations their names
+_NOT_BLOCKS = frozenset({f"{_TEXT}tracked-changes", f"{_OFFICE}forms",
+                         f"{_TEXT}sequence-decls", f"{_TEXT}variable-decls",
+                         f"{_TEXT}user-field-decls", f"{_TEXT}dde-connection-decls",
+                         f"{_TEXT}index-title-template", f"{_TABLE}table-column",
+                         f"{_TABLE}table-columns", f"{_TABLE}table-header-columns"})
+
+
+def _count(node: ET.Element, attr: str) -> int:
+    raw = node.get(attr, "1")
+    return int(raw) if raw.isascii() and raw.isdigit() and int(raw) > 0 else 1
+
+
+class _Document:
+    def __init__(self) -> None:
+        self.regions: list[dict] = []
+        self.count = 0
+
+    def _ref(self) -> str:
+        self.count += 1
+        return str(self.count)
+
+    def blocks(self, container: ET.Element, depth: int = 0) -> None:
+        for child in container:
+            tag = child.tag
+            if tag in _NOT_BLOCKS or tag.endswith("-source"):
+                # an index's `*-source` is its template, never its content
+                continue
+            if tag == f"{_TEXT}p":
+                self._paragraph(child, f"list {min(depth, _DEEPEST)}" if depth else "paragraph")
+            elif tag == f"{_TEXT}h":
+                level = min(_count(child, f"{_TEXT}outline-level"), _DEEPEST)
+                self._paragraph(child, f"heading {level}")
+            elif tag == f"{_TEXT}list":
+                for item in child:
+                    if item.tag in (f"{_TEXT}list-item", f"{_TEXT}list-header"):
+                        self.blocks(item, depth + 1)
+            elif tag == f"{_TABLE}table":
+                self._table(child)
+            else:
+                # a section, an index's body, an extension: what it holds is the body's
+                self.blocks(child, depth)
+
+    def _paragraph(self, node: ET.Element, role: str) -> None:
+        boxes: list[ET.Element] = []
+        text = "".join(_inline(node, boxes))
+        if text.strip():
+            self.regions.append({"ref": self._ref(), "role": role, "text": text})
+        # a text box is read after the paragraph that anchors it
+        for box in boxes:
+            self.blocks(box)
+
+    def _table(self, node: ET.Element) -> None:
+        table = f"t{self._ref()}"
+        # a cell spanning rows covers the cells below it: they hold nothing
+        r = 0
+        for row in _rows(node):
+            repeat = _count(row, f"{_TABLE}number-rows-repeated")
+            texts = [self._cell_text(c) if c.tag == f"{_TABLE}table-cell" else ""
+                     for c in _cells(row)]
+            if not any(t.strip() for t in texts):
+                # empty rows, however many repeated, place nothing
+                r += repeat
+                continue
+            for _ in range(repeat):
+                r += 1
+                for col, text in enumerate(texts, 1):
+                    if text.strip():
+                        self.regions.append({"ref": f"{table}.r{r}c{col}",
+                                             "role": f"cell r{r}c{col}", "text": text})
+
+    def _cell_text(self, cell: ET.Element) -> str:
+        """A cell's blocks, one per line: a table inside it reads into it."""
+        inner = _Document()
+        inner.blocks(cell)
+        return "\n".join(r["text"] for r in inner.regions)
+
+
+def _rows(node: ET.Element) -> Iterator[ET.Element]:
+    for child in node:
+        if child.tag == f"{_TABLE}table-row":
+            yield child
+        elif child.tag in (f"{_TABLE}table-header-rows", f"{_TABLE}table-rows",
+                           f"{_TABLE}table-row-group"):
+            yield from _rows(child)
+
+
+def _cells(row: ET.Element) -> Iterator[ET.Element]:
+    """Each cell once per column it repeats. A cell spanning columns is
+    followed by the covered cells it spans (§9.1.5): each takes one column."""
+    for cell in row:
+        if cell.tag in (f"{_TABLE}table-cell", f"{_TABLE}covered-table-cell"):
+            for _ in range(_count(cell, f"{_TABLE}number-columns-repeated")):
+                yield cell
+
+
+def _inline(node: ET.Element, boxes: list[ET.Element]) -> Iterator[str]:
+    yield node.text or ""
+    for child in node:
+        tag = child.tag
+        if tag == f"{_TEXT}s":
+            yield " " * _count(child, f"{_TEXT}c")
+        elif tag == f"{_TEXT}tab":
+            yield "\t"
+        elif tag == f"{_TEXT}line-break":
+            yield "\n"
+        elif tag == f"{_DRAW}text-box":
+            boxes.append(child)
+        elif tag not in _NOT_TEXT:
+            yield from _inline(child, boxes)
+        yield child.tail or ""
+
+
+def read(path: Path) -> dict:
+    """The document's reading: every block of its text body, in order."""
+    try:
+        z = zipfile.ZipFile(path)
+    except (zipfile.BadZipFile, OSError, ValueError, EOFError) as exc:
+        # what zipfile raises on a file that is no zip, or a cut one
+        raise _broken(exc, path.name) from exc
+    with z:
+        root = _xml(_part(z, "content.xml"), "content.xml")
+    body = root.find(f"{_OFFICE}body/{_OFFICE}text")
+    if body is None:
+        raise Unreadable("unreadable (no text body in content.xml)")
+    doc = _Document()
+    doc.blocks(body)
+    return READER | {"regions": doc.regions}

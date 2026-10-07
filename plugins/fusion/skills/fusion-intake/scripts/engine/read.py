@@ -12,6 +12,7 @@
 #   "duckdb==2.0.0.dev2610011535",
 #   "xlrd==2.0.2",
 #   "python-docx==1.2.0",
+#   "striprtf==0.0.33",
 # ]
 # ///
 """Read a source with every independent reader available — no reconciling.
@@ -29,8 +30,10 @@ A PDF's units are its pages (`p1`…); an image's are its frames (`f1`…),
 read by the pixels' readers alone; a workbook's are its sheets (`s1`…, each
 naming its sheet), read cell by cell by our own SpreadsheetML reader and by
 openpyxl — a sheet past 1,000 rows as one unit per block of rows (`s1r1`,
-`s1r1001`…). A docx is one unit (`d1`), its blocks read in order by our own
-WordprocessingML reader and by python-docx. A csv or tsv is a workbook of one sheet, read by our own
+`s1r1001`…). A docx, an odt or an rtf is one unit (`d1`), its blocks read
+in order by two readers: a docx by our own WordprocessingML reader and
+python-docx, an odt by our own ODF reader and pandoc, an rtf by striprtf and
+pandoc — pandoc where it is installed. A csv or tsv is a workbook of one sheet, read by our own
 decoder and sniffer and by DuckDB `read_csv`; a legacy `.xls` is read by
 xlrd and by LibreOffice (written again as xlsx, read by our reader).
 
@@ -79,10 +82,13 @@ from readers import (  # noqa: E402
     duckdb_csv,
     family,
     libreoffice_xls,
+    odf_text,
     ooxml_docx,
     open_source,
     openpyxl_reader,
+    pandoc,
     python_docx_reader,
+    striprtf_reader,
     qwen,
     sheetml,
     textlayer,
@@ -291,17 +297,30 @@ def read_sheets(path: Path, readers: Sequence | None = None,
         yield from sheet_units(books)
 
 
+def document_readers(path: Path) -> list[tuple[str, object]]:
+    """(name, reader) for each reader of a flowing document, in the order
+    their readings are listed: pandoc only where it is installed."""
+    suffix = path.suffix.lower()
+    first = {".docx": ("own WordprocessingML", ooxml_docx), ".odt": ("own ODF", odf_text),
+             ".rtf": ("striprtf", striprtf_reader)}[suffix]
+    second = ("python-docx", python_docx_reader) if suffix == ".docx" else ("pandoc", pandoc)
+    if second[1] is pandoc and not pandoc.available():
+        print(f"read.py: {path.name}: pandoc is not installed: {first[0]} reads it alone",
+              file=sys.stderr)
+        return [first]
+    return [first, second]
+
+
 def read_document(path: Path) -> list[dict]:
     """A flowing document's one unit, read by each of its readers alone. A
-    reader that fails on the file abstains, saying why; only when both do
-    is the document unreadable."""
+    reader that fails on the file abstains, saying why; only when every one
+    does is the document unreadable."""
     readings, failed = [], []
-    for reader in (ooxml_docx, python_docx_reader):
+    for name, reader in document_readers(path):
         try:
             readings.append(reader.read(path))
         except Unreadable as exc:
-            print(f"read.py: {path.name}: {reader.READER['reader']} abstains: {exc}",
-                  file=sys.stderr)
+            print(f"read.py: {path.name}: {name} abstains: {exc}", file=sys.stderr)
             failed.append(exc)
     if not readings:
         raise failed[0]

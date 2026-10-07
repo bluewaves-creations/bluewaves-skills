@@ -8,10 +8,10 @@
 # ///
 """
 Document Conversion Script v2.0
-Converts workbooks (xlsx, xlsm, xls), delimited text (csv, tsv) and docx to
-markdown with YAML front matter. A docx's blocks come from its readings
-record too (`document_md.py`): headings, paragraphs, list items and tables,
-as our own WordprocessingML reader read them. A sheet's cells come from its readings record
+Converts workbooks (xlsx, xlsm, xls), delimited text (csv, tsv) and flowing
+documents (docx, odt, rtf) to markdown with YAML front matter. A document's
+blocks come from its readings record too (`document_md.py`): headings,
+paragraphs, list items and tables, as its structural reader read them. A sheet's cells come from its readings record
 (`read.py`, rendered by `sheets_md.py`): every cell as the file stores it,
 never as a library displays it (C89–C92). Each sheet is classified knowledge
 or dataset from its own structure (`classify.py`), its form and signals in
@@ -255,7 +255,7 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
         return False
 
 
-DOCUMENT_SUFFIXES = frozenset({".docx"})
+DOCUMENT_SUFFIXES = frozenset({".docx", ".odt", ".rtf"})
 
 
 def convert_document(file_path: Path, output_dir: Path, project_root: Path,

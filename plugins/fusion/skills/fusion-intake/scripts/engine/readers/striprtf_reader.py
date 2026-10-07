@@ -1,0 +1,60 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0", "striprtf==0.0.33"]
+# ///
+"""striprtf as an rtf's first reader (ADR 2026-10-04, readers per family):
+the text striprtf reads, decoded by the file's own code page (`\\ansicpg`),
+laid out as blocks in reading order — a paragraph per line, a table cell
+per field of a table row.
+
+striprtf ends each table cell with `|` and each row with a line break, so
+a line ending on `|` is a row: its fields are its cells, numbered on the
+row as they come (striprtf keeps no span). A literal `|` closing a
+paragraph would read as a row: the blocks it makes still hold the same
+words and numbers, and the notary compares those, never the cut. A list's
+bullet stays in its item's text, as striprtf prints it. Roles are never
+compared; pandoc's are rendered when it read the file."""
+
+from pathlib import Path
+
+from striprtf.striprtf import rtf_to_text
+
+from readers import Unreadable
+
+READER = {"reader": "striprtf", "engine": "striprtf", "version": "0.0.33",
+          "lineage": "striprtf"}
+
+
+def _regions(text: str) -> list[dict]:
+    regions: list[dict] = []
+    table, row = 0, 0
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.endswith("|"):
+            if row == 0:
+                table = n
+            row += 1
+            for c, cell in enumerate(line[:-1].split("|"), 1):
+                if cell.strip():
+                    regions.append({"ref": f"t{table}.r{row}c{c}", "role": f"cell r{row}c{c}",
+                                    "text": cell})
+            continue
+        row = 0
+        if line.strip():
+            regions.append({"ref": str(n), "role": "paragraph", "text": line})
+    return regions
+
+
+def read(path: Path) -> dict:
+    """The document's reading, as striprtf reads it."""
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
+    if not raw.lstrip().startswith(b"{\\rtf"):
+        raise Unreadable("unreadable (no RTF header)")
+    try:
+        # RTF is 7-bit: what lies past ASCII is spelled `\'hh`, decoded by the code page
+        text = rtf_to_text(raw.decode("latin-1"), errors="strict")
+    except (UnicodeDecodeError, ValueError, IndexError) as exc:
+        raise Unreadable(f"unreadable (striprtf: {exc.__class__.__name__}: {exc})") from exc
+    return READER | {"regions": _regions(text)}

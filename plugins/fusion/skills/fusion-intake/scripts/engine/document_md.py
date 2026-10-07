@@ -6,7 +6,9 @@
 """A flowing document's library body, rendered from its readings record
 (task 21.2): the marker `shaping verify` stamps, then every block our own
 reader read, in order — headings, paragraphs, list items, and each table
-on its grid (GFM). python-docx's reading renders only where ours abstained.
+on its grid (GFM). The reading rendered is the one that reads structure:
+ours of a docx or an odt, pandoc's of an rtf (striprtf's is flat text); the
+other renders only where that one is absent.
 
 What a block holds is text, never markup: a paragraph opening on `#`, `-`
 or `1.`, a `<` or a `&`, stays the characters it is. A line break inside a
@@ -19,8 +21,8 @@ from pathlib import Path
 
 from sheets_md import RecordError, text as cell_text
 
-# the reader whose structure is rendered: its roles are read from styles
-STRUCTURAL = "ooxml-docx"
+# the readers whose structure is rendered, first to last
+STRUCTURAL = ("ooxml-docx", "odf-text", "pandoc", "python-docx", "striprtf")
 _CELL = re.compile(r"cell r([1-9][0-9]*)c([1-9][0-9]*)")
 _LEVEL = re.compile(r"(heading|list) ([1-9])")
 # what CommonMark reads as a block's start: a heading, a quote, a list, a
@@ -128,8 +130,9 @@ def render(record: Path) -> str:
     for unit in _units(record):
         number = unit["id"].removeprefix("d")
         readings = unit.get("readings") or []
-        reading = next((r for r in readings if r.get("lineage") == STRUCTURAL),
-                       readings[0] if readings else None)
+        reading = min(readings, default=None,
+                      key=lambda r: STRUCTURAL.index(r["lineage"])
+                      if r.get("lineage") in STRUCTURAL else len(STRUCTURAL))
         body = _rendered(reading["regions"]) if reading is not None else ""
         out.append(f"<!-- document {number} -->\n" + (f"\n{body}\n" if body else ""))
     return "\n".join(out)

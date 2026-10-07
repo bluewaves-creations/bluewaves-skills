@@ -96,7 +96,7 @@ SHEETS = Family("s", "sheet", text_layer=False)
 # a flowing document has no page: one unit, its blocks read in order (21.1)
 DOCUMENTS = Family("d", "document", text_layer=False)
 WORKBOOKS = {".xlsx", ".xlsm"}
-WORD_PROCESSING = {".docx"}
+WORD_PROCESSING = {".docx", ".odt", ".rtf"}
 DELIMITED = {".csv", ".tsv"}
 LEGACY_WORKBOOKS = {".xls"}
 

@@ -19,7 +19,7 @@ exec uv run \
   --with pdfplumber \
   --with beautifulsoup4 \
   --with markdownify \
-  --with striprtf \
+  --with "striprtf==0.0.33" \
   --with extract-msg \
   --with pillow \
   --with pillow-heif \
