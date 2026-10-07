@@ -127,8 +127,8 @@ def _labels(formula: str) -> set[str]:
             elif (starts and nxt == "," and calls[-1][0]
                   and calls[-1][1] % calls[-1][0] == 0):
                 calls[-1][3].add(word)
-            elif _R1C1.match(formula, m.start()):
-                at = _R1C1.match(formula, m.start()).end()
+            elif r1c1 := _R1C1.match(formula, m.start()):
+                at = r1c1.end()
             elif not (word[:1].isdigit() or word[:1] in "$." and word[1:2].isdigit()
                       or _CELL_WORD.fullmatch(word) or word.upper() in _BOOLEANS
                       or (_COLUMN_WORD.fullmatch(word) and ":" in (nxt, prev))
