@@ -283,3 +283,68 @@ def test_an_rtf_renders_from_pandoc_where_it_read(tmp_path):
     record.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines),
                       encoding="utf-8")
     assert render(record) == "<!-- document 1 -->\n\n- Un\n"
+
+
+class TestReviewBatch21:
+    def test_a_repeated_row_past_the_grid_is_too_large_to_read(self, make):
+        # R21-7: a 3 KB file asking a row 10^8 times
+        row = ('<table:table><table:table-row table:number-rows-repeated="100000000">'
+               f"<table:table-cell>{p('x 1')}</table:table-cell></table:table-row></table:table>")
+        with pytest.raises(Unreadable, match="too large to read"):
+            odf_text.read(make(row))
+
+    def test_a_repeated_column_past_the_grid_is_too_large_to_read(self, make):
+        row = ('<table:table><table:table-row><table:table-cell '
+               f'table:number-columns-repeated="20000">{p("x 1")}</table:table-cell>'
+               "</table:table-row></table:table>")
+        with pytest.raises(Unreadable, match="too large to read"):
+            odf_text.read(make(row))
+
+    def test_a_repeated_cell_is_each_column_it_fills(self, make):
+        row = ('<table:table><table:table-row table:number-rows-repeated="2"><table:table-cell '
+               f'table:number-columns-repeated="2">{p("x 1")}</table:table-cell>'
+               "</table:table-row></table:table>")
+        assert blocks(odf_text.read(make(row))) == [
+            ("cell r1c1", "x 1"), ("cell r1c2", "x 1"), ("cell r2c1", "x 1"), ("cell r2c2", "x 1")]
+
+    def test_a_tracked_deletion_in_an_rtf_is_no_text(self, tmp_path):
+        # R21-6: `\deleted` text was read as the document's, by both readers
+        path = tmp_path / "note.rtf"
+        path.write_bytes(rb"{\rtf1\ansi\ansicpg1252{\*\revtbl{Unknown;}{Reviewer;}}"
+                         rb"\pard Le total atteint {\deleted\revauth1 12 550} {\revised 13 100}"
+                         rb" euros.\par\pard Puis \deleted retir\'e9 4\deleted0 gard\'e9 5.\par}")
+        assert [r["text"] for r in striprtf_reader.read(path)["regions"]] == [
+            "Le total atteint  13 100 euros.", "Puis gardé 5."]
+
+    @needs_pandoc
+    def test_pandoc_abstains_on_a_tracked_rtf_deletion(self, tmp_path):
+        # it reads a deletion as struck text, which a strike also is: it cannot tell
+        path = tmp_path / "note.rtf"
+        path.write_bytes(rb"{\rtf1\ansi Le total {\deleted 12 550} 13 100.\par}")
+        with pytest.raises(Unreadable, match="tracked deletion"):
+            pandoc.read(path)
+
+    @needs_pandoc
+    def test_pandoc_abstains_on_a_code_page_it_cannot_decode(self, tmp_path):
+        # R21-5: pandoc 3.12 reads cp1251 as cp1252 and only warns
+        path = tmp_path / "note.rtf"
+        path.write_bytes(rb"{\rtf1\ansi\ansicpg1251 \'c4\'e0 5\par}")
+        with pytest.raises(Unreadable, match="code page 1251"):
+            pandoc.read(path)
+        assert [r["text"] for r in striprtf_reader.read(path)["regions"]] == ["Да 5"]
+
+    @needs_pandoc
+    def test_a_path_like_an_option_is_still_a_path(self, tmp_path, monkeypatch):
+        # R21-14
+        monkeypatch.chdir(tmp_path)
+        path = Path("-note.rtf")
+        path.write_bytes(rb"{\rtf1\ansi Bilan 12\par}")
+        assert [r["text"] for r in pandoc.read(path)["regions"]] == ["Bilan 12"]
+
+
+def test_a_figure_caption_is_read():
+    # R21-11: a Figure's caption, as a Table's
+    tree = [{"t": "Figure", "c": [["", [], []], [None, [{"t": "Plain", "c": [
+        {"t": "Str", "c": "Graphique"}, {"t": "Space"}, {"t": "Str", "c": "3"}]}]],
+        [{"t": "Plain", "c": [{"t": "Str", "c": "corps"}]}]]}]
+    assert [r["text"] for r in pandoc._Blocks(tree).regions] == ["Graphique 3", "corps"]

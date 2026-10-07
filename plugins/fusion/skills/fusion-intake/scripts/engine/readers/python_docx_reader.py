@@ -23,6 +23,7 @@ from pathlib import Path
 
 import docx
 from docx.document import Document
+from lxml import etree
 from docx.opc.exceptions import PackageNotFoundError
 from docx.oxml.ns import qn
 from docx.table import Table
@@ -55,9 +56,9 @@ def _role(paragraph: Paragraph) -> str:
     return "paragraph"
 
 
-def _regions(document: Document) -> list[dict]:
+def _regions(document: Document, body) -> list[dict]:
     regions: list[dict] = []
-    for n, block in enumerate(_blocks(document, document.element.body), 1):
+    for n, block in enumerate(_blocks(document, body), 1):
         if isinstance(block, Paragraph):
             if block.text.strip():
                 regions.append({"ref": f"b{n}", "role": _role(block), "text": block.text})
@@ -80,7 +81,13 @@ def read(path: Path) -> dict:
     """The document's reading, as python-docx reads it."""
     try:
         # python-docx raises what it will on a file it cannot open — a zip
-        # error, a missing part, a content type it refuses: the file's fault
-        return READER | {"regions": _regions(docx.Document(str(path)))}
-    except (ValueError, KeyError, OSError, zipfile.BadZipFile, PackageNotFoundError) as exc:
+        # error, a missing part, a content type it refuses, lxml's parse
+        # error on a cut part (no ValueError, R21-1): the file's fault
+        document = docx.Document(str(path))
+        body = document.element.body
+    except (ValueError, KeyError, OSError, zipfile.BadZipFile, PackageNotFoundError,
+            etree.LxmlError) as exc:
         raise Unreadable(f"unreadable (python-docx: {exc.__class__.__name__}: {exc})") from exc
+    if body is None:
+        raise Unreadable("unreadable (python-docx: no body in the document part)")
+    return READER | {"regions": _regions(document, body)}

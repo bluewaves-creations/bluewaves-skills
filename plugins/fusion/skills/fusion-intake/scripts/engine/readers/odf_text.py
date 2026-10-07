@@ -37,6 +37,9 @@ _DRAW = "{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}"
 _SVG = "{urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0}"
 # a role's level runs 1–9; ODF allows outline levels to 10
 _DEEPEST = 9
+# a table past the grid a spreadsheet holds is no text document's: a 3 KB
+# file repeating a row 10^8 times would hold every copy (R21-7)
+_MAX_ROW, _MAX_COL = 1_048_576, 16_384
 # in a paragraph, no text of it: a note's citation and body, a comment, a
 # ruby's reading; a drawing's title and description
 _NOT_TEXT = frozenset({f"{_TEXT}note", f"{_OFFICE}annotation", f"{_OFFICE}annotation-end",
@@ -100,8 +103,12 @@ class _Document:
         r = 0
         for row in _rows(node):
             repeat = _count(row, f"{_TABLE}number-rows-repeated")
-            texts = [self._cell_text(c) if c.tag == f"{_TABLE}table-cell" else ""
-                     for c in _cells(row)]
+            if r + repeat > _MAX_ROW:
+                raise Unreadable(f"too large to read (a table past {_MAX_ROW:,} rows)")
+            # a cell repeated across columns is read once
+            texts = [text for cell, times in _cells(row)
+                     for text in [self._cell_text(cell) if cell.tag == f"{_TABLE}table-cell"
+                                  else ""] * times]
             if not any(t.strip() for t in texts):
                 # empty rows, however many repeated, place nothing
                 r += repeat
@@ -129,13 +136,17 @@ def _rows(node: ET.Element) -> Iterator[ET.Element]:
             yield from _rows(child)
 
 
-def _cells(row: ET.Element) -> Iterator[ET.Element]:
-    """Each cell once per column it repeats. A cell spanning columns is
-    followed by the covered cells it spans (§9.1.5): each takes one column."""
+def _cells(row: ET.Element) -> Iterator[tuple[ET.Element, int]]:
+    """Each cell with the columns it repeats over. A cell spanning columns
+    is followed by the covered cells it spans (§9.1.5): each takes one."""
+    columns = 0
     for cell in row:
         if cell.tag in (f"{_TABLE}table-cell", f"{_TABLE}covered-table-cell"):
-            for _ in range(_count(cell, f"{_TABLE}number-columns-repeated")):
-                yield cell
+            times = _count(cell, f"{_TABLE}number-columns-repeated")
+            columns += times
+            if columns > _MAX_COL:
+                raise Unreadable(f"too large to read (a table past {_MAX_COL:,} columns)")
+            yield cell, times
 
 
 def _inline(node: ET.Element, boxes: list[ET.Element]) -> Iterator[str]:

@@ -407,3 +407,28 @@ def test_convert_renders_a_docx_from_its_readings(make, tmp_path):
     assert "\n<!-- document 1 -->\n\n# Bilan 2026\n\nLe chiffre atteint 12 550 €.\n\n- Un\n" in text
     assert "| Large |  | C |\n" in text
     assert text.endswith("Dans un contrôle 33\n\nFin 99\n")
+
+
+class TestReviewBatch21:
+    def test_python_docx_abstains_on_a_part_it_cannot_parse(self, make, tmp_path):
+        # R21-1: lxml's XMLSyntaxError is no ValueError — it escaped as a traceback
+        path = make(PLAIN)
+        broken = tmp_path / "broken.docx"
+        with zipfile.ZipFile(path) as src, zipfile.ZipFile(broken, "w") as z:
+            for info in src.infolist():
+                data = src.read(info)
+                z.writestr(info, data[:-30] if info.filename == "word/document.xml" else data)
+        with pytest.raises(Unreadable, match="python-docx"):
+            python_docx_reader.read(broken)
+
+    def test_python_docx_abstains_on_a_document_with_no_body(self, tmp_path):
+        path = docx(tmp_path / "note.docx", "")
+        with zipfile.ZipFile(path) as src:
+            parts = {i.filename: src.read(i) for i in src.infolist()}
+        parts["word/document.xml"] = parts["word/document.xml"].replace(
+            b"<w:body><w:sectPr/></w:body>", b"")
+        with zipfile.ZipFile(path, "w") as z:
+            for name, data in parts.items():
+                z.writestr(name, data)
+        with pytest.raises(Unreadable, match="no body"):
+            python_docx_reader.read(path)

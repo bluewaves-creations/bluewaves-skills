@@ -15,6 +15,7 @@ words and numbers, and the notary compares those, never the cut. A list's
 bullet stays in its item's text, as striprtf prints it. Roles are never
 compared; pandoc's are rendered when it read the file."""
 
+import re
 from pathlib import Path
 
 from striprtf.striprtf import rtf_to_text
@@ -23,6 +24,33 @@ from readers import Unreadable
 
 READER = {"reader": "striprtf", "engine": "striprtf", "version": "0.0.33",
           "lineage": "striprtf"}
+
+
+# a control word and its delimiting space; a control symbol; a group; a char
+_TOKEN = re.compile(r"\\([a-zA-Z]+)(-?[0-9]+)? ?|\\'[0-9a-fA-F]{2}|\\.|[{}]|[^\\{}]+", re.S)
+
+
+def without_deletions(rtf: str) -> str:
+    """The RTF with the text of its tracked deletions taken out (`\\deleted`,
+    a revision mark): striprtf would read it as the document's (R21-6). A
+    deletion holds through its group, or until `\\deleted0`; control words in
+    it stay, so a deleted paragraph's mark still ends a paragraph."""
+    out, stack, deleted = [], [], False
+    for m in _TOKEN.finditer(rtf):
+        token, word = m[0], m[1]
+        if token == "{":
+            stack.append(deleted)
+        elif token == "}":
+            deleted = stack.pop() if stack else False
+        elif word == "deleted":
+            deleted = m[2] != "0"
+        # a character, a hex char, an escaped brace, a Unicode char: its text;
+        # `\\` before a line break is a paragraph's mark, as `\\par` is
+        elif deleted and (word is None and token not in ("\\*", "\\\n", "\\\r")
+                          or word == "u"):
+            continue
+        out.append(token)
+    return "".join(out)
 
 
 def _regions(text: str) -> list[dict]:
@@ -54,7 +82,7 @@ def read(path: Path) -> dict:
         raise Unreadable("unreadable (no RTF header)")
     try:
         # RTF is 7-bit: what lies past ASCII is spelled `\'hh`, decoded by the code page
-        text = rtf_to_text(raw.decode("latin-1"), errors="strict")
+        text = rtf_to_text(without_deletions(raw.decode("latin-1")), errors="strict")
     except (UnicodeDecodeError, ValueError, IndexError) as exc:
         raise Unreadable(f"unreadable (striprtf: {exc.__class__.__name__}: {exc})") from exc
     return READER | {"regions": _regions(text)}

@@ -15,6 +15,7 @@ element it does not know (LibreOffice's content control) is lost by it and
 disputed beside our reading, never smoothed over."""
 
 import json
+import re
 import shutil
 import subprocess
 from collections.abc import Iterator
@@ -26,6 +27,12 @@ LINEAGE = "pandoc"
 # the formats pandoc reads for us, by suffix
 FORMATS = {".odt": "odt", ".rtf": "rtf"}
 _DEEPEST = 9
+# pandoc reads RTF's `\\deleted` as struck text, which a strike is too
+_DELETED = re.compile(rb"\\deleted(?![a-z0-9])")
+# pandoc 3.12 reads a code page it lacks as cp1252, warning only (R21-5)
+_CODE_PAGE = re.compile(r"Unsupported code page (\d+)")
+# a pandoc that hangs must not hang the night's run with it
+_TIMEOUT = 3600
 _QUOTES = {"SingleQuote": ("‘", "’"), "DoubleQuote": ("“", "”")}
 
 
@@ -94,8 +101,12 @@ class _Blocks:
                     self.walk(item, depth + 1)
             elif kind in ("BlockQuote",):
                 self.walk(c, depth)
-            elif kind in ("Div", "Figure"):
+            elif kind == "Div":
                 self.walk(c[-1], depth)
+            elif kind == "Figure":
+                # its caption, then its body, as a Table's (R21-11)
+                self.walk(c[1][1], depth)
+                self.walk(c[2], depth)
             elif kind == "LineBlock":
                 self._add("paragraph", "\n".join("".join(_inlines(line)) for line in c))
             elif kind == "CodeBlock":
@@ -140,8 +151,17 @@ def read(path: Path) -> dict:
     fmt = FORMATS.get(path.suffix.lower())
     if fmt is None:
         raise ValueError(f"{path.name}: pandoc reads no {path.suffix} for us")
-    run = subprocess.run(["pandoc", "--from", fmt, "--to", "json", str(path)],
-                         capture_output=True, text=True, encoding="utf-8")
+    if fmt == "rtf" and _DELETED.search(path.read_bytes()):
+        raise Unreadable("unreadable (pandoc reads a tracked deletion as struck text)")
+    try:
+        # an absolute path: one starting with `-` would read as an option (R21-14)
+        run = subprocess.run(["pandoc", "--from", fmt, "--to", "json", str(path.resolve())],
+                             capture_output=True, text=True, encoding="utf-8",
+                             timeout=_TIMEOUT)
+    except subprocess.TimeoutExpired as exc:
+        raise Unreadable(f"too large to read (pandoc ran past {_TIMEOUT} s)") from exc
+    if m := _CODE_PAGE.search(run.stderr):
+        raise Unreadable(f"unreadable (pandoc: unsupported code page {m[1]}, read as another)")
     if run.returncode != 0:
         why = (run.stderr.strip().splitlines() or [f"exit {run.returncode}"])[-1]
         raise Unreadable(f"unreadable (pandoc: {why})")
