@@ -341,6 +341,10 @@ class TestTables:
         got = _classify(tmp_path, _sheet(self._table(1, 1) + self._table(1, 4)))[1]
         assert got.form == "ambiguous" and "tables: 2" in got.signals
 
+    def test_a_line_beside_a_table_is_no_second_table(self, tmp_path):
+        cells = self._table(1, 1) + [_cell("D1", "s", "Source"), _cell("E1", "s", "interne")]
+        assert not any(s.startswith("tables") for s in _classify(tmp_path, _sheet(cells))[1].signals)
+
     def test_three_tables_are_counted(self, tmp_path):
         cells = self._table(1, 1) + self._table(16, 1) + self._table(31, 1)
         assert "tables: 3" in _classify(tmp_path, _sheet(cells))[1].signals
