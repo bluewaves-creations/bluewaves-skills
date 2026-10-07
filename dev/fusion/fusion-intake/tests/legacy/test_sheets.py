@@ -310,8 +310,9 @@ def test_each_reader_records_the_indent_a_style_sets(tmp_path, style, indent):
         assert cells_of(first(reading))["A1"].get("indent") == indent
 
 
-@pytest.mark.parametrize(("raw", "indent"), [("1.5", 1), ("-1", None), ("deux", None)],
-                         ids=["a fraction", "negative", "no number"])
+@pytest.mark.parametrize(("raw", "indent"), [("1.5", 1), ("-1", None), ("deux", None),
+                                            ("nan", None)],
+                         ids=["a fraction", "negative", "no number", "not a number"])
 def test_an_indent_out_of_schema_never_makes_a_workbook_unreadable(tmp_path, raw, indent):
     # R20-5: a cosmetic attribute (xsd:unsignedInt) read as openpyxl reads it,
     # whole levels, or as none — never the whole workbook refused for it
@@ -327,6 +328,11 @@ def test_an_indent_out_of_schema_never_makes_a_workbook_unreadable(tmp_path, raw
     with sheetml.open_book(path) as book:
         (_, (cell,)), = list(book.rows("S"))
     assert cell.get("indent") == indent
+    if raw in ("1.5", "nan"):
+        # values openpyxl loads: its reader records the same indent, never a traceback (R20b-2)
+        with openpyxl_reader.open_book(path) as book:
+            (_, (cell,)), = list(book.rows("S"))
+        assert cell.get("indent") == indent
 
 
 def test_a_text_format_is_recorded_on_a_text_cell_and_a_formula_with_no_result(tmp_path):

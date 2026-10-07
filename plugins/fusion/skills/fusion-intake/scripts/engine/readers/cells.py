@@ -43,6 +43,16 @@ def unescape(text: str) -> str:
         raise BrokenText("a string holds half of a character") from exc
 
 
+def levels(raw: object) -> int:
+    """An indent in whole levels, as openpyxl loads it (`1.5` is 1). It only
+    styles a cell: out of its schema (`nan`, `deux`, negative) it indents
+    nothing, and never makes a workbook unreadable (R20-5, R20b-2)."""
+    try:
+        return max(0, int(float(str(raw if raw is not None else 0))))
+    except (ValueError, OverflowError):
+        return 0
+
+
 def region(ref: str, kind: str | None, text: str, formula: str | None,
            shows: str | None = None, indent: int = 0) -> dict:
     """`shows`: one of FORMATS, or None for General and any other number.

@@ -31,7 +31,7 @@ from openpyxl.worksheet import _reader
 from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
 
 from readers import Unreadable
-from readers.cells import STATES, BrokenText, Shape, region, shown, unescape
+from readers.cells import STATES, BrokenText, Shape, levels, region, shown, unescape
 # what a format code shows is read by our reader's rule, so the two never
 # split on a code both parsed alike — the code itself each finds its own way
 from readers.sheetml import format_kind
@@ -140,7 +140,7 @@ class _Book:
                     kind, text = None, ""
                 styled = cached.get(column) or w
                 shows = format_kind(styled.number_format)
-                indent = int(styled.alignment.indent or 0) if styled.alignment is not None else 0
+                indent = levels(styled.alignment.indent) if styled.alignment is not None else 0
                 regions.append(region(ref, kind, text, formula, shows, indent))
             yield row, regions
 

@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from readers import Unreadable
-from readers.cells import STATES, BrokenText, Shape, region, shown
+from readers.cells import STATES, BrokenText, Shape, levels, region, shown
 from readers.cells import unescape as _decode
 
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -168,7 +168,7 @@ class _Formats:
                        for xf in cell_xfs.findall(f"{main}xf")]
                 # §18.8.1: an alignment's indent, in levels; openpyxl reads it whatever
                 # `applyAlignment` says, and so do we
-                self._indent = [_levels(a.get("indent"))
+                self._indent = [levels(a.get("indent"))
                                 if (a := xf.find(f"{main}alignment")) is not None else 0
                                 for xf in cell_xfs.findall(f"{main}xf")]
         self._kind: list[_Kind] = []
@@ -278,16 +278,6 @@ def shift(formula: str, drow: int, dcol: int) -> str:
 
 
 # --- the package -------------------------------------------------------------
-
-def _levels(raw: str | None) -> int:
-    """An indent in whole levels, as openpyxl reads it (`1.5` is 1). It only
-    styles a cell: out of its schema it indents nothing, and never makes the
-    workbook unreadable (R20-5)."""
-    try:
-        return max(0, int(float(raw or "0")))
-    except (ValueError, OverflowError):
-        return 0
-
 
 def _int(raw: str | None, what: str) -> int:
     try:
