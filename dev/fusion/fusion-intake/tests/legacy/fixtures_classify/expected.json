@@ -175,6 +175,23 @@
     "uniform columns",
     "unique IDs: A"
    ]
+  },
+  "17": {
+   "form": "dataset",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A"
+   ]
+  },
+  "18": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A",
+    "assumption cells: TauxTVA"
+   ]
   }
  }
 }

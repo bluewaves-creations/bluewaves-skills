@@ -423,3 +423,27 @@ def test_the_shared_vector():
         got = {str(n): {"form": f.form, "signals": f.signals}
                for n, f in classify.classify(VECTOR / name).items()}
         assert got == sheets, name
+
+
+class TestReviewBatch18Again:
+    """Batch-18 re-review (R18b-4): ordinary formula syntax names no
+    assumption — a modern function's prefix, a dotted function, a table's
+    structured reference, a LET or LAMBDA parameter, an error literal."""
+
+    import pytest
+
+    @pytest.mark.parametrize("formula", [
+        "=_xlfn.XLOOKUP(A{r},A:A,B:B)", "=_xlfn.CONCAT(A{r},B{r})", "=_xlfn.IFS(E{r}>1,1,TRUE,0)",
+        "=STDEV.S(E2:E51)", "=Table1[[#This Row],[Qty]]*E{r}", "=Table1[@Qty]*Table1[@Price]",
+        "=_xlfn.LET(_xlpm.q,E{r},q*2)", "=LET(q,E{r},q*2)", "=_xlfn.LAMBDA(_xlpm.x,x+1)(E{r})",
+        "=IFERROR(E{r},#N/A)", "=IF(ISNA(E{r}),#DIV/0!,E{r})"])
+    def test_ordinary_syntax_names_no_assumption(self, tmp_path, formula):
+        cells = _orders() + [_cell("F1", "s", "Calcul")]
+        cells += [_cell(f"F{r}", "n", "1", formula.format(r=r)) for r in range(2, 52)]
+        got = _classify(tmp_path, _sheet(cells))[1]
+        assert got.form == "dataset", got.signals
+
+    def test_a_defined_name_beside_a_function_is_still_one(self, tmp_path):
+        cells = _orders() + [_cell("F1", "s", "TVA")]
+        cells += [_cell(f"F{r}", "n", "1", f"=ROUND(E{r}*TauxTVA,2)") for r in range(2, 52)]
+        assert "assumption cells: TauxTVA" in _classify(tmp_path, _sheet(cells))[1].signals

@@ -79,6 +79,14 @@ def workbook():
         x for r, c in enumerate([40, 12, 33, 7, 18, 25, 3, 11, 29, 14, 2, 9], start=2)
         for x in (cell(f"A{r}", "s", f"Catégorie {chr(63 + r)}"), cell(f"B{r}", "n", str(c)))]
     noheader = [cell(f"A{r}", "n", str(r)) for r in range(1, 30)]
+    # ordinary formula syntax names no assumption (R18b-4); a defined name does
+    syntax = ["=_xlfn.XLOOKUP(A{r},A:A,B:B)", "=STDEV.S(B2:B31)", "=Table1[[#This Row],[Qty]]*B{r}",
+              "=Table1[@Qty]*Table1[@Price]", "=_xlfn.LET(_xlpm.q,B{r},q*2)",
+              "=_xlfn.LAMBDA(_xlpm.x,x+1)(B{r})", "=IFERROR(B{r},#N/A)"]
+    functions = orders() + [cell("C1", "s", "Calcul")] + [
+        cell(f"C{r}", "n", "1", syntax[r % len(syntax)].format(r=r)) for r in range(2, 32)]
+    named = orders() + [cell("C1", "s", "TVA")] + [
+        cell(f"C{r}", "n", "1", f"=ROUND(B{r}*TauxTVA,2)") for r in range(2, 32)]
     apart = orders()
     theirs = [cell("A2", "s", "CMD-0003") if c["ref"] == "A2" else c for c in apart]
     record("workbook", [
@@ -98,6 +106,8 @@ def workbook():
         sheet(14, "Lecteurs", apart, other=theirs),
         sheet(15, "Vide", []),
         sheet(16, "Seul", orders(), readers=(OWN,)),
+        sheet(17, "Fonctions", functions),
+        sheet(18, "Nom défini", named),
     ])
     # an xls: xlrd reads no formula, LibreOffice's are taken (as the document shows them)
     bare = [{k: v for k, v in c.items() if k != "formula"} for c in total]

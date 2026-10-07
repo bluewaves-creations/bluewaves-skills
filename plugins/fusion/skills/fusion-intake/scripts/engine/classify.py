@@ -64,10 +64,17 @@ _WHOLE = re.compile(r"[1-9]\d*")
 _CODE = re.compile(r"(?=\S*\d)(?=\S*[^\W\d_])\S{1,40}|0\d+")
 _PROSE = re.compile(r"(?=.*\s).{60,}", re.DOTALL)
 _PHRASE = re.compile(r"(?=.*\s).{30,}", re.DOTALL)
-# a defined name (`TauxTVA`): no function's (`ROUND(`), sheet's (`Feuil1!`),
-# table's (`Tableau1[`) or error's (`#REF!`); whole columns and rows go first
+# a defined name (`TauxTVA`): never a function (`ROUND(`, `STDEV.S(`), a
+# sheet (`Feuil1!`) or a table (`Tableau1[@Qté]`); error literals, Excel's
+# `_xlfn.` prefixes, structured references, whole columns and rows go first,
+# and a formula binding its own names (LET, LAMBDA) names none (R18b-4)
 _SPANS = re.compile(r"\$?[A-Z]{1,3}:\$?[A-Z]{1,3}|\$?[0-9]+:\$?[0-9]+")
-_NAME = re.compile(r"(?<![\w.$!#\]\['])([^\W\d][\w.]*)(?![\w(!\[])")
+_ERRORS = re.compile(r"#(?:NULL!|DIV/0!|VALUE!|REF!|NAME\?|NUM!|N/A|SPILL!|CALC!|GETTING_DATA)",
+                     re.IGNORECASE)
+_PREFIXES = re.compile(r"_xl(?:fn|ws|pm)\.")
+_STRUCTURED = re.compile(r"(?:[^\W\d][\w.]*)?\[(?:[^\[\]]|\[[^\[\]]*\])*\]")
+_BINDS = re.compile(r"\b(?:LET|LAMBDA)\(", re.IGNORECASE)
+_NAME = re.compile(r"(?<![\w.$!#\]\['])([^\W\d][\w.]*)(?![\w.(!\[])")
 _BOOLEANS = {"TRUE", "FALSE"}
 _STRING = re.compile(r'"(?:[^"]|"")*"')
 # `$B$2`, `Hypothèses!B2`, `'Mes taux'!$B$2`, `B3:B9` — never a function's name (`LOG10(`)
@@ -212,7 +219,10 @@ class _Reading:
     def _names(self, row: int, formula: str) -> None:
         here = set()
         bare = _STRING.sub('""', formula)
-        for label in set(_NAME.findall(_SPANS.sub(" ", _REFERENCE.sub(" ", bare)))):
+        plain = _STRUCTURED.sub(" ", _PREFIXES.sub("", _ERRORS.sub(" ", bare)))
+        labels = set() if _BINDS.search(plain) else set(
+            _NAME.findall(_SPANS.sub(" ", _REFERENCE.sub(" ", plain))))
+        for label in labels:
             if label.upper() not in _BOOLEANS:
                 first = self.labels.setdefault(label, row)
                 if first not in (-1, row):
