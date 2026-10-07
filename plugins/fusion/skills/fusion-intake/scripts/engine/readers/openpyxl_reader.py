@@ -24,6 +24,7 @@ from pathlib import Path
 
 import openpyxl
 from openpyxl.utils.cell import get_column_letter, range_boundaries
+from openpyxl.utils.datetime import CALENDAR_MAC_1904
 # not public: read-only mode keeps no merges and no hidden rows or columns,
 # and this parser — the one read-only mode itself runs — collects them
 from openpyxl.worksheet import _reader
@@ -31,6 +32,9 @@ from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
 
 from readers import Unreadable
 from readers.cells import STATES, BrokenText, Shape, region, shown, unescape
+# what a format code shows is read by our reader's rule, so the two never
+# split on a code both parsed alike — the code itself each finds its own way
+from readers.sheetml import format_kind
 
 # the grid ECMA-376 allows: XFD columns, 1,048,576 rows
 _MAX_COL, _MAX_ROW = 16_384, 1_048_576
@@ -90,9 +94,6 @@ class _Book:
     """Both of openpyxl's loads, read-only so a sheet streams row by row:
     one gives each cell's cached value, the other its formula."""
 
-    # a workbook says what it is: nothing about the file to report
-    found: dict[str, object] = {}
-
     def __init__(self, path: Path) -> None:
         self._values = _open(path, data_only=True)
         try:
@@ -106,6 +107,9 @@ class _Book:
             # (a Strict-flavour file), and an empty answer is no reading
             raise Unreadable("unreadable (openpyxl found no sheet)")
         self.names: list[str] = list(self._values.sheetnames)
+        # what a reading says of the whole workbook: its date system (C95)
+        self.found: dict[str, object] = (
+            {"date1904": True} if self._values.epoch == CALENDAR_MAC_1904 else {})
 
     def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
         """(row number, its cells in column order) for each row holding a
@@ -134,7 +138,8 @@ class _Book:
                     kind, text = _text(cached[column].data_type, cached[column].value, ref)
                 else:
                     kind, text = None, ""
-                regions.append(region(ref, kind, text, formula))
+                shows = format_kind((cached.get(column) or w).number_format)
+                regions.append(region(ref, kind, text, formula, shows))
             yield row, regions
 
     def shape(self, name: str) -> Shape:
@@ -201,5 +206,6 @@ def open_book(path: Path) -> Iterator[_Book]:
 def read(path: Path) -> dict[str, dict]:
     """Every sheet's reading whole, by name, in openpyxl's order."""
     with open_book(path) as book:
-        return {name: READER | {"regions": [c for _, row in book.rows(name) for c in row]}
+        return {name: READER | book.found
+                | {"regions": [c for _, row in book.rows(name) for c in row]}
                 for name in book.names}

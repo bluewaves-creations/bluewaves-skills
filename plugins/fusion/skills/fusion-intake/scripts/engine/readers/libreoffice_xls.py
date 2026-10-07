@@ -173,7 +173,7 @@ class _Book:
         self._book = book
         self._formulas = formulas
         self.names: list[str] = book.names
-        self.found: dict[str, object] = {"version": version}
+        self.found: dict[str, object] = {"version": version} | book.found
 
     def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
         real = self._formulas.get(name, frozenset())

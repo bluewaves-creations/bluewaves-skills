@@ -10,7 +10,8 @@ own way, and only this last step, from a Python value to its text, is
 shared. A cell region is `{"ref", "type", "text"}` — placed by its
 reference, so it carries no box — plus `"formula"` when the cell holds
 one. `type` is n (number), s (text), b (boolean), e (error) or d (date,
-time or duration), and None when there is no stored value."""
+time or duration), and None when there is no stored value; `"format"`
+says what the cell's number format shows, when it is no plain number."""
 
 import datetime as dt
 import math
@@ -96,10 +97,19 @@ def shown(value: object) -> tuple[str | None, str]:
     raise TypeError(f"no canonical text for a {type(value).__name__}")
 
 
-def region(ref: str, kind: str | None, text: str, formula: str | None) -> dict:
+# what a cell's number format shows its value as, beyond a plain number (C95):
+# `0.05` in `0%` is the number 0.05, shown as a percent
+FORMATS = ("percent", "date", "time", "duration", "text")
+
+
+def region(ref: str, kind: str | None, text: str, formula: str | None,
+           shows: str | None = None) -> dict:
+    """`shows`: one of FORMATS, or None for General and any other number."""
     out: dict = {"ref": ref, "type": kind, "text": text}
     if formula is not None:
         out["formula"] = formula
+    if shows is not None:
+        out["format"] = shows
     return out
 
 

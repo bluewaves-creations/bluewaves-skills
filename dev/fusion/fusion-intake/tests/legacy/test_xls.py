@@ -367,3 +367,37 @@ def test_rows_hidden_by_default_and_collapsed_groups_read_alike(tmp_path):
     for reader in (xlrd_reader, libreoffice_xls):
         with reader.open_book(path) as book:
             assert [written(book.shape(n)) for n in book.names] == expected, reader
+
+
+def _formatted(path: Path, date1904: bool = False) -> Path:
+    wb = xlwt.Workbook(encoding="utf-8")
+    wb.dates_1904 = date1904
+    ws = wb.add_sheet("S")
+    for c, (value, code) in enumerate([(0.05, "0%"), (0.05, "0.00%"), ("007", "@"),
+                                       (0.5, "hh:mm"), (1.5, "[h]:mm"), (45717, "yyyy-mm-dd"),
+                                       (1234.5, "#,##0.00"), (12, "General")]):
+        ws.write(0, c, value, xlwt.easyxf(num_format_str=code))
+    wb.save(str(path))
+    return path
+
+
+FORMATS = {"A1": "percent", "B1": "percent", "C1": "text", "D1": "time", "E1": "duration",
+           "F1": "date", "G1": None, "H1": None}
+
+
+def formats(reader, path: Path) -> tuple[dict[str, str | None], object]:
+    with reader.open_book(path) as book:
+        return ({c["ref"]: c.get("format") for _, row in book.rows("S") for c in row},
+                book.found.get("date1904"))
+
+
+def test_xlrd_records_what_each_cells_format_shows(tmp_path):
+    assert formats(xlrd_reader, _formatted(tmp_path / "f.xls")) == (FORMATS, None)
+    assert formats(xlrd_reader, _formatted(tmp_path / "m.xls", True)) == (FORMATS, True)
+
+
+@pytest.mark.soffice
+@pytest.mark.parametrize("date1904", [False, True], ids=["1900", "1904"])
+def test_libreoffice_records_formats_and_the_date_system_as_xlrd_does(tmp_path, date1904):
+    path = _formatted(tmp_path / "f.xls", date1904)
+    assert formats(libreoffice_xls, path) == formats(xlrd_reader, path)

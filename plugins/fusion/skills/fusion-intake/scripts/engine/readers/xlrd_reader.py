@@ -49,8 +49,8 @@ class _Book:
                 raise Unreadable("encrypted") from exc
             raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
         self.names: list[str] = self._book.sheet_names()
-        # a workbook says what it is: nothing about the file to report
-        self.found: dict[str, object] = {}
+        # what a reading says of the whole workbook: its date system (C95)
+        self.found: dict[str, object] = {"date1904": True} if self._book.datemode == 1 else {}
 
     def _sheet(self, name: str):
         try:
@@ -92,18 +92,19 @@ class _Book:
                     ref = f"{letters(c + 1)}{r + 1}"
                     if cell.ctype in (xlrd.XL_CELL_EMPTY, xlrd.XL_CELL_BLANK):
                         continue
+                    shows = sheetml.format_kind(self._format(cell.xf_index))
                     if cell.ctype == xlrd.XL_CELL_ERROR:
                         text = xlrd.error_text_from_code.get(cell.value)
                         if text is None:
                             raise Unreadable(f"unreadable (cell {ref} holds error code "
                                              f"{cell.value})")
-                        found.append(region(ref, "e", text, None))
+                        found.append(region(ref, "e", text, None, shows))
                         continue
                     value = (bool(cell.value) if cell.ctype == xlrd.XL_CELL_BOOLEAN
                              else self._date(cell.value, cell.xf_index)
                              if cell.ctype == xlrd.XL_CELL_DATE else cell.value)
                     kind, text = shown(value)
-                    found.append(region(ref, kind, text, None))
+                    found.append(region(ref, kind, text, None, shows))
                 if found:
                     yield r + 1, found
         finally:

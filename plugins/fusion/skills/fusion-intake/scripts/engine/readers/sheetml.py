@@ -9,7 +9,8 @@ Every sheet the workbook lists is read, in its order, keyed by name, and
 streamed row by row; each non-empty cell becomes one region
 (`readers.cells`). A formula sits beside
 its cached value, a shared formula is translated to each cell it fills, and
-a number is a date when its number format says so (§18.8.30–31).
+a number is a date when its number format says so (§18.8.30–31); what the
+format shows is recorded beside the value (C95).
 
 What the file cannot back is refused as `Unreadable`, naming the fault; a
 fault of our own code still crashes visibly."""
@@ -47,6 +48,8 @@ _MAX_COL, _MAX_ROW = 16_384, 1_048_576
 _DATE_IDS = frozenset([*range(14, 23), *range(45, 48), *range(27, 37), *range(50, 59)])
 _TIME_IDS = frozenset([*range(18, 22), *range(45, 48)])
 _ELAPSED_IDS = frozenset([46])
+# `0%`, `0.00%`, and text `@`
+_PERCENT_IDS, _TEXT_IDS = frozenset([9, 10]), frozenset([49])
 _WINDOWS_EPOCH = dt.datetime(1899, 12, 30)
 _MAC_EPOCH = dt.datetime(1904, 1, 1)
 
@@ -135,6 +138,22 @@ def _date_code(code: str) -> _Kind:
 date_kind = _date_code
 
 
+def _shows(kind: _Kind) -> str | None:
+    if not kind.date:
+        return None
+    return "duration" if kind.elapsed else "date" if kind.day else "time"
+
+
+def format_kind(code: str) -> str | None:
+    """What a format code shows a value as (`cells.FORMATS`), read from its
+    first section as a date is: None for General and any other number. A
+    quoted or escaped `%` prints a sign, never a percent."""
+    if (shown := _shows(_date_code(code))) is not None:
+        return shown
+    first = _LITERAL.sub("", code.split(";")[0])
+    return "text" if "@" in first else "percent" if "%" in first else None
+
+
 class _Formats:
     def __init__(self, styles: ET.Element | None, main: str) -> None:
         codes: dict[int, str] = {}
@@ -147,16 +166,24 @@ class _Formats:
                 xfs = [_int(xf.get("numFmtId", "0"), "a number format id")
                        for xf in cell_xfs.findall(f"{main}xf")]
         self._kind: list[_Kind] = []
+        self._shows: list[str | None] = []
         for fid in xfs:
             if fid in codes:
                 self._kind.append(_date_code(codes[fid]))
+                self._shows.append(format_kind(codes[fid]))
             else:
-                self._kind.append(_Kind(fid in _DATE_IDS, fid in _ELAPSED_IDS,
-                                        fid in _DATE_IDS and fid not in _TIME_IDS))
+                kind = _Kind(fid in _DATE_IDS, fid in _ELAPSED_IDS,
+                             fid in _DATE_IDS and fid not in _TIME_IDS)
+                self._kind.append(kind)
+                self._shows.append(_shows(kind) or ("percent" if fid in _PERCENT_IDS
+                                                    else "text" if fid in _TEXT_IDS else None))
 
     def kind(self, style: int) -> _Kind:
         # a style past the list is the default: General
         return self._kind[style] if 0 <= style < len(self._kind) else _NUMBER
+
+    def shows(self, style: int) -> str | None:
+        return self._shows[style] if 0 <= style < len(self._shows) else None
 
 
 def _date(serial: float, date1904: bool, kind: _Kind) -> object:
@@ -323,9 +350,6 @@ def _strings(z: zipfile.ZipFile, name: str | None, main: str) -> list[str]:
 
 
 class _Workbook:
-    # a workbook says what it is: nothing about the file to report
-    found: dict[str, object] = {}
-
     def __init__(self, path: Path) -> None:
         try:
             self.zip = zipfile.ZipFile(path)
@@ -348,6 +372,8 @@ class _Workbook:
         rels = _rels(self.zip, office)
         pr = wb.find(f"{self.main}workbookPr")
         self.date1904 = pr is not None and pr.get("date1904", "").lower() in ("1", "true")
+        # what a reading says of the whole workbook: its date system (C95)
+        self.found: dict[str, object] = {"date1904": True} if self.date1904 else {}
         by_type = {t.rsplit("/", 1)[-1]: p for t, p in rels.values()}
         self.formats = _Formats(
             _xml(_part(self.zip, by_type["styles"]), by_type["styles"])
@@ -488,14 +514,16 @@ class _Workbook:
         formula = None if f is None else self._formula(f, ref, row, col, shared)
         v = node.find(f"{main}v")
         raw = None if v is None else (v.text or "")
+        style = _int(node.get("s", "0"), "a style index")
+        shows = self.formats.shows(style)
         if t == "inlineStr":
             inline = node.find(f"{main}is")
             if inline is None:
-                return None if formula is None else region(ref, None, "", formula)
-            return region(ref, "s", _text(inline, main), formula)
+                return None if formula is None else region(ref, None, "", formula, shows)
+            return region(ref, "s", _text(inline, main), formula, shows)
         if raw is None or (raw == "" and t not in ("str", "s")):
             # no stored value: a formula never calculated, or a styled empty cell
-            return None if formula is None else region(ref, None, "", formula)
+            return None if formula is None else region(ref, None, "", formula, shows)
         if t == "s":
             i = _int(raw, "a shared string index")
             if not 0 <= i < len(self.strings):
@@ -519,12 +547,11 @@ class _Workbook:
                 number = float(raw)
             except ValueError as exc:
                 raise Unreadable(f"unreadable (cell {ref} holds {raw!r} as a number)") from exc
-            style = _int(node.get("s", "0"), "a style index")
             fmt = self.formats.kind(style)
             kind, text = shown(_date(number, self.date1904, fmt) if fmt.date else number)
         else:
             raise Unreadable(f"unreadable (cell {ref} has an unknown type {t!r})")
-        return region(ref, kind, text, formula)
+        return region(ref, kind, text, formula, shows)
 
 
 @contextmanager
@@ -540,5 +567,6 @@ def open_book(path: Path) -> Iterator[_Workbook]:
 def read(path: Path) -> dict[str, dict]:
     """Every sheet's reading whole, by name, in workbook order."""
     with open_book(path) as book:
-        return {name: READER | {"regions": [c for _, row in book.rows(name) for c in row]}
+        return {name: READER | book.found
+                | {"regions": [c for _, row in book.rows(name) for c in row]}
                 for name in book.names}

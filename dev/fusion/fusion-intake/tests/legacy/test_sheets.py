@@ -32,17 +32,24 @@ STRICT_MAIN = "http://purl.oclc.org/ooxml/spreadsheetml/main"
 STRICT_REL = "http://purl.oclc.org/ooxml/officeDocument/relationships"
 
 # style 0 General · 1 a date-time code · 2 `0%` · 3 time only · 4 elapsed hours · 5 built-in 14
+# · 6 a quoted `day` · 7 built-in `0.00%` · 8 built-in text `@` · 9 a coded percent, red when
+# negative · 10 built-in `#,##0.00` · 11 a quoted `%` · 12 built-in elapsed `[h]:mm:ss`
 STYLES = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="{MAIN}">
-<numFmts count="3">
+<numFmts count="5">
 <numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/>
 <numFmt numFmtId="165" formatCode="[h]:mm"/>
 <numFmt numFmtId="166" formatCode="&quot;day&quot; 0"/>
+<numFmt numFmtId="167" formatCode="0.0%;[Red]\\-0.0%"/>
+<numFmt numFmtId="168" formatCode="&quot;%&quot; 0"/>
 </numFmts>
-<cellXfs count="7">
+<cellXfs count="13">
 <xf numFmtId="0"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="9" applyNumberFormat="1"/>
 <xf numFmtId="20" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/>
 <xf numFmtId="14" applyNumberFormat="1"/><xf numFmtId="166" applyNumberFormat="1"/>
+<xf numFmtId="10" applyNumberFormat="1"/><xf numFmtId="49" applyNumberFormat="1"/>
+<xf numFmtId="167" applyNumberFormat="1"/><xf numFmtId="4" applyNumberFormat="1"/>
+<xf numFmtId="168" applyNumberFormat="1"/><xf numFmtId="46" applyNumberFormat="1"/>
 </cellXfs>
 </styleSheet>"""
 
@@ -142,7 +149,7 @@ def both(path: Path) -> list[dict[str, dict]]:
 
 C76_CELLS = {
     "A1": {"type": "n", "text": "0.123456789"},
-    "B1": {"type": "d", "text": "2025-03-01 14:30"},
+    "B1": {"type": "d", "text": "2025-03-01 14:30", "format": "date"},
     "C1": {"type": "e", "text": "#REF!"},
     "D1": {"type": "n", "text": "1482", "formula": "=SUM(B2:B9)"},
     "E1": {"type": None, "text": "", "formula": "=A1*2"},
@@ -274,6 +281,48 @@ def test_the_1904_systems_day_zero_is_a_date_openpyxl_reads_as_a_time(tmp_path):
     own, other = (cells_of(first(r))["A1"]["text"]
                   for r in both(workbook(tmp_path / "z.xlsx", {"S": rows}, date1904=True)))
     assert (own, other) == ("1904-01-01", "00:00")
+
+
+@pytest.mark.parametrize(("style", "stored", "shows"), [
+    (0, "12", None), (1, "45717.604166666664", "date"), (2, "0.05", "percent"),
+    (3, "0.6041666666666666", "time"), (4, "1.5625", "duration"), (5, "45717", "date"),
+    (6, "12", None), (7, "0.05", "percent"), (9, "-0.05", "percent"), (10, "1234.5", None),
+    (11, "12", None), (12, "0.5", "duration"),
+], ids=["general", "date-time", "percent", "time", "elapsed", "built-in date", "quoted day",
+        "built-in percent", "coded percent", "grouped", "quoted percent", "built-in elapsed"])
+def test_each_reader_records_what_a_cells_format_shows(tmp_path, style, stored, shows):
+    """C95: `0.05` in `0%` stays the number 0.05, and the card shows it as a
+    percent — so the readers record what the format shows, beside the value."""
+    rows = f'<row r="1"><c r="A1" s="{style}"><v>{stored}</v></c></row>'
+    for reading in both(workbook(tmp_path / "f.xlsx", {"S": rows})):
+        assert cells_of(first(reading))["A1"].get("format") == shows
+
+
+def test_a_text_format_is_recorded_on_a_text_cell_and_a_formula_with_no_result(tmp_path):
+    rows = ('<row r="1"><c r="A1" s="8" t="inlineStr"><is><t>007</t></is></c>'
+            '<c r="B1" s="2"><f>A2/A3</f></c></row>')
+    for reading in both(workbook(tmp_path / "t.xlsx", {"S": rows})):
+        got = cells_of(first(reading))
+        assert got["A1"] == {"type": "s", "text": "007", "format": "text"}
+        assert got["B1"] == {"type": None, "text": "", "formula": "=A2/A3", "format": "percent"}
+
+
+def test_each_reader_says_a_workbook_is_on_the_1904_date_system(tmp_path):
+    rows = '<row r="1"><c r="A1" s="5"><v>1</v></c></row>'
+    for reading in both(workbook(tmp_path / "mac.xlsx", {"S": rows}, date1904=True)):
+        assert first(reading)["date1904"] is True
+    for reading in both(workbook(tmp_path / "pc.xlsx", {"S": rows})):
+        assert "date1904" not in first(reading)
+
+
+def test_the_record_says_the_date_system_on_every_reading(tmp_path):
+    rows = "".join(f'<row r="{r}"><c r="A{r}" s="5"><v>{r}</v></c></row>' for r in range(1, 1200))
+    xlsx = workbook(tmp_path / "mac.xlsx", {"S": rows, "T": ""}, date1904=True)
+    out = tmp_path / "mac.readings.jsonl"
+    assert read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"]) == 0
+    units = read.load_record(out)["units"]
+    assert [u["id"] for u in units] == ["s1r1", "s1r1001", "s2"]
+    assert all(r["date1904"] is True for u in units for r in u["readings"])
 
 
 @pytest.mark.parametrize(("stored", "text"), [
