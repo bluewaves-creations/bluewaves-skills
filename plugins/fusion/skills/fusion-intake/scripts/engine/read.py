@@ -11,6 +11,7 @@
 #   "charset-normalizer==3.5.2",
 #   "duckdb==2.0.0.dev2610011535",
 #   "xlrd==2.0.2",
+#   "python-docx==1.2.0",
 # ]
 # ///
 """Read a source with every independent reader available — no reconciling.
@@ -28,7 +29,8 @@ A PDF's units are its pages (`p1`…); an image's are its frames (`f1`…),
 read by the pixels' readers alone; a workbook's are its sheets (`s1`…, each
 naming its sheet), read cell by cell by our own SpreadsheetML reader and by
 openpyxl — a sheet past 1,000 rows as one unit per block of rows (`s1r1`,
-`s1r1001`…). A csv or tsv is a workbook of one sheet, read by our own
+`s1r1001`…). A docx is one unit (`d1`), its blocks read in order by our own
+WordprocessingML reader and by python-docx. A csv or tsv is a workbook of one sheet, read by our own
 decoder and sniffer and by DuckDB `read_csv`; a legacy `.xls` is read by
 xlrd and by LibreOffice (written again as xlsx, read by our reader).
 
@@ -62,6 +64,7 @@ import judges  # noqa: E402
 from models import POLICIES, PolicyError, policy_for  # noqa: E402
 from readers import (  # noqa: E402
     DELIMITED,
+    DOCUMENTS,
     DPI,
     LEGACY_WORKBOOKS,
     PAGES,
@@ -76,8 +79,10 @@ from readers import (  # noqa: E402
     duckdb_csv,
     family,
     libreoffice_xls,
+    ooxml_docx,
     open_source,
     openpyxl_reader,
+    python_docx_reader,
     qwen,
     sheetml,
     textlayer,
@@ -286,6 +291,23 @@ def read_sheets(path: Path, readers: Sequence | None = None,
         yield from sheet_units(books)
 
 
+def read_document(path: Path) -> list[dict]:
+    """A flowing document's one unit, read by each of its readers alone. A
+    reader that fails on the file abstains, saying why; only when both do
+    is the document unreadable."""
+    readings, failed = [], []
+    for reader in (ooxml_docx, python_docx_reader):
+        try:
+            readings.append(reader.read(path))
+        except Unreadable as exc:
+            print(f"read.py: {path.name}: {reader.READER['reader']} abstains: {exc}",
+                  file=sys.stderr)
+            failed.append(exc)
+    if not readings:
+        raise failed[0]
+    return [{"id": f"{DOCUMENTS.prefix}1", "kind": DOCUMENTS.kind, "readings": readings}]
+
+
 def frame_count(path: Path) -> int:
     with open_source(path) as source:
         # every frame decoded up front: with no pixel reader on this machine,
@@ -465,6 +487,9 @@ def main(argv: list[str] | None = None) -> int:
         args.policy = policy_for(args.input, args.policy)
         if args.dialect and args.input.suffix.lower() not in DELIMITED:
             raise Refused("--dialect is for delimited text: a workbook says how it is read")
+        if args.regions is not None and fam is DOCUMENTS:
+            raise Refused("no third reader for a document: its two readers read every block "
+                          "(a judge settles their disagreements)")
         if args.regions is not None and fam is SHEETS:
             raise Refused("no third reader for a workbook: its two readers read every cell "
                           "(a judge settles their disagreements)")
@@ -477,6 +502,8 @@ def main(argv: list[str] | None = None) -> int:
                   "source": {"path": str(args.input), "sha256": sha256(args.input)}}
         if fam is SHEETS:
             write_sheets(args.out, header, args.input, tuple(args.dialect))
+        elif fam is DOCUMENTS:
+            write_record(args.out, header, read_document(args.input))
         else:
             write_record(args.out, header, read_source(args.input, args.policy, requests))
     except (Refused, NeedsLibrary, PolicyError, qwen.RolesError) as exc:

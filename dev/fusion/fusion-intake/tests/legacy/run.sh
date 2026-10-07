@@ -14,7 +14,7 @@ exec uv run \
   --with pyyaml \
   --with pymupdf \
   --with openpyxl \
-  --with python-docx \
+  --with "python-docx==1.2.0" \
   --with python-pptx \
   --with pdfplumber \
   --with beautifulsoup4 \

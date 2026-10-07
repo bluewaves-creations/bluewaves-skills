@@ -8,8 +8,10 @@
 # ///
 """
 Document Conversion Script v2.0
-Converts workbooks (xlsx, xlsm, xls) and delimited text (csv, tsv) to markdown
-with YAML front matter. A sheet's cells come from its readings record
+Converts workbooks (xlsx, xlsm, xls), delimited text (csv, tsv) and docx to
+markdown with YAML front matter. A docx's blocks come from its readings
+record too (`document_md.py`): headings, paragraphs, list items and tables,
+as our own WordprocessingML reader read them. A sheet's cells come from its readings record
 (`read.py`, rendered by `sheets_md.py`): every cell as the file stores it,
 never as a library displays it (C89–C92). Each sheet is classified knowledge
 or dataset from its own structure (`classify.py`), its form and signals in
@@ -45,6 +47,7 @@ from typing import Dict, List
 import openpyxl
 
 from classify import classify
+from document_md import render as render_document
 from models import room_ceiling
 from sheets_md import (SHEET_SUFFIXES, RecordError, check_source, dataset_names, render,
                        section_sizes, sha256, text)
@@ -245,6 +248,56 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
             finally:
                 partial.unlink(missing_ok=True)
 
+        results["success"].append(str(output_file))
+        return True
+    except Exception as e:
+        results["errors"].append({"file": str(file_path), "error": str(e)})
+        return False
+
+
+DOCUMENT_SUFFIXES = frozenset({".docx"})
+
+
+def convert_document(file_path: Path, output_dir: Path, project_root: Path,
+                     source_category: str = None, doc_type: str = None,
+                     filename_prefixes: list = None, filename_override: str = None,
+                     readings: Path = None) -> bool:
+    """A flowing document's library document, its blocks rendered from
+    `readings` — the record of this very file — or from a record `read.py`
+    writes now."""
+    try:
+        filename = filename_override or sanitize_filename(file_path.stem, prefixes=filename_prefixes)
+        if source_category is None:
+            source_category = infer_source_category(file_path, project_root / "sources")
+        yaml_data = {
+            "title": file_path.stem,
+            "type": doc_type or classify_type(file_path, source_category),
+            "source_file": file_path.name,
+            "source_path": compute_source_path(file_path, project_root),
+            "source_category": source_category,
+            "converted_date": TODAY,
+            "format_version": "2.0.0",
+        }
+        with tempfile.TemporaryDirectory(prefix="convert-") as tmp:
+            record = Path(readings) if readings else read_record(file_path, Path(tmp))
+            check_source(record, file_path)
+            # R16-8: `shaping verify` stamps the document only from this very record
+            yaml_data["readings_sha256"] = sha256(record)
+            body = render_document(record)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        output_file = output_dir / f"{filename}.md"
+        # written beside, then moved: a failure halfway leaves no half document
+        partial = output_dir / f".{filename}.md.partial"
+        try:
+            with open(partial, "w", encoding="utf-8") as f:
+                f.write("---\n")
+                f.write(yaml.dump(yaml_data, default_flow_style=False, allow_unicode=True,
+                                  sort_keys=False))
+                f.write("---\n\n")
+                f.write(body)
+            partial.replace(output_file)
+        finally:
+            partial.unlink(missing_ok=True)
         results["success"].append(str(output_file))
         return True
     except Exception as e:
@@ -606,10 +659,16 @@ Examples:
             if ext in SHEET_SUFFIXES:
                 convert_sheets(file_path, out_dir, project_root, readings=args.readings,
                                verification=args.verification, **common)
+            elif ext in DOCUMENT_SUFFIXES:
+                if args.verification:
+                    results["errors"].append({"file": str(file_path), "error":
+                                              "--verification decides a sheet's form; a document has none"})
+                    continue
+                convert_document(file_path, out_dir, project_root, readings=args.readings, **common)
             elif input_path.is_file():
                 # asked for by name, a file left unconverted is an error (R16-12)
                 results["errors"].append({"file": str(file_path), "error":
-                                          "convert.py renders sheets; prepare.py routes the rest"})
+                                          "convert.py renders sheets and docx; prepare.py routes the rest"})
             else:
                 results["skipped"].append(str(file_path))
 

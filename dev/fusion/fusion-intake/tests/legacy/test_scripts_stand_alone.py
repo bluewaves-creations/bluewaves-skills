@@ -18,7 +18,7 @@ SCRIPTS = Path(__file__).parent.parent / "scripts"
 
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv runs the scripts")
 @pytest.mark.parametrize("script", ["write_dataset.py", "write_card.py", "content.py",
-                                    "sheets_md.py", "classify.py"])
+                                    "sheets_md.py", "classify.py", "document_md.py"])
 def test_a_script_imports_on_its_own_dependencies(script):
     run = subprocess.run(["uv", "run", "--quiet", "--no-project", "--script", str(SCRIPTS / script),
                           "--help"], capture_output=True, text=True, encoding="utf-8", timeout=600)

@@ -93,7 +93,10 @@ FRAMES = Family("f", "frame", text_layer=False)
 # a workbook's units are its sheets, read cell by cell — no pixels at all;
 # a delimited file is a workbook of one sheet
 SHEETS = Family("s", "sheet", text_layer=False)
+# a flowing document has no page: one unit, its blocks read in order (21.1)
+DOCUMENTS = Family("d", "document", text_layer=False)
 WORKBOOKS = {".xlsx", ".xlsm"}
+WORD_PROCESSING = {".docx"}
 DELIMITED = {".csv", ".tsv"}
 LEGACY_WORKBOOKS = {".xls"}
 
@@ -319,6 +322,8 @@ def family(path: Path) -> Family | None:
     suffix = path.suffix.lower()
     if suffix in WORKBOOKS or suffix in DELIMITED or suffix in LEGACY_WORKBOOKS:
         return SHEETS
+    if suffix in WORD_PROCESSING:
+        return DOCUMENTS
     return FRAMES if suffix in IMAGES else PAGES if suffix == ".pdf" else None
 
 

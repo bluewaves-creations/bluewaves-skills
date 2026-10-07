@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""A flowing document's library body, rendered from its readings record
+(task 21.2): the marker `shaping verify` stamps, then every block our own
+reader read, in order — headings, paragraphs, list items, and each table
+on its grid (GFM). python-docx's reading renders only where ours abstained.
+
+What a block holds is text, never markup: a paragraph opening on `#`, `-`
+or `1.`, a `<` or a `&`, stays the characters it is. A line break inside a
+paragraph is a hard break; a line's leading spaces are layout, dropped."""
+
+import json
+import re
+from collections.abc import Iterator
+from pathlib import Path
+
+from sheets_md import RecordError, text as cell_text
+
+# the reader whose structure is rendered: its roles are read from styles
+STRUCTURAL = "ooxml-docx"
+_CELL = re.compile(r"cell r([1-9][0-9]*)c([1-9][0-9]*)")
+_LEVEL = re.compile(r"(heading|list) ([1-9])")
+# what CommonMark reads as a block's start: a heading, a quote, a list, a
+# fence, a thematic break, a setext underline, a table row
+_OPENS = re.compile(r"[#>+*\-=|_~`]")
+_ORDERED = re.compile(r"([0-9]{1,9})([.)])")
+_CLOSING = re.compile(r"(^|\s)(#+)\s*$")
+
+
+def _units(record: Path) -> Iterator[dict]:
+    try:
+        with record.open(encoding="utf-8") as lines:
+            next(lines)
+            for line in lines:
+                unit = json.loads(line)
+                if isinstance(unit, dict) and "kind" in unit:
+                    yield unit
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, StopIteration) as exc:
+        raise RecordError(f"{record.name}: no readings record") from exc
+
+
+def _escaped(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("&", "&amp;").replace("<", "&lt;")
+
+
+def _line(line: str) -> str:
+    line = _escaped(line.lstrip(" \t"))
+    if _OPENS.match(line):
+        return "\\" + line
+    if m := _ORDERED.match(line):
+        return f"{m[1]}\\{line[len(m[1]):]}"
+    return line
+
+
+def _paragraph(value: str, indent: str = "") -> str:
+    lines = [_line(x) for x in value.splitlines() if x.strip()]
+    return ("\\\n" + indent).join(lines)
+
+
+def _heading(level: int, value: str) -> str:
+    title = " ".join(_escaped(x.strip()) for x in value.splitlines() if x.strip())
+    # a closing run of `#` would be read as the heading's end, not its text
+    title = _CLOSING.sub(lambda m: f"{m[1]}{m[2][:-1]}\\#", title)
+    return f"{'#' * level} {title}"
+
+
+def _table(cells: list[dict]) -> str:
+    grid: dict[tuple[int, int], str] = {}
+    for cell in cells:
+        m = _CELL.fullmatch(cell["role"])
+        if m:
+            grid[(int(m[1]), int(m[2]))] = cell["text"]
+    rows = max(r for r, _ in grid)
+    cols = max(c for _, c in grid)
+    lines = []
+    for r in range(1, rows + 1):
+        lines.append("| " + " | ".join(cell_text(grid.get((r, c), "")) for c in range(1, cols + 1))
+                     + " |")
+        if r == 1:
+            lines.append("| " + " | ".join(["---"] * cols) + " |")
+    return "\n".join(lines)
+
+
+def _chunks(regions: list[dict]) -> Iterator[tuple[str, str]]:
+    """(kind, markdown) for each block or table, in order."""
+    i = 0
+    while i < len(regions):
+        region = regions[i]
+        role = region["role"]
+        if _CELL.fullmatch(role):
+            table = region["ref"].split(".")[0]
+            j = i
+            while (j < len(regions) and _CELL.fullmatch(regions[j]["role"])
+                   and regions[j]["ref"].split(".")[0] == table):
+                j += 1
+            yield "table", _table(regions[i:j])
+            i = j
+            continue
+        m = _LEVEL.fullmatch(role)
+        if m and m[1] == "heading":
+            yield "heading", _heading(int(m[2]), region["text"])
+        elif m:
+            indent = "  " * (int(m[2]) - 1)
+            yield "list", f"{indent}- " + _paragraph(region["text"], indent + "  ")
+        else:
+            yield "paragraph", _paragraph(region["text"])
+        i += 1
+
+
+def _rendered(regions: list[dict]) -> str:
+    out, last = "", None
+    for kind, chunk in _chunks(regions):
+        if not chunk:
+            continue
+        # a list's items follow each other: a blank line would loosen it
+        out += ("" if last is None else "\n" if kind == last == "list" else "\n\n") + chunk
+        last = kind
+    return out
+
+
+def render(record: Path) -> str:
+    """The body of the document `record` reads: one marker per unit, then
+    its blocks."""
+    out = []
+    for unit in _units(record):
+        number = unit["id"].removeprefix("d")
+        readings = unit.get("readings") or []
+        reading = next((r for r in readings if r.get("lineage") == STRUCTURAL),
+                       readings[0] if readings else None)
+        body = _rendered(reading["regions"]) if reading is not None else ""
+        out.append(f"<!-- document {number} -->\n" + (f"\n{body}\n" if body else ""))
+    return "\n".join(out)
