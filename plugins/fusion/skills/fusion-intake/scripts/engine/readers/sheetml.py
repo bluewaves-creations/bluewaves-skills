@@ -158,6 +158,7 @@ class _Formats:
     def __init__(self, styles: ET.Element | None, main: str) -> None:
         codes: dict[int, str] = {}
         xfs: list[int] = []
+        self._indent: list[int] = []
         if styles is not None:
             for fmt in styles.iter(f"{main}numFmt"):
                 codes[_int(fmt.get("numFmtId"), "a number format id")] = fmt.get("formatCode", "")
@@ -165,6 +166,11 @@ class _Formats:
             if cell_xfs is not None:
                 xfs = [_int(xf.get("numFmtId", "0"), "a number format id")
                        for xf in cell_xfs.findall(f"{main}xf")]
+                # §18.8.1: an alignment's indent, in levels; openpyxl reads it whatever
+                # `applyAlignment` says, and so do we
+                self._indent = [max(0, _int(a.get("indent", "0"), "an indent"))
+                                if (a := xf.find(f"{main}alignment")) is not None else 0
+                                for xf in cell_xfs.findall(f"{main}xf")]
         self._kind: list[_Kind] = []
         self._shows: list[str | None] = []
         for fid in xfs:
@@ -184,6 +190,9 @@ class _Formats:
 
     def shows(self, style: int) -> str | None:
         return self._shows[style] if 0 <= style < len(self._shows) else None
+
+    def indent(self, style: int) -> int:
+        return self._indent[style] if 0 <= style < len(self._indent) else 0
 
 
 def _date(serial: float, date1904: bool, kind: _Kind) -> object:
@@ -515,15 +524,15 @@ class _Workbook:
         v = node.find(f"{main}v")
         raw = None if v is None else (v.text or "")
         style = _int(node.get("s", "0"), "a style index")
-        shows = self.formats.shows(style)
+        shows, indent = self.formats.shows(style), self.formats.indent(style)
         if t == "inlineStr":
             inline = node.find(f"{main}is")
             if inline is None:
-                return None if formula is None else region(ref, None, "", formula, shows)
-            return region(ref, "s", _text(inline, main), formula, shows)
+                return None if formula is None else region(ref, None, "", formula, shows, indent)
+            return region(ref, "s", _text(inline, main), formula, shows, indent)
         if raw is None or (raw == "" and t not in ("str", "s")):
             # no stored value: a formula never calculated, or a styled empty cell
-            return None if formula is None else region(ref, None, "", formula, shows)
+            return None if formula is None else region(ref, None, "", formula, shows, indent)
         if t == "s":
             i = _int(raw, "a shared string index")
             if not 0 <= i < len(self.strings):
@@ -551,7 +560,7 @@ class _Workbook:
             kind, text = shown(_date(number, self.date1904, fmt) if fmt.date else number)
         else:
             raise Unreadable(f"unreadable (cell {ref} has an unknown type {t!r})")
-        return region(ref, kind, text, formula, shows)
+        return region(ref, kind, text, formula, shows, indent)
 
 
 @contextmanager

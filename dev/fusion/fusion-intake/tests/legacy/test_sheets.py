@@ -34,6 +34,7 @@ STRICT_REL = "http://purl.oclc.org/ooxml/officeDocument/relationships"
 # style 0 General · 1 a date-time code · 2 `0%` · 3 time only · 4 elapsed hours · 5 built-in 14
 # · 6 a quoted `day` · 7 built-in `0.00%` · 8 built-in text `@` · 9 a coded percent, red when
 # negative · 10 built-in `#,##0.00` · 11 a quoted `%` · 12 built-in elapsed `[h]:mm:ss`
+# · 13 indented two levels, applied · 14 indented one level, `applyAlignment` unsaid
 STYLES = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="{MAIN}">
 <numFmts count="5">
@@ -43,13 +44,14 @@ STYLES = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <numFmt numFmtId="167" formatCode="0.0%;[Red]\\-0.0%"/>
 <numFmt numFmtId="168" formatCode="&quot;%&quot; 0"/>
 </numFmts>
-<cellXfs count="13">
+<cellXfs count="15">
 <xf numFmtId="0"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="9" applyNumberFormat="1"/>
 <xf numFmtId="20" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/>
 <xf numFmtId="14" applyNumberFormat="1"/><xf numFmtId="166" applyNumberFormat="1"/>
 <xf numFmtId="10" applyNumberFormat="1"/><xf numFmtId="49" applyNumberFormat="1"/>
 <xf numFmtId="167" applyNumberFormat="1"/><xf numFmtId="4" applyNumberFormat="1"/>
 <xf numFmtId="168" applyNumberFormat="1"/><xf numFmtId="46" applyNumberFormat="1"/>
+<xf numFmtId="0" applyAlignment="1"><alignment indent="2"/></xf><xf numFmtId="0"><alignment indent="1"/></xf>
 </cellXfs>
 </styleSheet>"""
 
@@ -296,6 +298,16 @@ def test_each_reader_records_what_a_cells_format_shows(tmp_path, style, stored, 
     rows = f'<row r="1"><c r="A1" s="{style}"><v>{stored}</v></c></row>'
     for reading in both(workbook(tmp_path / "f.xlsx", {"S": rows})):
         assert cells_of(first(reading))["A1"].get("format") == shows
+
+
+@pytest.mark.parametrize(("style", "indent"), [(0, None), (13, 2), (14, 1)],
+                         ids=["flush", "two levels", "applyAlignment unsaid"])
+def test_each_reader_records_the_indent_a_style_sets(tmp_path, style, indent):
+    """Gaps 18.1: a P&L indents its labels by style (§18.8.1), its text
+    flush; the readers record the indent, as they record a format."""
+    rows = f'<row r="1"><c r="A1" s="{style}" t="inlineStr"><is><t>Achats</t></is></c></row>'
+    for reading in both(workbook(tmp_path / "i.xlsx", {"S": rows})):
+        assert cells_of(first(reading))["A1"].get("indent") == indent
 
 
 def test_a_text_format_is_recorded_on_a_text_cell_and_a_formula_with_no_result(tmp_path):

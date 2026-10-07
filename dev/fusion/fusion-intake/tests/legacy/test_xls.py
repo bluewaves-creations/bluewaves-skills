@@ -401,3 +401,30 @@ def test_xlrd_records_what_each_cells_format_shows(tmp_path):
 def test_libreoffice_records_formats_and_the_date_system_as_xlrd_does(tmp_path, date1904):
     path = _formatted(tmp_path / "f.xls", date1904)
     assert formats(libreoffice_xls, path) == formats(xlrd_reader, path)
+
+
+def _indented(path: Path) -> Path:
+    """Labels indented by their style, as xls keeps it (an XF's indent level)."""
+    wb = xlwt.Workbook(encoding="utf-8")
+    ws = wb.add_sheet("P&L")
+    style = xlwt.XFStyle()
+    style.alignment.inde = 2
+    ws.write(0, 0, "Charges")
+    ws.write(1, 0, "Achats", style)
+    wb.save(str(path))
+    return path
+
+
+def _indents(reader, path: Path) -> dict[str, int | None]:
+    with reader.open_book(path) as book:
+        return {c["ref"]: c.get("indent") for _, row in book.rows("P&L") for c in row}
+
+
+def test_xlrd_records_the_indent_a_style_sets(tmp_path):
+    # Gaps 18.1: a style's indent, as the xlsx readers record it
+    assert _indents(xlrd_reader, _indented(tmp_path / "pnl.xls")) == {"A1": None, "A2": 2}
+
+
+@pytest.mark.soffice
+def test_libreoffice_records_the_indent_alike(tmp_path):
+    assert _indents(libreoffice_xls, _indented(tmp_path / "pnl.xls")) == {"A1": None, "A2": 2}

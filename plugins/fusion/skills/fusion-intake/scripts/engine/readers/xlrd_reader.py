@@ -93,18 +93,19 @@ class _Book:
                     if cell.ctype in (xlrd.XL_CELL_EMPTY, xlrd.XL_CELL_BLANK):
                         continue
                     shows = sheetml.format_kind(self._format(cell.xf_index))
+                    indent = self._book.xf_list[cell.xf_index].alignment.indent_level
                     if cell.ctype == xlrd.XL_CELL_ERROR:
                         text = xlrd.error_text_from_code.get(cell.value)
                         if text is None:
                             raise Unreadable(f"unreadable (cell {ref} holds error code "
                                              f"{cell.value})")
-                        found.append(region(ref, "e", text, None, shows))
+                        found.append(region(ref, "e", text, None, shows, indent))
                         continue
                     value = (bool(cell.value) if cell.ctype == xlrd.XL_CELL_BOOLEAN
                              else self._date(cell.value, cell.xf_index)
                              if cell.ctype == xlrd.XL_CELL_DATE else cell.value)
                     kind, text = shown(value)
-                    found.append(region(ref, kind, text, None, shows))
+                    found.append(region(ref, kind, text, None, shows, indent))
                 if found:
                     yield r + 1, found
         finally:

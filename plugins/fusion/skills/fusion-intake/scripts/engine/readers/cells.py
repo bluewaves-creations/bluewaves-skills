@@ -44,13 +44,18 @@ def unescape(text: str) -> str:
 
 
 def region(ref: str, kind: str | None, text: str, formula: str | None,
-           shows: str | None = None) -> dict:
-    """`shows`: one of FORMATS, or None for General and any other number."""
+           shows: str | None = None, indent: int = 0) -> dict:
+    """`shows`: one of FORMATS, or None for General and any other number.
+    `indent`: the indent its style sets (ECMA-376 §18.8.1, one level three
+    spaces wide), written only when there is one — a style says of a sheet's
+    form what leading spaces say (Gaps 18.1), never what it holds."""
     out: dict = {"ref": ref, "type": kind, "text": text}
     if formula is not None:
         out["formula"] = formula
     if shows is not None:
         out["format"] = shows
+    if indent > 0:
+        out["indent"] = indent
     return out
 
 

@@ -138,8 +138,10 @@ class _Book:
                     kind, text = _text(cached[column].data_type, cached[column].value, ref)
                 else:
                     kind, text = None, ""
-                shows = format_kind((cached.get(column) or w).number_format)
-                regions.append(region(ref, kind, text, formula, shows))
+                styled = cached.get(column) or w
+                shows = format_kind(styled.number_format)
+                indent = int(styled.alignment.indent or 0) if styled.alignment is not None else 0
+                regions.append(region(ref, kind, text, formula, shows, indent))
             yield row, regions
 
     def shape(self, name: str) -> Shape:
