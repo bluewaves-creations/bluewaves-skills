@@ -64,17 +64,90 @@ _WHOLE = re.compile(r"[1-9]\d*")
 _CODE = re.compile(r"(?=\S*\d)(?=\S*[^\W\d_])\S{1,40}|0\d+")
 _PROSE = re.compile(r"(?=.*\s).{60,}", re.DOTALL)
 _PHRASE = re.compile(r"(?=.*\s).{30,}", re.DOTALL)
-# a defined name (`TauxTVA`): never a function (`ROUND(`, `STDEV.S(`), a
-# sheet (`Feuil1!`) or a table (`Tableau1[@Qté]`); error literals, Excel's
-# `_xlfn.` prefixes, structured references, whole columns and rows go first,
-# and a formula binding its own names (LET, LAMBDA) names none (R18b-4)
-_SPANS = re.compile(r"\$?[A-Z]{1,3}:\$?[A-Z]{1,3}|\$?[0-9]+:\$?[0-9]+")
-_ERRORS = re.compile(r"#(?:NULL!|DIV/0!|VALUE!|REF!|NAME\?|NUM!|N/A|SPILL!|CALC!|GETTING_DATA)",
-                     re.IGNORECASE)
-_PREFIXES = re.compile(r"_xl(?:fn|ws|pm)\.")
-_STRUCTURED = re.compile(r"(?:[^\W\d][\w.]*)?\[(?:[^\[\]]|\[[^\[\]]*\])*\]")
-_BINDS = re.compile(r"\b(?:LET|LAMBDA)\(", re.IGNORECASE)
-_NAME = re.compile(r"(?<![\w.$!#\]\['])([^\W\d][\w.]*)(?![\w.(!\[])")
+# a formula read token by token (R18c-4): a string, a quoted sheet, an
+# external book, an error literal, a structured reference, a word — and what
+# follows a word says what it is: `(` a function, `!` a sheet, `[` a table
+_TOKEN = re.compile(r"""(?P<string>"(?:[^"]|"")*")
+    |(?P<quoted>'(?:[^']|'')+'!)
+    |(?P<book>\[[0-9]+\](?:[^\W\d][\w.]*)?!)
+    |(?P<error>\#(?:NULL!|DIV/0!|VALUE!|REF!|NAME\?|NUM!|N/A|SPILL!|CALC!|GETTING_DATA))
+    |(?P<word>[\w.\\$]+)
+    |(?P<other>.)""", re.VERBOSE | re.DOTALL | re.IGNORECASE)
+_PREFIXES = re.compile(r"_xl(?:fn|ws|pm)\.", re.IGNORECASE)
+_CELL_WORD = re.compile(r"\$?[A-Za-z]{1,3}\$?[0-9]+")
+_COLUMN_WORD = re.compile(r"\$?[A-Za-z]{1,3}")
+_BINDERS = {"LET": 2, "LAMBDA": 1}  # every 2nd argument of LET binds, every one of LAMBDA but the last
+
+
+def _skip_brackets(formula: str, at: int) -> int:
+    """The index past the balanced `[…]` opening at `at`."""
+    depth = 0
+    for i in range(at, len(formula)):
+        depth += {"[": 1, "]": -1}.get(formula[i], 0)
+        if depth == 0:
+            return i + 1
+    return len(formula)
+
+
+def _labels(formula: str) -> set[str]:
+    """The defined names a formula names — `TauxTVA`, `Hyp!TauxTVA`,
+    `'Mes hyp'!TauxTVA`, `[1]!TauxTVA` — never a cell, a range, a function,
+    a table, a string, an error, a boolean, or a name LET or LAMBDA binds."""
+    found: list[tuple[str, str]] = []
+    bound: set[str] = set()
+    # each open call: [binder step or 0, argument index, argument started]
+    calls: list[list[int]] = []
+    sheet = ""
+    at = 1 if formula.startswith("=") else 0
+    while at < len(formula):
+        m = _TOKEN.match(formula, at)
+        if m is None:
+            break
+        kind, value, at = m.lastgroup, m.group(), m.end()
+        if kind in ("quoted", "book"):
+            sheet = value
+            continue
+        if kind == "word":
+            word = _PREFIXES.sub("", value)
+            nxt = formula[at:at + 1]
+            prev = formula[m.start() - 1:m.start()]
+            starts = bool(calls) and not calls[-1][2]
+            if calls:
+                calls[-1][2] = 1
+            if nxt == "(":
+                calls.append([_BINDERS.get(word.upper(), 0), 0, 0])
+                at += 1
+            elif nxt == "!":
+                sheet, at = word + "!", at + 1
+                continue
+            elif nxt == "[":
+                at = _skip_brackets(formula, at)
+            elif (starts and nxt == "," and calls[-1][0]
+                  and calls[-1][1] % calls[-1][0] == 0):
+                bound.add(word)
+            elif not (word[:1].isdigit() or word[:1] == "$" and word[1:2].isdigit()
+                      or _CELL_WORD.fullmatch(word) or word.upper() in _BOOLEANS
+                      or (_COLUMN_WORD.fullmatch(word) and ":" in (nxt, prev))
+                      or prev == ":" or nxt == ":"):
+                found.append((sheet, word))
+            sheet = ""
+            continue
+        sheet = ""
+        # any token but a separator starts its argument: `LET(x+1, …)` binds nothing
+        if calls and value not in " ,()":
+            calls[-1][2] = 1
+        if value == "[":
+            at = _skip_brackets(formula, at - 1)
+        elif value == "(":
+            calls.append([0, 0, 0])
+        elif value == ")" and calls:
+            calls.pop()
+        elif value == "," and calls:
+            calls[-1][1] += 1
+            calls[-1][2] = 0
+    return {s + w for s, w in found if s or w not in bound}
+
+
 _BOOLEANS = {"TRUE", "FALSE"}
 _STRING = re.compile(r'"(?:[^"]|"")*"')
 # `$B$2`, `Hypothèses!B2`, `'Mes taux'!$B$2`, `B3:B9` — never a function's name (`LOG10(`)
@@ -219,14 +292,10 @@ class _Reading:
     def _names(self, row: int, formula: str) -> None:
         here = set()
         bare = _STRING.sub('""', formula)
-        plain = _STRUCTURED.sub(" ", _PREFIXES.sub("", _ERRORS.sub(" ", bare)))
-        labels = set() if _BINDS.search(plain) else set(
-            _NAME.findall(_SPANS.sub(" ", _REFERENCE.sub(" ", plain))))
-        for label in labels:
-            if label.upper() not in _BOOLEANS:
-                first = self.labels.setdefault(label, row)
-                if first not in (-1, row):
-                    self.labels[label] = -1
+        for label in _labels(formula):
+            first = self.labels.setdefault(label, row)
+            if first not in (-1, row):
+                self.labels[label] = -1
         for m in _REFERENCE.finditer(bare):
             sheet, left, top, right, _ = m.groups()
             if right is not None or (sheet is None and int(top) == row):

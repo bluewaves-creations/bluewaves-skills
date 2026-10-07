@@ -87,6 +87,12 @@ def workbook():
         cell(f"C{r}", "n", "1", syntax[r % len(syntax)].format(r=r)) for r in range(2, 32)]
     named = orders() + [cell("C1", "s", "TVA")] + [
         cell(f"C{r}", "n", "1", f"=ROUND(B{r}*TauxTVA,2)") for r in range(2, 32)]
+    # names read by the tokenizer (R18c-4): bound by LET, behind a sheet, a
+    # quoted sheet, an external book
+    scoped = ["=LET(x,B{r},x*TauxTVA)", "=B{r}*Hyp!Marge", "=B{r}*'Mes hyp'!Remise",
+              "=B{r}*[1]!Change"]
+    tokenized = orders() + [cell("C1", "s", "Calcul")] + [
+        cell(f"C{r}", "n", "1", scoped[r % len(scoped)].format(r=r)) for r in range(2, 32)]
     apart = orders()
     theirs = [cell("A2", "s", "CMD-0003") if c["ref"] == "A2" else c for c in apart]
     record("workbook", [
@@ -108,6 +114,7 @@ def workbook():
         sheet(16, "Seul", orders(), readers=(OWN,)),
         sheet(17, "Fonctions", functions),
         sheet(18, "Nom défini", named),
+        sheet(19, "Noms portés", tokenized),
     ])
     # an xls: xlrd reads no formula, LibreOffice's are taken (as the document shows them)
     bare = [{k: v for k, v in c.items() if k != "formula"} for c in total]

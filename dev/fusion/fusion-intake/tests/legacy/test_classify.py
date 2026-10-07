@@ -447,3 +447,37 @@ class TestReviewBatch18Again:
         cells = _orders() + [_cell("F1", "s", "TVA")]
         cells += [_cell(f"F{r}", "n", "1", f"=ROUND(E{r}*TauxTVA,2)") for r in range(2, 52)]
         assert "assumption cells: TauxTVA" in _classify(tmp_path, _sheet(cells))[1].signals
+
+
+class TestTokenizedNames:
+    """Batch-18 third pass (R18c-4): defined names read by a tokenizer of the
+    formula grammar — a name bound by LET or LAMBDA is the formula's own, a
+    name behind a sheet, a quoted sheet or an external book is still one."""
+
+    import pytest
+
+    @pytest.mark.parametrize(("formula", "named"), [
+        ("=LET(x,E{r},x*TauxTVA)", "TauxTVA"),
+        ("=_xlfn.LET(_xlpm.x,E{r},_xlpm.x*TauxTVA)", "TauxTVA"),
+        ("=E{r}*Hyp!TauxTVA", "Hyp!TauxTVA"),
+        ("=E{r}*'Mes hyp'!TauxTVA", "'Mes hyp'!TauxTVA"),
+        ("=E{r}*[1]!TauxTVA", "[1]!TauxTVA"),
+        ("=E{r}*Taux.TVA", "Taux.TVA"),
+        ("=Table1[@Qty]*TauxTVA", "TauxTVA"),
+        ("=_xlfn.LAMBDA(_xlpm.p,_xlpm.p*Marge)(E{r})", "Marge"),
+    ])
+    def test_a_defined_name_is_found_wherever_it_stands(self, tmp_path, formula, named):
+        cells = _orders() + [_cell("F1", "s", "Calcul")]
+        cells += [_cell(f"F{r}", "n", "1", formula.format(r=r)) for r in range(2, 52)]
+        got = _classify(tmp_path, _sheet(cells))[1]
+        assert f"assumption cells: {named}" in got.signals, got.signals
+
+    @pytest.mark.parametrize("formula", [
+        "=E{r}&\"TauxTVA\"", "=LETTERS(E{r})", "=[1]Feuil1!A1*E{r}",
+        "=SUM('Mes hyp'!B2:B9)*E{r}",
+    ])
+    def test_a_sheet_a_string_or_a_function_is_no_name(self, tmp_path, formula):
+        cells = _orders() + [_cell("F1", "s", "Calcul")]
+        cells += [_cell(f"F{r}", "n", "1", formula.format(r=r)) for r in range(2, 52)]
+        got = _classify(tmp_path, _sheet(cells))[1]
+        assert not any("hyp" in s or "TauxTVA" in s or "LETTERS" in s for s in got.signals), got.signals

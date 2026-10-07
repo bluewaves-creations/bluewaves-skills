@@ -192,6 +192,15 @@
     "unique IDs: A",
     "assumption cells: TauxTVA"
    ]
+  },
+  "19": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A",
+    "assumption cells: 'Mes hyp'!Remise, Hyp!Marge, TauxTVA, [1]!Change"
+   ]
   }
  }
 }
