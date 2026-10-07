@@ -310,6 +310,25 @@ def test_each_reader_records_the_indent_a_style_sets(tmp_path, style, indent):
         assert cells_of(first(reading))["A1"].get("indent") == indent
 
 
+@pytest.mark.parametrize(("raw", "indent"), [("1.5", 1), ("-1", None), ("deux", None)],
+                         ids=["a fraction", "negative", "no number"])
+def test_an_indent_out_of_schema_never_makes_a_workbook_unreadable(tmp_path, raw, indent):
+    # R20-5: a cosmetic attribute (xsd:unsignedInt) read as openpyxl reads it,
+    # whole levels, or as none — never the whole workbook refused for it
+    styles = STYLES.replace('<alignment indent="1"/>', f'<alignment indent="{raw}"/>')
+    rows = '<row r="1"><c r="A1" s="14" t="inlineStr"><is><t>Achats</t></is></c></row>'
+    path = workbook(tmp_path / "i.xlsx", {"S": rows})
+    with zipfile.ZipFile(path) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    parts["xl/styles.xml"] = styles.encode()
+    with zipfile.ZipFile(path, "w") as z:
+        for n, data in parts.items():
+            z.writestr(n, data)
+    with sheetml.open_book(path) as book:
+        (_, (cell,)), = list(book.rows("S"))
+    assert cell.get("indent") == indent
+
+
 def test_a_text_format_is_recorded_on_a_text_cell_and_a_formula_with_no_result(tmp_path):
     rows = ('<row r="1"><c r="A1" s="8" t="inlineStr"><is><t>007</t></is></c>'
             '<c r="B1" s="2"><f>A2/A3</f></c></row>')
