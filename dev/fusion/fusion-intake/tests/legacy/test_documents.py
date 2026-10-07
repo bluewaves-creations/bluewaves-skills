@@ -597,3 +597,19 @@ class TestReviewBatch21b:
         monkeypatch.setattr(python_docx_reader.docx, "Document", lambda path: Bare())
         with pytest.raises(Unreadable, match="no body"):
             python_docx_reader.read(make(PLAIN))
+
+
+class TestReviewBatch21c:
+    def test_a_picked_cell_never_takes_a_place_the_body_shows(self, tmp_path):
+        # R21c-1: striprtf numbers cells as they come, pandoc keeps spans — the
+        # picked r2c3 was pandoc's `57 %`, and the table kept one of the two
+        record = _two(tmp_path / "r.jsonl",
+                      _blocks(("t1.r1c1", "cell r1c1", "Région"), ("t1.r1c3", "cell r1c3", "Part"),
+                              ("t1.r2c1", "cell r2c1", "Nord"), ("t1.r2c3", "cell r2c3", "57 %")),
+                      _blocks(("b1.r1c1", "cell r1c1", "Région"), ("b1.r1c2", "cell r1c2", "Part"),
+                              ("b1.r2c1", "cell r2c1", "Nord"), ("b1.r2c2", "cell r2c2", "57 %"),
+                              ("b1.r2c3", "cell r2c3", "7 200")))
+        verified = _verified(tmp_path / "v.json", _judged(
+            "+b1.r2c3", "python-docx", {"own WordprocessingML": [], "python-docx": ["b1.r2c3"]}))
+        body = render(record, verified)
+        assert "57 %" in body and "7 200" in body

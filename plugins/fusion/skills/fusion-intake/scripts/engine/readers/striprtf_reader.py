@@ -44,6 +44,9 @@ def without_deletions(rtf: str) -> str:
         if word == "bin" and m[2] is not None and int(m[2]) > 0:
             # its bytes are skipped whole, kept outside a deletion
             data = rtf[at:at + int(m[2])]
+            if len(data) < int(m[2]):
+                # a cut file would read as a whole one (R21c-4)
+                raise ValueError(f"\\bin{m[2]} runs past the file's end")
             at += len(data)
             if not deleted:
                 out.append(token + data)

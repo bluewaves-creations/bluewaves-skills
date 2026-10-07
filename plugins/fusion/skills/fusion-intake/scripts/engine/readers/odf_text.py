@@ -44,6 +44,8 @@ _MAX_ROW, _MAX_COL = 1_048_576, 16_384
 # columns capped apart still multiply (R21b-1) — a real document repeats a
 # blank, never a hundred thousand filled cells
 _COPIES = 100_000
+# and the text those copies hold: a table inside a repeated cell is copied whole
+_COPIED_TEXT = 10_000_000
 # in a paragraph, no text of it: a note's citation and body, a comment, a
 # ruby's reading; a drawing's title and description
 _NOT_TEXT = frozenset({f"{_TEXT}note", f"{_OFFICE}annotation", f"{_OFFICE}annotation-end",
@@ -63,9 +65,12 @@ def _count(node: ET.Element, attr: str) -> int:
 
 
 class _Document:
-    def __init__(self) -> None:
+    def __init__(self, copied: list[int] | None = None) -> None:
         self.regions: list[dict] = []
         self.count = 0
+        # [cells, characters] copied by repeats, for the whole document: a
+        # budget per table let many tables in a small file reach a gigabyte (R21c-2)
+        self.copied = copied if copied is not None else [0, 0]
 
     def _ref(self) -> str:
         self.count += 1
@@ -104,7 +109,7 @@ class _Document:
     def _table(self, node: ET.Element) -> None:
         table = f"t{self._ref()}"
         # a cell spanning rows covers the cells below it: they hold nothing
-        r, copies = 0, 0
+        r = 0
         for row in _rows(node):
             repeat = _count(row, f"{_TABLE}number-rows-repeated")
             # a cell repeated across columns is read once
@@ -117,10 +122,13 @@ class _Document:
                 r += repeat
                 continue
             # each filled cell once is the file's own text; the rest are copies
-            copies += filled * repeat - sum(1 for text, _ in cells if text.strip())
-            if r + repeat > _MAX_ROW or copies > _COPIES:
-                raise Unreadable(f"too large to read (a table repeating its cells past "
-                                 f"{_COPIES:,} copies, or {_MAX_ROW:,} rows)")
+            own = [text for text, _ in cells if text.strip()]
+            self.copied[0] += filled * repeat - len(own)
+            self.copied[1] += (sum(len(t) for t in texts if t.strip()) * repeat
+                               - sum(len(t) for t in own))
+            if r + repeat > _MAX_ROW or self.copied[0] > _COPIES or self.copied[1] > _COPIED_TEXT:
+                raise Unreadable(f"too large to read (repeats copying past {_COPIES:,} cells or "
+                                 f"{_COPIED_TEXT:,} characters, or a table past {_MAX_ROW:,} rows)")
             for _ in range(repeat):
                 r += 1
                 for col, text in enumerate(texts, 1):
@@ -130,7 +138,7 @@ class _Document:
 
     def _cell_text(self, cell: ET.Element) -> str:
         """A cell's blocks, one per line: a table inside it reads into it."""
-        inner = _Document()
+        inner = _Document(self.copied)
         inner.blocks(cell)
         return "\n".join(r["text"] for r in inner.regions)
 

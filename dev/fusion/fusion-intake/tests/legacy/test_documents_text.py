@@ -378,3 +378,30 @@ class TestReviewBatch21b:
         path = tmp_path / "note.rtf"
         path.write_bytes(rb"{\rtf1\ansi {\deleted A \bin3 }}} B}\par Suite 7\par}")
         assert [r["text"] for r in striprtf_reader.read(path)["regions"]] == ["Suite 7"]
+
+
+class TestReviewBatch21c:
+    def test_the_copy_budget_is_the_whole_document(self, make):
+        # R21c-2: each table just under its own budget, 30 of them near 1 GB
+        table = ('<table:table><table:table-row table:number-rows-repeated="99"><table:table-cell '
+                 f'table:number-columns-repeated="1000">{p("x 1")}</table:table-cell>'
+                 "</table:table-row></table:table>")
+        with pytest.raises(Unreadable, match="too large to read"):
+            odf_text.read(make(table * 30))
+
+    def test_a_table_inside_a_cell_counts_against_the_same_budget(self, make):
+        inner = ('<table:table><table:table-row table:number-rows-repeated="99"><table:table-cell '
+                 f'table:number-columns-repeated="1000">{p("x 1")}</table:table-cell>'
+                 "</table:table-row></table:table>")
+        outer = ("<table:table><table:table-row>"
+                 + "".join(f"<table:table-cell>{inner}</table:table-cell>" for _ in range(3))
+                 + "</table:table-row></table:table>")
+        with pytest.raises(Unreadable, match="too large to read"):
+            odf_text.read(make(outer))
+
+    def test_binary_data_cut_short_is_unreadable(self, tmp_path):
+        # R21c-4: a `\binN` past the file's end
+        path = tmp_path / "note.rtf"
+        path.write_bytes(rb"{\rtf1\ansi Bilan \bin900 abc")
+        with pytest.raises(Unreadable, match="unreadable"):
+            striprtf_reader.read(path)

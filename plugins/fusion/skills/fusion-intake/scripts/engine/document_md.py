@@ -203,7 +203,7 @@ def _over(unit: dict, shown: dict, verdicts: list[dict]) -> list[dict]:
             raise RecordError(f"the verdict at {v['ref']} names block {exc.args[0]}, which "
                               "the readings do not hold") from exc
         new = ([regions[i] | {"text": x["text"]} for i, x in zip(sorted(span), picked, strict=True)]
-               if len(span) == len(picked) else [_into(regions, at, x) for x in picked])
+               if len(span) == len(picked) else _placed(regions, at, span, picked))
         changes.append((at, len(span), new))
     # from the last stretch to the first: each splice leaves the others' places
     for at, length, new in sorted(changes, key=lambda c: c[0], reverse=True):
@@ -211,17 +211,26 @@ def _over(unit: dict, shown: dict, verdicts: list[dict]) -> list[dict]:
     return regions
 
 
-def _into(regions: list[dict], at: int, block: dict) -> dict:
-    """A picked reader's cell, in the table it lands in: the shown table's
-    locator, its own place on the grid — under its reader's locator the
-    renderer would cut the table around it (R21b-2)."""
-    m = _CELL.fullmatch(block["role"])
+def _placed(regions: list[dict], at: int, span: list[int], picked: list[dict]) -> list[dict]:
+    """A picked reader's cells, in the table they land in: under the shown
+    table's locator, each on its own place on the grid — under their
+    reader's locator the renderer would cut the table around them (R21b-2).
+    Readers number a row apart where one keeps a span the other does not:
+    a picked cell never takes a place the body shows, so where one would,
+    the picked cells keep a table of their own (R21c-1)."""
     near = [regions[i] for i in (at, at - 1) if 0 <= i < len(regions)
             and _CELL.fullmatch(regions[i]["role"])]
-    if m is None or not near:
-        return block
+    places = [_CELL.fullmatch(b["role"]) for b in picked]
+    if not near or not any(places):
+        return picked
     table = near[0]["ref"].split(".")[0]
-    return block | {"ref": f"{table}.r{m[1]}c{m[2]}"}
+    taken = {(int(m[1]), int(m[2])) for i, r in enumerate(regions)
+             if i not in span and r["ref"].split(".")[0] == table
+             and (m := _CELL.fullmatch(r["role"]))}
+    if any(m is not None and (int(m[1]), int(m[2])) in taken for m in places):
+        return picked
+    return [b | {"ref": f"{table}.r{m[1]}c{m[2]}"} if m is not None else b
+            for b, m in zip(picked, places, strict=True)]
 
 
 def render(record: Path, verification: Path | None = None) -> str:
