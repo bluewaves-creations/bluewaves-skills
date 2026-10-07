@@ -31,6 +31,7 @@ can be reproduced byte for byte (reproducible-builds.org).
 
 import argparse
 import fnmatch
+import json
 import os
 import re
 import subprocess
@@ -154,10 +155,11 @@ def read_record(file_path: Path, out: Path) -> Path:
 def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
                    source_category: str = None, doc_type: str = None,
                    filename_prefixes: list = None, filename_override: str = None,
-                   readings: Path = None) -> bool:
+                   readings: Path = None, verification: Path = None) -> bool:
     """A workbook's or a delimited file's library document, its sheets
     rendered from `readings` — the record of this very file — or from a
-    record `read.py` writes now."""
+    record `read.py` writes now; each ambiguous sheet as `verification`, the
+    notary's record of this file, decided its form (C92)."""
     try:
         filename = filename_override or sanitize_filename(file_path.stem, prefixes=filename_prefixes)
         display_name = file_path.stem
@@ -208,6 +210,9 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
                                            for n, f in sorted(forms.items())]
             names = dataset_names(record, filename)
             datasets = {n: names[n] for n, f in forms.items() if f.form == "dataset"}
+            if verification is not None:
+                for n in _decide(yaml_data["classification"], Path(verification), record):
+                    datasets[n] = names[n]
             ceiling = room_ceiling(file_path)
             output_dir.mkdir(parents=True, exist_ok=True)
             output_file = output_dir / f"{filename}.md"
@@ -219,7 +224,7 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
                 # dataset, measured as written — as `shaping verify` measures it
                 sizes = section_sizes(partial)
                 over = {n: sizes[n] for n, f in forms.items()
-                        if f.form != "dataset" and sizes.get(n, 0) > ceiling}
+                        if f.form != "dataset" and n not in datasets and sizes.get(n, 0) > ceiling}
                 if over:
                     notes = {}
                     for entry in yaml_data["classification"]:
@@ -239,6 +244,36 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
     except Exception as e:
         results["errors"].append({"file": str(file_path), "error": str(e)})
         return False
+
+
+def _decide(entries: list[dict], verification: Path, readings: Path) -> list[int]:
+    """Each ambiguous sheet's form as the notary's record settled it, on the
+    very signals it ruled on: the entry names it and who decided; returns
+    the sheets decided datasets. A record of another source is refused."""
+    try:
+        verified = json.loads(verification.read_text(encoding="utf-8"))
+        with readings.open(encoding="utf-8") as lines:
+            source = json.loads(next(lines))["source"]["sha256"]
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise RecordError(f"{verification.name}: no verification record") from exc
+    if not isinstance(verified, dict) or verified.get("schema") != "shaping.verification/1":
+        raise RecordError(f"{verification.name}: no verification record")
+    if (verified.get("source") or {}).get("sha256") != source:
+        raise RecordError(f"{verification.name} verifies another source than {readings.name} reads")
+    forms = verified.get("forms") or {}
+    decided = []
+    for entry in entries:
+        d = forms.get(f"s{entry['sheet']}")
+        if (entry["form"] != "ambiguous" or "stored" in entry or not isinstance(d, dict)
+                or d.get("signals") != entry["signals"]):
+            continue
+        entry["decided"] = d.get("form") or "knowledge"
+        entry["by"], entry["who"] = d.get("by"), d.get("who")
+        if d.get("note"):
+            entry["note"] = d["note"]
+        if entry["decided"] == "dataset":
+            decided.append(entry["sheet"])
+    return decided
 
 
 def _write(path: Path, yaml_data: dict, content: str, record: Path, datasets: dict[int, str],
@@ -452,6 +487,9 @@ Examples:
     parser.add_argument("--output", "-o", help="Output directory for markdown files")
     parser.add_argument("--readings", type=Path,
                         help="The readings record of --input (read.py's); without it, read.py runs")
+    parser.add_argument("--verification", type=Path,
+                        help="The notary's record of --input: each ambiguous sheet is rendered "
+                             "as it decided (shaping verify --decide, judge.py)")
     parser.add_argument("--type", "-t", choices=["xlsx", "docx", "pptx", "csv", "pdf", "all"], default="all",
                         help="Document type to convert (default: all)")
     parser.add_argument("--reprocess", action="store_true",
@@ -497,8 +535,10 @@ Examples:
         if not input_path.exists():
             print(f"Error: Input path does not exist: {input_path}")
             sys.exit(1)
-        if args.readings and not input_path.is_file():
-            parser.error("--readings is the record of one --input file")
+        if (args.readings or args.verification) and not input_path.is_file():
+            parser.error("--readings and --verification are records of one --input file")
+        if args.verification and not args.readings:
+            parser.error("--verification renders the readings it verified: give --readings")
 
         output_path.mkdir(parents=True, exist_ok=True)
 
@@ -557,7 +597,8 @@ Examples:
                 out_dir = project_root / "library" / route_info['output_subdir']
 
             if ext in SHEET_SUFFIXES:
-                convert_sheets(file_path, out_dir, project_root, readings=args.readings, **common)
+                convert_sheets(file_path, out_dir, project_root, readings=args.readings,
+                               verification=args.verification, **common)
             elif input_path.is_file():
                 # asked for by name, a file left unconverted is an error (R16-12)
                 results["errors"].append({"file": str(file_path), "error":
