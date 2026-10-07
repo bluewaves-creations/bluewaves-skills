@@ -432,3 +432,24 @@ class TestReviewBatch21:
                 z.writestr(name, data)
         with pytest.raises(Unreadable, match="no body"):
             python_docx_reader.read(path)
+
+
+class TestEscapedAsMarkdownReadsIt:
+    """R21-10: what CommonMark would read as markup is escaped, and only that:
+    a figure opening a line stays the figure a search finds."""
+
+    @pytest.mark.parametrize("text, shown", [
+        ("4.9 % de hausse", "4.9 % de hausse"), ("-5 % sur un an", "-5 % sur un an"),
+        ("#5 du classement", "#5 du classement"), ("+3 points", "+3 points"),
+        ("- tiret", "\\- tiret"), ("* étoile", "\\* étoile"), ("+ plus", "\\+ plus"),
+        ("1. un", "1\\. un"), ("2) deux", "2\\) deux"), ("## titre", "\\## titre"),
+        ("---", "\\---"), ("===", "\\==="), ("_ _ _", "\\_ _ _"),
+        ("```code", "\\```code"), ("~~~", "\\~~~"), ("> cité", "\\> cité"),
+        ("| a | b |", "\\| a | b |"),
+        # a link reference definition vanishes, a remote image is fetched on view
+        ("[1]: https://example.com/source", "\\[1]: https://example.com/source"),
+        ("Voir ![logo](https://tracker.example/p.png)", "Voir !\\[logo](https://tracker.example/p.png)"),
+    ])
+    def test_a_paragraph(self, tmp_path, text, shown):
+        record = _record(tmp_path / "r.jsonl", _blocks(("1", "paragraph", text)))
+        assert render(record) == f"<!-- document 1 -->\n\n{shown}\n"

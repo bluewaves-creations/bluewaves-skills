@@ -25,10 +25,14 @@ from sheets_md import RecordError, text as cell_text
 STRUCTURAL = ("ooxml-docx", "odf-text", "pandoc", "python-docx", "striprtf")
 _CELL = re.compile(r"cell r([1-9][0-9]*)c([1-9][0-9]*)")
 _LEVEL = re.compile(r"(heading|list) ([1-9])")
-# what CommonMark reads as a block's start: a heading, a quote, a list, a
-# fence, a thematic break, a setext underline, a table row
-_OPENS = re.compile(r"[#>+*\-=|_~`]")
-_ORDERED = re.compile(r"([0-9]{1,9})([.)])")
+# what CommonMark reads as a block's start, and only that (R21-10): a
+# heading or a list marker before a space, a quote, a fence, a line of
+# rule or underline marks, a table row, a link reference definition — a
+# figure opening a line (`-5 %`, `4.9 %`, `#5`) stays as a search finds it
+_OPENS = re.compile(r"(?:#{1,6}|[-+*])(?:[ \t]|$)|>|```|~~~|[|\[]|[-=_*][-=_*\s]*$")
+_ORDERED = re.compile(r"([0-9]{1,9})([.)])(?=[ \t]|$)")
+# an image is fetched when the document is viewed: its `![` stays text
+_IMAGE = re.compile(r"!\[")
 _CLOSING = re.compile(r"(^|\s)(#+)\s*$")
 
 
@@ -49,7 +53,7 @@ def _escaped(value: str) -> str:
 
 
 def _line(line: str) -> str:
-    line = _escaped(line.lstrip(" \t"))
+    line = _IMAGE.sub("!\\\\[", _escaped(line.lstrip(" \t")))
     if _OPENS.match(line):
         return "\\" + line
     if m := _ORDERED.match(line):
