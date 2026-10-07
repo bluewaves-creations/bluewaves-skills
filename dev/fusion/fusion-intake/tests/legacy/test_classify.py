@@ -161,6 +161,15 @@ class TestStyle:
         got = _classify(tmp_path, _sheet(cells))[1]
         assert got.form == "dataset" and got.signals[0] == "one header row"
 
+    @pytest.mark.parametrize("above", [{"B1": "Compte de résultat"}, {"B1": "Réel"}],
+                             ids=["a title over one year", "a group label"])
+    def test_a_label_over_some_year_columns_keeps_them_a_header(self, tmp_path, above):
+        # R20b-1: only text labelling every year column makes the years a record
+        cells = [_cell(ref, "s", text) for ref, text in above.items()]
+        cells += [_cell("A2", "s", "Poste"), _cell("B2", "n", "2024"), _cell("C2", "n", "2025"),
+                  _cell("A3", "s", "Ventes"), _cell("B3", "n", "12"), _cell("C3", "n", "13")]
+        assert _classify(tmp_path, _sheet(cells))[1].signals[0] == "header rows: 2"
+
     @pytest.mark.parametrize("row", [
         [("B2", "n", "2024", "=2023+1"), ("C2", "n", "2025", None)],
         [("B2", "n", "2024", None)],

@@ -244,6 +244,14 @@
     "uniform columns",
     "unique IDs: A"
    ]
+  },
+  "25": {
+   "form": "ambiguous",
+   "signals": [
+    "header rows: 2",
+    "uniform columns",
+    "unique IDs: A"
+   ]
   }
  }
 }

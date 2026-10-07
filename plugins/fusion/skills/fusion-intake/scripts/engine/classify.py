@@ -210,9 +210,10 @@ def _years(cells: list[tuple[int, dict]], delimited: bool, headed: set[int]) -> 
     two or more, whole, rising one by one from left to right, none computed —
     a header Excel keeps as numbers (Gaps 18.1), never a first record. A
     column a text row above already labels holds no label here: `2019 | 2020`
-    under `Début | Fin` is a span, the first record (R20-2)."""
+    under `Début | Fin` is a span, the first record (R20-2); a title or a
+    group label over some of them labels none alone (R20b-1)."""
     found = [(col, c) for col, c in cells if _kind(c, delimited) not in ("s", None)]
-    if len(found) < 2 or any(col in headed for col, _ in found) or any(c.get("formula") is not None or c.get("type") not in ("n", "s")
+    if len(found) < 2 or all(col in headed for col, _ in found) or any(c.get("formula") is not None or c.get("type") not in ("n", "s")
                              or not _YEAR.fullmatch(c.get("text") or "") for _, c in found):
         return False
     years = [int(c["text"]) for _, c in sorted(found, key=lambda x: x[0])]
