@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
@@ -98,6 +100,61 @@ class TestTheConcreteSheets:
         assert got == {1: classify.Form("knowledge", ["header rows: 2", "uniform columns",
                                                        "no unique IDs", "subtotal rows: 5, 8",
                                                        "indented labels: A"])}
+
+
+def _pnl(indent_by_style: bool, years_as_numbers: bool) -> list[dict]:
+    """The P&L as Excel keeps it when its labels are indented by their style
+    (`<alignment indent="1"/>`, the text itself flush) and its header's
+    years are numbers."""
+    year = ("n", "2024", "2025") if years_as_numbers else ("s", "2024", "2025")
+    cells = [_cell("A1", "s", "Compte de résultat (k€)"), _cell("A2", "s", "Poste"),
+             _cell("B2", year[0], year[1]), _cell("C2", year[0], year[2])]
+    lines = [(3, "Ventes produits", 1, "1200", "1300", None),
+             (4, "Ventes services", 1, "300", "350", None),
+             (5, "Chiffre d'affaires", 0, "1500", "1650", "=SUM({c}3:{c}4)"),
+             (6, "Achats", 1, "500", "520", None), (7, "Personnel", 1, "400", "410", None),
+             (8, "Charges", 0, "900", "930", "=SUM({c}6:{c}7)"),
+             (9, "Résultat", 0, "600", "720", "={c}5-{c}8")]
+    for r, label, indent, b, c, f in lines:
+        styled = {"indent": indent} if indent and indent_by_style else {}
+        cells += [_cell(f"A{r}", "s", label) | styled,
+                  _cell(f"B{r}", "n", b, f and f.format(c="B")),
+                  _cell(f"C{r}", "n", c, f and f.format(c="C"))]
+    return cells
+
+
+class TestStyle:
+    """Gaps 18.1: what a cell's style says of its sheet's form."""
+
+    def test_labels_indented_by_their_style_alone_are_indented(self, tmp_path):
+        got = _classify(tmp_path, _sheet(_pnl(True, False)))[1]
+        assert "indented labels: A" in got.signals and got.form == "knowledge"
+
+    def test_a_header_of_years_stored_as_numbers_is_a_header_row(self, tmp_path):
+        got = _classify(tmp_path, _sheet(_pnl(True, True)))[1]
+        assert got.signals[0] == "header rows: 2" and got.form == "knowledge"
+
+    @pytest.mark.parametrize("years", [("2024", "2026"), ("2025", "2024"), ("2024.5", "2025.5"),
+                                       ("1899", "1900"), ("2024", "2024")])
+    def test_numbers_that_are_no_run_of_years_are_values(self, tmp_path, years):
+        # a first row of values stays the first record: only whole years rising
+        # one by one, 1900 to 2100, label columns as a header does
+        cells = [_cell("A1", "s", "Poste"), _cell("B1", "n", years[0]), _cell("C1", "n", years[1]),
+                 _cell("A2", "s", "Ventes"), _cell("B2", "n", "12"), _cell("C2", "n", "13")]
+        assert _classify(tmp_path, _sheet(cells))[1].signals[0] == "no header row"
+
+    def test_a_year_header_over_records_keeps_them_records(self, tmp_path):
+        cells = [_cell("A1", "s", "Code"), _cell("B1", "n", "2024"), _cell("C1", "n", "2025")]
+        cells += [c for r in range(2, 14) for c in (
+            _cell(f"A{r}", "s", f"P-{r:03d}"), _cell(f"B{r}", "n", str(r * 10)),
+            _cell(f"C{r}", "n", str(r * 11)))]
+        got = _classify(tmp_path, _sheet(cells))[1]
+        assert got.form == "dataset" and got.signals[0] == "one header row"
+
+    def test_an_indent_of_zero_is_flush(self, tmp_path):
+        cells = [_cell("A1", "s", "Poste")] + [_cell(f"A{r}", "s", f"Poste {r}") | {"indent": 0}
+                                              for r in (2, 3, 4)]
+        assert not any(s.startswith("indented") for s in _classify(tmp_path, _sheet(cells))[1].signals)
 
 
 class TestBothWays:

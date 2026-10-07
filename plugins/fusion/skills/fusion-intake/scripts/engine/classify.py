@@ -12,7 +12,9 @@ signals a reading raises:
 
     one header row · header rows: N · no header row
                        the content rows above the first row holding a value
-                       that is no text; text alone, its first row
+                       that is no text (years rising one by one, `2024 |
+                       2025` stored as numbers, still label a header); text
+                       alone, its first row
     uniform columns · mixed columns: D
                        every column below the header storing one kind
     unique IDs: A · no unique IDs
@@ -23,7 +25,8 @@ signals a reading raises:
     subtotal rows: 5, 8  a SUM, SUBTOTAL or AGGREGATE over other rows of its
                        own column, above or below; it is no record, so holds
                        no ID
-    indented labels: A   some labels of a column indented, others not
+    indented labels: A   some labels of a column indented, others not: by
+                       leading spaces or by their style alone
     assumption cells: B2 a constant (or a cell of another sheet, or a
                        defined name) that formulas of two other rows or more
                        name by itself
@@ -64,6 +67,8 @@ _WHOLE = re.compile(r"[1-9]\d*")
 _CODE = re.compile(r"(?=\S*\d)(?=\S*[^\W\d_])\S{1,40}|0\d+")
 _PROSE = re.compile(r"(?=.*\s).{60,}", re.DOTALL)
 _PHRASE = re.compile(r"(?=.*\s).{30,}", re.DOTALL)
+# a header's years stored as numbers (`2024 | 2025`): whole, 1900 to 2100
+_YEAR = re.compile(r"19\d\d|20\d\d|2100")
 # a formula read token by token (R18c-4): a string, a quoted sheet, an
 # external book, an error literal, a structured reference, a word — and what
 # follows a word says what it is: `(` a function, `!` a sheet, `[` a table
@@ -185,6 +190,11 @@ def _kind(cell: dict, delimited: bool) -> str | None:
     return "n" if delimited and _FIGURE.fullmatch(text) else "s"
 
 
+def _indent(cell: dict) -> int:
+    indent = cell.get("indent")
+    return indent if isinstance(indent, int) and not isinstance(indent, bool) else 0
+
+
 def _key(cell: dict) -> str | None:
     """`int` for a whole number, `code` for a code, None for neither."""
     text = cell.get("text") or ""
@@ -193,6 +203,18 @@ def _key(cell: dict) -> str | None:
     if _WHOLE.fullmatch(text):
         return "int"
     return "code" if cell["type"] == "s" and _CODE.fullmatch(text) else None
+
+
+def _years(cells: list[tuple[int, dict]], delimited: bool) -> bool:
+    """A row whose values that are no text are years labelling its columns:
+    two or more, whole, rising one by one from left to right, none computed —
+    a header Excel keeps as numbers (Gaps 18.1), never a first record."""
+    found = [(col, c) for col, c in cells if _kind(c, delimited) not in ("s", None)]
+    if len(found) < 2 or any(c.get("formula") is not None or c.get("type") not in ("n", "s")
+                             or not _YEAR.fullmatch(c.get("text") or "") for _, c in found):
+        return False
+    years = [int(c["text"]) for _, c in sorted(found, key=lambda x: x[0])]
+    return all(b == a + 1 for a, b in zip(years, years[1:]))
 
 
 def _shown(items: list[str]) -> str:
@@ -225,7 +247,8 @@ class _Column:
             self.kinds.add(kind)
         text = cell.get("text") or ""
         if kind == "s":
-            if text[:1].isspace() and text.strip():
+            # indented by its text, or by its style alone (`<alignment indent="1"/>`)
+            if text.strip() and (text[:1].isspace() or _indent(cell) > 0):
                 self.indented += 1
             else:
                 self.flush += 1
@@ -292,7 +315,7 @@ class _Reading:
             if self.first_value is not None:
                 continue
             kinds = [_kind(c, self.delimited) for _, c in rows[row]]
-            if any(k not in ("s", None) for k in kinds):
+            if any(k not in ("s", None) for k in kinds) and not _years(rows[row], self.delimited):
                 self.first_value = row
             elif any(kinds):
                 self.content += 1

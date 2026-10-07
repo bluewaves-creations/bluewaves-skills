@@ -97,6 +97,21 @@ def workbook():
     scopes = ["=LET(a,{{1,2}},b,3,a*b*B{r})", "=B{r}*.5", "=R1C1*2+B{r}", "=x*LET(x,1,x)+B{r}"]
     scoped_calls = orders() + [cell("C1", "s", "Calcul")] + [
         cell(f"C{r}", "n", "1", scopes[r % len(scopes)].format(r=r)) for r in range(2, 32)]
+    # Gaps 18.1: labels indented by their style alone, a header's years stored
+    # as numbers; years over records; two numbers that are no run of years
+    styled = [cell("A1", "s", "Compte de résultat"), cell("A2", "s", "Poste"),
+              cell("B2", "n", "2024"), cell("C2", "n", "2025")]
+    for r, label, indent, f in [(3, "Ventes", 1, None), (4, "Services", 1, None),
+                                (5, "Total", 0, "=SUM({c}3:{c}4)"), (6, "Achats", 1, None),
+                                (7, "Personnel", 1, None), (8, "Charges", 0, "=SUM({c}6:{c}7)")]:
+        styled += [cell(f"A{r}", "s", label) | ({"indent": indent} if indent else {}),
+                   cell(f"B{r}", "n", str(r), f and f.format(c="B")),
+                   cell(f"C{r}", "n", str(r + 1), f and f.format(c="C"))]
+    yearly = [cell("A1", "s", "Code"), cell("B1", "n", "2024"), cell("C1", "n", "2025")] + [
+        x for r in range(2, 32) for x in (cell(f"A{r}", "s", f"P-{r:03d}"),
+                                          cell(f"B{r}", "n", str(r * 10)), cell(f"C{r}", "n", str(r)))]
+    gapped = [cell("A1", "s", "Poste"), cell("B1", "n", "2024"), cell("C1", "n", "2026"),
+              cell("A2", "s", "Ventes"), cell("B2", "n", "12"), cell("C2", "n", "13")]
     apart = orders()
     theirs = [cell("A2", "s", "CMD-0003") if c["ref"] == "A2" else c for c in apart]
     record("workbook", [
@@ -120,6 +135,9 @@ def workbook():
         sheet(18, "Nom défini", named),
         sheet(19, "Noms portés", tokenized),
         sheet(20, "Portées", scoped_calls),
+        sheet(21, "Styles", styled),
+        sheet(22, "Années", yearly),
+        sheet(23, "Pas des années", gapped),
     ])
     # an xls: xlrd reads no formula, LibreOffice's are taken (as the document shows them)
     bare = [{k: v for k, v in c.items() if k != "formula"} for c in total]

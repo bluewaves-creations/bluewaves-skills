@@ -210,6 +210,32 @@
     "unique IDs: A",
     "assumption cells: x"
    ]
+  },
+  "21": {
+   "form": "knowledge",
+   "signals": [
+    "header rows: 2",
+    "uniform columns",
+    "no unique IDs",
+    "subtotal rows: 5, 8",
+    "indented labels: A"
+   ]
+  },
+  "22": {
+   "form": "dataset",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A"
+   ]
+  },
+  "23": {
+   "form": "knowledge",
+   "signals": [
+    "no header row",
+    "uniform columns",
+    "no unique IDs"
+   ]
   }
  }
 }
