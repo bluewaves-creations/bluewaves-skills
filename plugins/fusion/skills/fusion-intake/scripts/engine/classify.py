@@ -24,19 +24,24 @@ signals a reading raises:
                        own column, above or below; it is no record, so holds
                        no ID
     indented labels: A   some labels of a column indented, others not
-    assumption cells: B2 a constant (or a cell of another sheet) that formulas
-                       of two other rows or more name by itself
-    free text: B         a column holding prose in most record rows
-    tables: 2            blocks parted by an empty row, or by an empty
-                       column, each a header row (two texts or more) over
-                       rows of two cells or more
+    assumption cells: B2 a constant (or a cell of another sheet, or a
+                       defined name) that formulas of two other rows or more
+                       name by itself
+    phrases: B           a column holding phrases (30 characters or more,
+                       with a space) in most record rows
+    free text: B         a column holding prose (60 or more) in most of them
+    tables: 2            blocks parted by an empty row, each a header row (two
+                       texts or more) over rows of two cells or more; or runs
+                       of two columns or more parted by an empty column, each
+                       two rows tall or more
 
 The form: prose is knowledge, whatever else holds. A key column is what
 makes records: without one, knowledge, the side whose mistake costs least
 (ADR "Knowledge or dataset"). With one, a dataset when its header is one row,
-its columns each of one kind and no subtotal, indented label or assumption
-stands; anything less points both ways and is ambiguous, judged (C92) — as
-is a sheet of two tables or more, or one whose readings classify apart.
+its columns each of one kind and no subtotal, indented label, assumption or
+column of phrases stands; anything less points both ways and is ambiguous,
+judged (C92) — as is a sheet of two tables or more, or one whose readings
+classify apart.
 
 The record is read twice, a sheet never held whole: once for where each
 header ends and what formulas name, once for its columns. Stdlib only."""
@@ -58,6 +63,12 @@ _FIGURE = re.compile(r"[+\-−]?\d+(?:[  '’.,]\d+)*")
 _WHOLE = re.compile(r"[1-9]\d*")
 _CODE = re.compile(r"(?=\S*\d)(?=\S*[^\W\d_])\S{1,40}|0\d+")
 _PROSE = re.compile(r"(?=.*\s).{60,}", re.DOTALL)
+_PHRASE = re.compile(r"(?=.*\s).{30,}", re.DOTALL)
+# a defined name (`TauxTVA`): no function's (`ROUND(`), sheet's (`Feuil1!`),
+# table's (`Tableau1[`) or error's (`#REF!`); whole columns and rows go first
+_SPANS = re.compile(r"\$?[A-Z]{1,3}:\$?[A-Z]{1,3}|\$?[0-9]+:\$?[0-9]+")
+_NAME = re.compile(r"(?<![\w.$!#\]\['])([^\W\d][\w.]*)(?![\w(!\[])")
+_BOOLEANS = {"TRUE", "FALSE"}
 _STRING = re.compile(r'"(?:[^"]|"")*"')
 # `$B$2`, `Hypothèses!B2`, `'Mes taux'!$B$2`, `B3:B9` — never a function's name (`LOG10(`)
 _REFERENCE = re.compile(
@@ -117,7 +128,7 @@ class _Column:
         self.keyed = 0  # record rows holding a key value
         self.last = 0
         self.hashes = array("Q")
-        self.indented = self.flush = self.prose = 0
+        self.indented = self.flush = self.prose = self.phrases = 0
 
     def see(self, cell: dict, kind: str | None, record: bool) -> None:
         if kind is not None:
@@ -130,6 +141,8 @@ class _Column:
                 self.flush += 1
             if _PROSE.fullmatch(text):
                 self.prose += 1
+            if _PHRASE.fullmatch(text):
+                self.phrases += 1
         if record and self.key is not None:
             self._keyed(cell, text)
 
@@ -167,6 +180,8 @@ class _Reading:
         self.first_content = self.last_content = 0
         # a cell named by itself → the row first naming it, or -1 once others do
         self.named: dict[str, int] = {}
+        # a defined name → the row first naming it, or -1 once another does
+        self.labels: dict[str, int] = {}
         self.constants: set[str] = set()
         self.columns: dict[int, _Column] = {}
         self.records = 0
@@ -196,7 +211,13 @@ class _Reading:
 
     def _names(self, row: int, formula: str) -> None:
         here = set()
-        for m in _REFERENCE.finditer(_STRING.sub('""', formula)):
+        bare = _STRING.sub('""', formula)
+        for label in set(_NAME.findall(_SPANS.sub(" ", _REFERENCE.sub(" ", bare)))):
+            if label.upper() not in _BOOLEANS:
+                first = self.labels.setdefault(label, row)
+                if first not in (-1, row):
+                    self.labels[label] = -1
+        for m in _REFERENCE.finditer(bare):
             sheet, left, top, right, _ = m.groups()
             if right is not None or (sheet is None and int(top) == row):
                 continue
@@ -295,12 +316,17 @@ class _Reading:
             signals.append(f"indented labels: {_columns(indented)}")
         assumed = sorted((n for n, first in self.named.items()
                           if first == -1 and ("!" in n or n in self.constants)), key=_order)
+        assumed += sorted(n for n, first in self.labels.items() if first == -1)
         if assumed:
             signals.append(f"assumption cells: {_shown(assumed)}")
-        knowledge = bool(self.subtotals or indented or assumed)
+        prose = [c for c, col in self.columns.items() if col.prose * 2 > self.records > 0]
+        phrases = [c for c, col in self.columns.items()
+                   if col.phrases * 2 > self.records > 0 and c not in prose]
+        if phrases:
+            signals.append(f"phrases: {_columns(phrases)}")
+        knowledge = bool(self.subtotals or indented or assumed or phrases)
         if (tables := self.tables()) > 1:
             signals.append(f"tables: {tables}")
-        prose = [c for c, col in self.columns.items() if col.prose * 2 > self.records > 0]
         if prose:
             signals.append(f"free text: {_columns(prose)}")
             return Form("knowledge", signals)

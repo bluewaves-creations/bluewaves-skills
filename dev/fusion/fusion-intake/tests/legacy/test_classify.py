@@ -374,3 +374,52 @@ class TestTables:
             x for r in range(21, 33) for x in (_cell(f"A{r}", "s", RISK.format(n=r)),
                                                _cell(f"B{r}", "n", str(r)))]
         assert _classify(tmp_path, _sheet(prose + later))[1].form == "knowledge"
+
+
+class TestReviewBatch18:
+    """Batch-18 review: an assumption by its defined name (R18-6); phrases
+    beside a key point both ways (R18-7)."""
+
+    def test_an_assumption_by_its_defined_name_points_both_ways(self, tmp_path):
+        cells = _orders() + [_cell("F1", "s", "TVA")]
+        cells += [_cell(f"F{r}", "n", "1", f"=E{r}*TauxTVA") for r in range(2, 52)]
+        got = _classify(tmp_path, _sheet(cells))[1]
+        assert got.form == "ambiguous" and "assumption cells: TauxTVA" in got.signals
+
+    def test_a_name_used_by_one_row_a_function_or_a_boolean_is_none(self, tmp_path):
+        cells = _orders() + [_cell("F1", "s", "x"), _cell("F2", "n", "1", "=E2*Taux"),
+                             _cell("G1", "s", "y")]
+        cells += [_cell(f"G{r}", "b", "TRUE", f"=IF(TRUE,ROUND(E{r},2),FALSE)") for r in range(2, 52)]
+        cells += [_cell(f"H{r}", "n", "1", f"=SUM(A:A)+COUNT(2:2)+Tableau1[Montant]") for r in range(2, 4)]
+        cells += [_cell("H1", "s", "z")]
+        assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
+
+    def test_an_error_in_a_formula_names_nothing(self, tmp_path):
+        cells = _orders() + [_cell("F1", "s", "x")]
+        cells += [_cell(f"F{r}", "e", "#REF!", "=#REF!*2") for r in range(2, 52)]
+        assert "assumption" not in " ".join(_classify(tmp_path, _sheet(cells))[1].signals)
+
+    def test_phrases_beside_a_key_point_both_ways(self, tmp_path):
+        cells = [_cell("A1", "s", "id"), _cell("B1", "s", "Risque")]
+        cells += [x for r in range(2, 300) for x in (
+            _cell(f"A{r}", "n", str(r)), _cell(f"B{r}", "s", f"Retard fournisseur n°{r}, lot à revoir"))]
+        got = _classify(tmp_path, _sheet(cells))[1]
+        assert got == classify.Form("ambiguous", ["one header row", "uniform columns",
+                                                   "unique IDs: A", "phrases: B"])
+
+    def test_short_labels_are_no_phrases(self, tmp_path):
+        assert _classify(tmp_path, _sheet(_orders()))[1].form == "dataset"
+
+
+VECTOR = Path(__file__).parent / "fixtures_classify"
+
+
+def test_the_shared_vector():
+    """The vector shaping-rooms' notary is held to as well (vendored): each
+    record's sheets as classify.py classifies them."""
+    want = json.loads((VECTOR / "expected.json").read_text(encoding="utf-8"))
+    assert want.keys() == {p.name for p in VECTOR.glob("*.jsonl")}
+    for name, sheets in want.items():
+        got = {str(n): {"form": f.form, "signals": f.signals}
+               for n, f in classify.classify(VECTOR / name).items()}
+        assert got == sheets, name

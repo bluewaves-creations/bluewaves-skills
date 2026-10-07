@@ -1,0 +1,180 @@
+{
+ "blocks.jsonl": {
+  "1": {
+   "form": "dataset",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A"
+   ]
+  },
+  "2": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "mixed columns: B",
+    "no unique IDs",
+    "tables: 2"
+   ]
+  }
+ },
+ "delimited.jsonl": {
+  "1": {
+   "form": "dataset",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A"
+   ]
+  }
+ },
+ "legacy.jsonl": {
+  "1": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A",
+    "subtotal rows: 32"
+   ]
+  }
+ },
+ "waiting.jsonl": {},
+ "workbook.jsonl": {
+  "1": {
+   "form": "dataset",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A"
+   ]
+  },
+  "2": {
+   "form": "knowledge",
+   "signals": [
+    "header rows: 2",
+    "uniform columns",
+    "no unique IDs",
+    "subtotal rows: 5, 8",
+    "indented labels: A"
+   ]
+  },
+  "3": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A",
+    "assumption cells: D2, Feuil2!B1, TauxTVA"
+   ]
+  },
+  "4": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A",
+    "subtotal rows: 32"
+   ]
+  },
+  "5": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "mixed columns: C",
+    "unique IDs: A"
+   ]
+  },
+  "6": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "mixed columns: B",
+    "no unique IDs",
+    "tables: 2"
+   ]
+  },
+  "7": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A",
+    "tables: 2"
+   ]
+  },
+  "8": {
+   "form": "ambiguous",
+   "signals": [
+    "header rows: 2",
+    "uniform columns",
+    "unique IDs: A"
+   ]
+  },
+  "9": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A",
+    "phrases: B"
+   ]
+  },
+  "10": {
+   "form": "knowledge",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A",
+    "free text: B"
+   ]
+  },
+  "11": {
+   "form": "dataset",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A"
+   ]
+  },
+  "12": {
+   "form": "knowledge",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "no unique IDs"
+   ]
+  },
+  "13": {
+   "form": "ambiguous",
+   "signals": [
+    "no header row",
+    "uniform columns",
+    "unique IDs: A"
+   ]
+  },
+  "14": {
+   "form": "ambiguous",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A",
+    "readers classify apart"
+   ]
+  },
+  "15": {
+   "form": "knowledge",
+   "signals": [
+    "no cells"
+   ]
+  },
+  "16": {
+   "form": "dataset",
+   "signals": [
+    "one header row",
+    "uniform columns",
+    "unique IDs: A"
+   ]
+  }
+ }
+}

@@ -213,7 +213,8 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
             if verification is not None:
                 for n in _decide(yaml_data["classification"], Path(verification), record):
                     datasets[n] = names[n]
-            ceiling = room_ceiling(file_path)
+            # the room the document lands in, as the notary reads it (R18-10)
+            ceiling = room_ceiling(output_dir / f"{filename}.md")
             output_dir.mkdir(parents=True, exist_ok=True)
             output_file = output_dir / f"{filename}.md"
             # written beside, then moved: a failure halfway leaves no half document
