@@ -99,7 +99,7 @@ class _Document:
 
     def _paragraph(self, node: ET.Element, role: str) -> None:
         boxes: list[ET.Element] = []
-        text = "".join(_inline(node, boxes))
+        text = "".join(_inline(node, boxes, self.copied))
         if text.strip():
             self.regions.append({"ref": self._ref(), "role": role, "text": text})
         # a text box is read after the paragraph that anchors it
@@ -165,12 +165,18 @@ def _cells(row: ET.Element) -> Iterator[tuple[ET.Element, int]]:
             yield cell, times
 
 
-def _inline(node: ET.Element, boxes: list[ET.Element]) -> Iterator[str]:
+def _inline(node: ET.Element, boxes: list[ET.Element], copied: list[int]) -> Iterator[str]:
     yield node.text or ""
     for child in node:
         tag = child.tag
         if tag == f"{_TEXT}s":
-            yield " " * _count(child, f"{_TEXT}c")
+            spaces = _count(child, f"{_TEXT}c")
+            # a run of spaces is text the file never spelled out: charged, as copies are (R21d-1)
+            copied[1] += spaces - 1
+            if copied[1] > _COPIED_TEXT:
+                raise Unreadable(f"too large to read (spaces and repeats past "
+                                 f"{_COPIED_TEXT:,} characters)")
+            yield " " * spaces
         elif tag == f"{_TEXT}tab":
             yield "\t"
         elif tag == f"{_TEXT}line-break":
@@ -178,7 +184,7 @@ def _inline(node: ET.Element, boxes: list[ET.Element]) -> Iterator[str]:
         elif tag == f"{_DRAW}text-box":
             boxes.append(child)
         elif tag not in _NOT_TEXT:
-            yield from _inline(child, boxes)
+            yield from _inline(child, boxes, copied)
         yield child.tail or ""
 
 

@@ -405,3 +405,9 @@ class TestReviewBatch21c:
         path.write_bytes(rb"{\rtf1\ansi Bilan \bin900 abc")
         with pytest.raises(Unreadable, match="unreadable"):
             striprtf_reader.read(path)
+
+
+def test_a_run_of_spaces_past_the_budget_is_too_large_to_read(make):
+    # R21d-1: `text:s/@text:c` asked 500,000,000 spaces of a 3 KB file
+    with pytest.raises(Unreadable, match="too large to read"):
+        odf_text.read(make(p('a<text:s text:c="500000000"/>b')))
