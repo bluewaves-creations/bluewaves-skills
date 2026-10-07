@@ -320,3 +320,53 @@ class TestDelimited:
         before = path.read_bytes()
         classify.classify(path)
         assert path.read_bytes() == before
+
+
+class TestTables:
+    """C90 edge: a sheet holding two tables or more goes to judgment."""
+
+    @staticmethod
+    def _table(top, left, rows=12):
+        a, b = chr(64 + left), chr(65 + left)
+        cells = [_cell(f"{a}{top}", "s", "Code"), _cell(f"{b}{top}", "s", "Montant")]
+        for r in range(top + 1, top + rows + 1):
+            cells += [_cell(f"{a}{r}", "s", f"K-{r:04d}"), _cell(f"{b}{r}", "n", f"{r}.5")]
+        return cells
+
+    def test_two_tables_one_under_the_other_point_both_ways(self, tmp_path):
+        got = _classify(tmp_path, _sheet(self._table(1, 1) + self._table(16, 1)))[1]
+        assert got.form == "ambiguous" and "tables: 2" in got.signals
+
+    def test_two_tables_side_by_side_point_both_ways(self, tmp_path):
+        got = _classify(tmp_path, _sheet(self._table(1, 1) + self._table(1, 4)))[1]
+        assert got.form == "ambiguous" and "tables: 2" in got.signals
+
+    def test_three_tables_are_counted(self, tmp_path):
+        cells = self._table(1, 1) + self._table(16, 1) + self._table(31, 1)
+        assert "tables: 3" in _classify(tmp_path, _sheet(cells))[1].signals
+
+    def test_a_title_over_a_table_is_one_table(self, tmp_path):
+        cells = [_cell("A1", "s", "Commandes 2025")] + self._table(3, 1)
+        assert not any(s.startswith("tables") for s in _classify(tmp_path, _sheet(cells))[1].signals)
+
+    def test_a_blank_row_inside_a_table_is_one_table(self, tmp_path):
+        cells = [c for c in self._table(1, 1) if not c["ref"][1:] == "6"]
+        assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
+
+    def test_a_note_under_a_table_is_no_second_table(self, tmp_path):
+        cells = self._table(1, 1) + [_cell("A16", "s", "Source : direction financière")]
+        assert not any(s.startswith("tables") for s in _classify(tmp_path, _sheet(cells))[1].signals)
+
+    def test_tables_across_row_blocks_are_counted(self, tmp_path):
+        first = [c for c in self._table(1, 1, rows=999)]
+        second = [c for c in self._table(1003, 1)]
+        got = _classify(tmp_path, _sheet(first, uid="s1r1", rows=[1, 1000]),
+                        _sheet(second, uid="s1r1001", rows=[1001, 2000]))[1]
+        assert "tables: 2" in got.signals
+
+    def test_two_tables_of_prose_are_knowledge(self, tmp_path):
+        prose = [_cell("A1", "s", "Note")] + [_cell(f"A{r}", "s", RISK.format(n=r)) for r in range(2, 14)]
+        later = [_cell("A20", "s", "Note"), _cell("B20", "s", "Code")] + [
+            x for r in range(21, 33) for x in (_cell(f"A{r}", "s", RISK.format(n=r)),
+                                               _cell(f"B{r}", "n", str(r)))]
+        assert _classify(tmp_path, _sheet(prose + later))[1].form == "knowledge"

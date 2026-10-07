@@ -27,13 +27,16 @@ signals a reading raises:
     assumption cells: B2 a constant (or a cell of another sheet) that formulas
                        of two other rows or more name by itself
     free text: B         a column holding prose in most record rows
+    tables: 2            blocks parted by an empty row, or by an empty
+                       column, each a header row (two texts or more) over
+                       rows of two cells or more
 
 The form: prose is knowledge, whatever else holds. A key column is what
 makes records: without one, knowledge, the side whose mistake costs least
 (ADR "Knowledge or dataset"). With one, a dataset when its header is one row,
 its columns each of one kind and no subtotal, indented label or assumption
 stands; anything less points both ways and is ambiguous, judged (C92) — as
-is a sheet whose readings classify apart.
+is a sheet of two tables or more, or one whose readings classify apart.
 
 The record is read twice, a sheet never held whole: once for where each
 header ends and what formulas name, once for its columns. Stdlib only."""
@@ -168,6 +171,12 @@ class _Reading:
         self.columns: dict[int, _Column] = {}
         self.records = 0
         self.subtotals: list[int] = []
+        # tables one under another: the block being read, and those that were
+        self.block_last = 0
+        self.block_header = self.block_rows = False
+        self.stacked = 0
+        # tables side by side: how many rows each column holds
+        self.held: dict[int, int] = {}
 
     def scan(self, rows: Rows) -> None:
         """Pass 1: where the header ends, and what formulas name."""
@@ -211,6 +220,7 @@ class _Reading:
                        else self.first_content)
         for row in sorted(rows):
             cells = rows[row]
+            self._block(row, cells)
             subtotal = False
             for col, cell in cells:
                 if cell.get("formula") is not None:
@@ -226,6 +236,38 @@ class _Reading:
             for col, cell in cells:
                 self.columns.setdefault(col, _Column()).see(cell, _kind(cell, self.delimited),
                                                              not subtotal)
+
+    def _block(self, row: int, cells: list[tuple[int, dict]]) -> None:
+        kinds = [_kind(c, self.delimited) for _, c in cells]
+        filled = [k for k in kinds if k is not None]
+        if not filled:
+            return
+        for col, _ in cells:
+            self.held[col] = self.held.get(col, 0) + 1
+        if self.block_last and row > self.block_last + 1:
+            self._close()
+        self.block_last = row
+        if not self.block_header:
+            self.block_header = len(filled) >= 2 and all(k == "s" for k in filled)
+        elif len(filled) >= 2:
+            self.block_rows = True
+
+    def _close(self) -> None:
+        self.stacked += self.block_header and self.block_rows
+        self.block_header = self.block_rows = False
+
+    def tables(self) -> int:
+        """The most tables found one under another, or side by side."""
+        self._close()
+        groups, run, tall = 0, [], 0
+        for col in sorted(self.held) + [None]:
+            if col is not None and (not run or col == run[-1] + 1):
+                run.append(col)
+                tall = max(tall, self.held[col])
+                continue
+            groups += len(run) >= 2 and tall >= 2
+            run, tall = ([col], self.held[col]) if col is not None else ([], 0)
+        return max(self.stacked, groups)
 
     @staticmethod
     def _subtotal(row: int, col: int, formula: str) -> bool:
@@ -256,10 +298,14 @@ class _Reading:
         if assumed:
             signals.append(f"assumption cells: {_shown(assumed)}")
         knowledge = bool(self.subtotals or indented or assumed)
+        if (tables := self.tables()) > 1:
+            signals.append(f"tables: {tables}")
         prose = [c for c, col in self.columns.items() if col.prose * 2 > self.records > 0]
         if prose:
             signals.append(f"free text: {_columns(prose)}")
             return Form("knowledge", signals)
+        if tables > 1:
+            return Form("ambiguous", signals)
         if not keys:
             return Form("knowledge", signals)
         clean = header == 1 and not mixed and not knowledge
