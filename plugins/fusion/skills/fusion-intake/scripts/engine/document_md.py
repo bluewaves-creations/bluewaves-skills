@@ -28,7 +28,10 @@ from pathlib import Path
 from sheets_md import RecordError, text as cell_text
 
 # the readers whose structure is rendered, first to last
-STRUCTURAL = ("ooxml-docx", "odf-text", "pandoc", "python-docx", "striprtf")
+STRUCTURAL = ("ooxml-docx", "ooxml-pptx", "odf-text", "pandoc", "python-docx", "python-pptx",
+              "libreoffice", "striprtf")
+# a unit's marker word, by its kind; its number is its id's
+_MARKERS = {"document": ("document", "d"), "slide": ("slide", "sl")}
 _CELL = re.compile(r"cell r([1-9][0-9]*)c([1-9][0-9]*)")
 _LEVEL = re.compile(r"(heading|list) ([1-9])")
 # what CommonMark reads as a block's start, and only that (R21-10): a
@@ -99,7 +102,7 @@ def _table(cells: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def _chunks(regions: list[dict]) -> Iterator[tuple[str, str]]:
+def _chunks(regions: list[dict], slide: bool) -> Iterator[tuple[str, str]]:
     """(kind, markdown) for each block or table, in order."""
     i = 0
     while i < len(regions):
@@ -115,7 +118,10 @@ def _chunks(regions: list[dict]) -> Iterator[tuple[str, str]]:
             i = j
             continue
         m = _LEVEL.fullmatch(role)
-        if m and m[1] == "heading":
+        if slide and region["ref"].startswith("n"):
+            # a slide's speaker note (22.1): quoted, so it never reads as the slide's text
+            yield "note", "> " + _paragraph(region["text"], "> ")
+        elif m and m[1] == "heading":
             yield "heading", _heading(int(m[2]), region["text"])
         elif m:
             indent = "  " * (int(m[2]) - 1)
@@ -125,13 +131,15 @@ def _chunks(regions: list[dict]) -> Iterator[tuple[str, str]]:
         i += 1
 
 
-def _rendered(regions: list[dict]) -> str:
+def _rendered(regions: list[dict], slide: bool = False) -> str:
     out, last = "", None
-    for kind, chunk in _chunks(regions):
+    for kind, chunk in _chunks(regions, slide):
         if not chunk:
             continue
-        # a list's items follow each other: a blank line would loosen it
-        out += ("" if last is None else "\n" if kind == last == "list" else "\n\n") + chunk
+        # a list's items follow each other: a blank line would loosen it; a
+        # note's paragraphs stay in one quote
+        joint = "\n" if kind == last == "list" else "\n>\n" if kind == last == "note" else "\n\n"
+        out += ("" if last is None else joint) + chunk
         last = kind
     return out
 
@@ -177,10 +185,10 @@ def _verdicts(record: Path, verification: Path | None) -> dict[str, list[dict]]:
 
 
 def decided(record: Path, verification: Path | None) -> list[dict]:
-    """What the body renders over its shown reading: each stretch's place,
-    and the reader whose blocks it shows there."""
-    return [{"place": v["ref"], "reader": v["verdict"]}
-            for found in _verdicts(record, verification).values() for v in found]
+    """What the body renders over its shown reading: each stretch's unit
+    and place, and the reader whose blocks it shows there."""
+    return [{"unit": unit, "place": v["ref"], "reader": v["verdict"]}
+            for unit, found in _verdicts(record, verification).items() for v in found]
 
 
 def _over(unit: dict, shown: dict, verdicts: list[dict]) -> list[dict]:
@@ -239,9 +247,10 @@ def render(record: Path, verification: Path | None = None) -> str:
     verdicts = _verdicts(record, verification)
     out = []
     for unit in _units(record):
-        number = unit["id"].removeprefix("d")
+        word, prefix = _MARKERS[unit["kind"]]
+        number = unit["id"].removeprefix(prefix)
         shown = _shown(unit)
         regions = _over(unit, shown, verdicts.get(unit["id"], [])) if shown is not None else []
-        body = _rendered(regions)
-        out.append(f"<!-- document {number} -->\n" + (f"\n{body}\n" if body else ""))
+        body = _rendered(regions, unit["kind"] == "slide")
+        out.append(f"<!-- {word} {number} -->\n" + (f"\n{body}\n" if body else ""))
     return "\n".join(out)

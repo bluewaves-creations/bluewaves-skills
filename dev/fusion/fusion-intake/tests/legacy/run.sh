@@ -15,7 +15,7 @@ exec uv run \
   --with pymupdf \
   --with openpyxl \
   --with "python-docx==1.2.0" \
-  --with python-pptx \
+  --with "python-pptx==1.0.2" \
   --with pdfplumber \
   --with beautifulsoup4 \
   --with markdownify \

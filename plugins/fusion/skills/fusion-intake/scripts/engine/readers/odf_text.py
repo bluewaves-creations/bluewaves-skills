@@ -15,7 +15,14 @@ the paragraph: a note, an annotation, a ruby's reading. `text:s` is its
 spaces, `text:tab` a tab, `text:line-break` a line break. A deletion lives
 in the tracked changes, never in the body, and is not read; a text box is
 read after the paragraph that anchors it. Notes and annotations wait for
-their own reading (batch 22).
+their own reading (batch 23).
+
+An odp is read alike, page by page (`slides`, task 22.1): each page's
+frames and shapes in the order they stand, a title frame's text a heading 1,
+a subtitle's a heading 2, an outline's lists at their depth; then the
+page's `presentation:notes`, its notes frame alone, one paragraph per block
+(`n1`, `n2`…). What a page holds, whatever it repeats, is on one budget
+with the whole presentation's.
 
 What the file cannot back is refused as `Unreadable`, naming the fault; a
 fault of our own code still crashes visibly."""
@@ -35,6 +42,9 @@ _TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
 _TABLE = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
 _DRAW = "{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}"
 _SVG = "{urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0}"
+_PRESENTATION = "{urn:oasis:names:tc:opendocument:xmlns:presentation:1.0}"
+# a presentation frame's class (ODF 1.3 Part 3 §19.405): its text's role
+_CLASSES = {"title": "heading 1", "subtitle": "heading 2"}
 # a role's level runs 1–9; ODF allows outline levels to 10
 _DEEPEST = 9
 # a table past the grid a spreadsheet holds is no text document's: a 3 KB
@@ -56,7 +66,9 @@ _NOT_BLOCKS = frozenset({f"{_TEXT}tracked-changes", f"{_OFFICE}forms",
                          f"{_TEXT}sequence-decls", f"{_TEXT}variable-decls",
                          f"{_TEXT}user-field-decls", f"{_TEXT}dde-connection-decls",
                          f"{_TEXT}index-title-template", f"{_TABLE}table-column",
-                         f"{_TABLE}table-columns", f"{_TABLE}table-header-columns"})
+                         f"{_TABLE}table-columns", f"{_TABLE}table-header-columns",
+                         # a page's notes are read after it, its shapes' names never
+                         f"{_PRESENTATION}notes", f"{_SVG}title", f"{_SVG}desc"})
 
 
 def _count(node: ET.Element, attr: str) -> int:
@@ -188,8 +200,29 @@ def _inline(node: ET.Element, boxes: list[ET.Element], copied: list[int]) -> Ite
         yield child.tail or ""
 
 
+def _page(page: ET.Element, copied: list[int]) -> list[dict]:
+    """A slide's blocks in the order its shapes stand, then its notes' (`n1`…)."""
+    doc = _Document(copied)
+    for shape in page:
+        start = len(doc.regions)
+        doc.blocks([shape])
+        role = _CLASSES.get(shape.get(f"{_PRESENTATION}class", ""))
+        if role is not None:
+            for region in doc.regions[start:]:
+                if region["role"] == "paragraph":
+                    region["role"] = role
+    notes = _Document(copied)
+    for shape in page.findall(f"{_PRESENTATION}notes/{_DRAW}frame"):
+        if shape.get(f"{_PRESENTATION}class") == "notes":
+            notes.blocks(shape)
+    # a note is one paragraph, whatever list it stood in (22.1)
+    return doc.regions + [{"ref": f"n{i}", "role": "paragraph", "text": r["text"]}
+                          for i, r in enumerate(notes.regions, 1)]
+
+
 def read(path: Path) -> dict:
-    """The document's reading: every block of its text body, in order."""
+    """The document's reading: every block of its text body, in order — or a
+    presentation's, each page's blocks (`slides`)."""
     try:
         z = zipfile.ZipFile(path)
     except (zipfile.BadZipFile, OSError, ValueError, EOFError) as exc:
@@ -197,6 +230,11 @@ def read(path: Path) -> dict:
         raise _broken(exc, path.name) from exc
     with z:
         root = _xml(_part(z, "content.xml"), "content.xml")
+    shows = root.find(f"{_OFFICE}body/{_OFFICE}presentation")
+    if shows is not None:
+        copied = [0, 0]
+        return READER | {"slides": [_page(page, copied)
+                                    for page in shows.findall(f"{_DRAW}page")]}
     body = root.find(f"{_OFFICE}body/{_OFFICE}text")
     if body is None:
         raise Unreadable("unreadable (no text body in content.xml)")

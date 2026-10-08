@@ -498,7 +498,7 @@ class TestRenderedVerdicts:
         verified = _verified(tmp_path / "v.json", _judged(
             "2", "python-docx", {"own WordprocessingML": ["2"], "python-docx": ["b2"]}))
         decisions = decided(record, verified)
-        assert decisions == [{"place": "2", "reader": "python-docx"}]
+        assert decisions == [{"unit": "d1", "place": "2", "reader": "python-docx"}]
         # the shown reading keeps its role, the picked reader gives the text
         assert render(record, verified) == ("<!-- document 1 -->\n\n# Bilan\n\nTotal 12 €\n\n"
                                             "Fin\n")
@@ -560,7 +560,7 @@ def test_convert_names_the_reading_shown_and_the_decisions_rendered(make, tmp_pa
     assert run.returncode == 0, run.stdout + run.stderr
     text = (out / "note.md").read_text(encoding="utf-8")
     assert "rendered_from: own WordprocessingML\n" in text
-    assert "decided:\n- place: '1'\n  reader: python-docx\n" in text
+    assert "decided:\n- unit: d1\n  place: '1'\n  reader: python-docx\n" in text
     assert text.endswith("<!-- document 1 -->\n\nVentes\n")
 
 

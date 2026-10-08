@@ -12,6 +12,7 @@
 #   "duckdb==2.0.0.dev2610011535",
 #   "xlrd==2.0.2",
 #   "python-docx==1.2.0",
+#   "python-pptx==1.0.2",
 #   "striprtf==0.0.33",
 # ]
 # ///
@@ -33,7 +34,10 @@ openpyxl — a sheet past 1,000 rows as one unit per block of rows (`s1r1`,
 `s1r1001`…). A docx, an odt or an rtf is one unit (`d1`), its blocks read
 in order by two readers: a docx by our own WordprocessingML reader and
 python-docx, an odt by our own ODF reader and pandoc, an rtf by striprtf and
-pandoc — pandoc where it is installed. A csv or tsv is a workbook of one sheet, read by our own
+pandoc — pandoc where it is installed. A pptx or an odp is one unit per
+slide (`sl1`…), its blocks then its speaker notes: a pptx read by our own
+PresentationML reader and python-pptx, an odp by our own ODF reader and
+LibreOffice (written again as pptx) where it is installed. A csv or tsv is a workbook of one sheet, read by our own
 decoder and sniffer and by DuckDB `read_csv`; a legacy `.xls` is read by
 xlrd and by LibreOffice (written again as xlsx, read by our reader).
 
@@ -54,7 +58,7 @@ import hashlib
 import json
 import os
 import sys
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 from typing import Protocol
 
@@ -71,6 +75,7 @@ from readers import (  # noqa: E402
     DPI,
     LEGACY_WORKBOOKS,
     PAGES,
+    PRESENTATIONS,
     SHEETS,
     SPACE,
     Family,
@@ -81,13 +86,16 @@ from readers import (  # noqa: E402
     delimited,
     duckdb_csv,
     family,
+    libreoffice,
     libreoffice_xls,
     odf_text,
     ooxml_docx,
+    ooxml_pptx,
     open_source,
     openpyxl_reader,
     pandoc,
     python_docx_reader,
+    python_pptx_reader,
     striprtf_reader,
     qwen,
     sheetml,
@@ -297,34 +305,61 @@ def read_sheets(path: Path, readers: Sequence | None = None,
         yield from sheet_units(books)
 
 
-def document_readers(path: Path) -> list[tuple[str, object]]:
-    """(name, reader) for each reader of a flowing document, in the order
-    their readings are listed: pandoc only where it is installed."""
+def document_readers(path: Path) -> list[tuple[str, Callable[[Path], dict]]]:
+    """(name, read) for each reader of a flowing document or a presentation,
+    in the order their readings are listed: pandoc and LibreOffice only
+    where they are installed."""
     suffix = path.suffix.lower()
-    first = {".docx": ("own WordprocessingML", ooxml_docx), ".odt": ("own ODF", odf_text),
-             ".rtf": ("striprtf", striprtf_reader)}[suffix]
-    second = ("python-docx", python_docx_reader) if suffix == ".docx" else ("pandoc", pandoc)
-    if second[1] is pandoc and not pandoc.available():
+    first = {".docx": ("own WordprocessingML", ooxml_docx.read),
+             ".odt": ("own ODF", odf_text.read), ".rtf": ("striprtf", striprtf_reader.read),
+             ".pptx": ("own PresentationML", ooxml_pptx.read),
+             ".odp": ("own ODF", odf_text.read)}[suffix]
+    if suffix == ".docx":
+        return [first, ("python-docx", python_docx_reader.read)]
+    if suffix == ".pptx":
+        return [first, ("python-pptx", python_pptx_reader.read)]
+    if suffix == ".odp":
+        if not libreoffice.available():
+            print(f"read.py: {path.name}: LibreOffice is not installed: {first[0]} reads it alone",
+                  file=sys.stderr)
+            return [first]
+        return [first, ("LibreOffice", python_pptx_reader.read_through_libreoffice)]
+    if not pandoc.available():
         print(f"read.py: {path.name}: pandoc is not installed: {first[0]} reads it alone",
               file=sys.stderr)
         return [first]
-    return [first, second]
+    return [first, ("pandoc", pandoc.read)]
 
 
 def read_document(path: Path) -> list[dict]:
-    """A flowing document's one unit, read by each of its readers alone. A
-    reader that fails on the file abstains, saying why; only when every one
-    does is the document unreadable."""
+    """A flowing document's one unit, or a presentation's one per slide,
+    read by each of its readers alone. A reader that fails on the file
+    abstains, saying why; only when every one does is the file unreadable.
+    A slide one reader lacks is read by the others alone."""
     readings, failed = [], []
     for name, reader in document_readers(path):
         try:
-            readings.append(reader.read(path))
+            readings.append(reader(path))
         except Unreadable as exc:
             print(f"read.py: {path.name}: {name} abstains: {exc}", file=sys.stderr)
             failed.append(exc)
     if not readings:
         raise failed[0]
-    return [{"id": f"{DOCUMENTS.prefix}1", "kind": DOCUMENTS.kind, "readings": readings}]
+    if family(path) is DOCUMENTS:
+        return [{"id": f"{DOCUMENTS.prefix}1", "kind": DOCUMENTS.kind, "readings": readings}]
+    counts = [len(r["slides"]) for r in readings]
+    if not max(counts):
+        raise Unreadable("unreadable (no slide to read)")
+    if len(set(counts)) > 1:
+        (first, n), *others = zip((r["reader"] for r in readings), counts, strict=True)
+        print(f"read.py: {path.name}: {first} reads {n} slide{'' if n == 1 else 's'}, "
+              + ", ".join(f"{name} {m}" for name, m in others)
+              + ": a slide one reader lacks is read by the others alone", file=sys.stderr)
+    return [{"id": f"{PRESENTATIONS.prefix}{n}", "kind": PRESENTATIONS.kind,
+             "readings": [{k: v for k, v in r.items() if k != "slides"}
+                          | {"regions": r["slides"][n - 1]}
+                          for r in readings if n <= len(r["slides"])]}
+            for n in range(1, max(counts) + 1)]
 
 
 def frame_count(path: Path) -> int:
@@ -506,8 +541,9 @@ def main(argv: list[str] | None = None) -> int:
         args.policy = policy_for(args.input, args.policy)
         if args.dialect and args.input.suffix.lower() not in DELIMITED:
             raise Refused("--dialect is for delimited text: a workbook says how it is read")
-        if args.regions is not None and fam is DOCUMENTS:
-            raise Refused("no third reader for a document: its two readers read every block "
+        if args.regions is not None and fam in (DOCUMENTS, PRESENTATIONS):
+            what = "document" if fam is DOCUMENTS else "presentation"
+            raise Refused(f"no third reader for a {what}: its two readers read every block "
                           "(a judge settles their disagreements)")
         if args.regions is not None and fam is SHEETS:
             raise Refused("no third reader for a workbook: its two readers read every cell "
@@ -521,7 +557,7 @@ def main(argv: list[str] | None = None) -> int:
                   "source": {"path": str(args.input), "sha256": sha256(args.input)}}
         if fam is SHEETS:
             write_sheets(args.out, header, args.input, tuple(args.dialect))
-        elif fam is DOCUMENTS:
+        elif fam in (DOCUMENTS, PRESENTATIONS):
             write_record(args.out, header, read_document(args.input))
         else:
             write_record(args.out, header, read_source(args.input, args.policy, requests))

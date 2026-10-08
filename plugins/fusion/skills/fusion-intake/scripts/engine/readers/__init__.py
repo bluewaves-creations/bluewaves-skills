@@ -95,8 +95,11 @@ FRAMES = Family("f", "frame", text_layer=False)
 SHEETS = Family("s", "sheet", text_layer=False)
 # a flowing document has no page: one unit, its blocks read in order (21.1)
 DOCUMENTS = Family("d", "document", text_layer=False)
+# a presentation flows slide by slide: one unit each, read as a document is (22.1)
+PRESENTATIONS = Family("sl", "slide", text_layer=False)
 WORKBOOKS = {".xlsx", ".xlsm"}
 WORD_PROCESSING = {".docx", ".odt", ".rtf"}
+SLIDE_SHOWS = {".pptx", ".odp"}
 DELIMITED = {".csv", ".tsv"}
 LEGACY_WORKBOOKS = {".xls"}
 
@@ -324,6 +327,8 @@ def family(path: Path) -> Family | None:
         return SHEETS
     if suffix in WORD_PROCESSING:
         return DOCUMENTS
+    if suffix in SLIDE_SHOWS:
+        return PRESENTATIONS
     return FRAMES if suffix in IMAGES else PAGES if suffix == ".pdf" else None
 
 

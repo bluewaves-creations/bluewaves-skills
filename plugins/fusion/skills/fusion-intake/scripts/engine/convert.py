@@ -118,7 +118,7 @@ def infer_source_category(file_path: Path, base_dir: Path) -> str:
 def classify_type(file_path: Path, source_category: str) -> str:
     """Map source_category and filename to YAML type."""
     ext = file_path.suffix.lower()
-    if ext == '.pptx':
+    if ext in ('.pptx', '.odp'):
         return 'presentation'
     stem_upper = file_path.stem.upper()
     if 'TEMPLATE' in stem_upper:
@@ -257,7 +257,8 @@ def convert_sheets(file_path: Path, output_dir: Path, project_root: Path,
         return False
 
 
-DOCUMENT_SUFFIXES = frozenset({".docx", ".odt", ".rtf"})
+# flowing documents and presentations: read twice, rendered from their readings
+DOCUMENT_SUFFIXES = frozenset({".docx", ".odt", ".rtf", ".pptx", ".odp"})
 
 
 def convert_document(file_path: Path, output_dir: Path, project_root: Path,
@@ -401,7 +402,7 @@ def build_reprocess_plan(project_root: Path, routing_config: dict = None) -> Lis
         if file_path.name.startswith('.'):
             continue
         ext = file_path.suffix.lower()
-        if ext not in SHEET_SUFFIXES | {'.docx', '.pptx', '.pdf'}:
+        if ext not in SHEET_SUFFIXES | DOCUMENT_SUFFIXES | {'.pdf'}:
             continue
 
         rel_path = file_path.relative_to(sources_dir)
@@ -673,7 +674,7 @@ Examples:
             elif input_path.is_file():
                 # asked for by name, a file left unconverted is an error (R16-12)
                 results["errors"].append({"file": str(file_path), "error":
-                                          "convert.py renders sheets and docx; prepare.py routes the rest"})
+                                          "convert.py renders sheets, documents and presentations; prepare.py routes the rest"})
             else:
                 results["skipped"].append(str(file_path))
 
