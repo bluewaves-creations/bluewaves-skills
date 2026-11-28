@@ -8,7 +8,7 @@ description: >
   craftsman", or when Craftsman work starts and AGENTS.md is missing or
   stale. Not for feature work in an initialized project (route by the Flow
   table in AGENTS.md) and not for writing acceptance criteria (specify).
-license: MIT
+license: Apache-2.0
 compatibility: Requires git and a harness that always loads AGENTS.md or CLAUDE.md.
 metadata:
   version: "1.0.0"

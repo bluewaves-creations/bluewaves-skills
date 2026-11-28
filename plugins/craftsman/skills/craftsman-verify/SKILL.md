@@ -7,7 +7,7 @@ description: >
   the human says "prove it" or asks "does it work?". Not for writing code
   (implement), repairing out-of-loop defects (fix), judging
   quality (review), or closing the boundary (plan re-plan).
-license: MIT
+license: Apache-2.0
 compatibility: Requires the gate commands declared in AGENTS.md; git for the amend path.
 metadata:
   version: "1.0.0"

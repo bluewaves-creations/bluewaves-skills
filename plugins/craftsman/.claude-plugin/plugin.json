@@ -6,6 +6,7 @@
     "name": "Bertrand Dour",
     "email": "bertrand.dour@7flows.com"
   },
-  "homepage": "https://github.com/bluewaves-creations/craftsman-2",
+  "homepage": "https://github.com/bluewaves-creations/craftsman",
+  "license": "Apache-2.0",
   "keywords": ["workflow", "tdd", "spec-driven", "agentic", "craftsman"]
 }

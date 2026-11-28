@@ -7,7 +7,7 @@ description: >
   or feedback ("review this", "is this good", extended architecture /
   security / performance passes). Not for proving correctness (verify),
   fixing outside the loop (implement), or re-planning (plan).
-license: MIT
+license: Apache-2.0
 compatibility: Benefits from a subagent-capable harness for fresh-context review; requires git.
 metadata:
   version: "1.0.0"

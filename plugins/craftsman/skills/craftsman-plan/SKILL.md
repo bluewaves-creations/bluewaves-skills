@@ -7,7 +7,7 @@ description: >
   needs seating (spec delta, architecture block, stale plan), or to check
   coverage ("are we still covered?"). Not for criteria (specify), tasks
   (implement), batch judgment (review), or direction-finding (brainstorm).
-license: MIT
+license: Apache-2.0
 compatibility: Best with official-docs access (MCP servers or docs/) for pattern grounding.
 metadata:
   version: "1.0.0"

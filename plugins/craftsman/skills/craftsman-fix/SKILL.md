@@ -7,7 +7,7 @@ description: >
   surfaces outside any task loop, or implement hands off a blocking bug.
   Not for a task's own red test (implement), verify's in-loop red gates,
   new behavior (specify), or improvement without a defect (review).
-license: MIT
+license: Apache-2.0
 compatibility: Requires the gate commands from AGENTS.md and git.
 metadata:
   version: "1.0.0"

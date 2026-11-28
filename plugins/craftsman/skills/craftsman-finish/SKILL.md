@@ -6,7 +6,7 @@ description: >
   review is closed ("finish", "wrap up", "ship it", "are we done?"). Not
   for closing a batch (review → plan), not for proving a task (verify),
   and never while an in-scope criterion is unticked.
-license: MIT
+license: Apache-2.0
 compatibility: Requires the gate commands from AGENTS.md and git.
 metadata:
   version: "1.0.0"

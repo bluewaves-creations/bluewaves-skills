@@ -6,7 +6,7 @@ description: >
   "continue", "next task", "task 2.1"), after plan hands off, or when
   resuming mid-batch. Not for batching (plan), proving done (verify),
   judging the batch (review), or changing criteria (specify).
-license: MIT
+license: Apache-2.0
 compatibility: Best with official-docs access (MCP servers or docs/); requires git.
 metadata:
   version: "1.0.0"

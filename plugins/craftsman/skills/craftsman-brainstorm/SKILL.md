@@ -7,7 +7,7 @@ description: >
   direction), or when the user asks to brainstorm, explore ideas, or "think
   different". Not for routine work under an approved spec (plan) and not for
   writing acceptance criteria (specify).
-license: MIT
+license: Apache-2.0
 compatibility: Best with official-docs access (MCP servers or docs/) for feasibility grounding.
 metadata:
   version: "1.0.0"

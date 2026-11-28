@@ -7,7 +7,7 @@ description: >
   do", "write the spec"), or when a frozen spec needs a change proposed. Not
   for choosing a direction (brainstorm), not for batching work into tasks
   (plan), and not for judging implementations (verify).
-license: MIT
+license: Apache-2.0
 compatibility: Best with official-docs access (MCP servers or docs/) for grounding criteria.
 metadata:
   version: "1.0.0"
