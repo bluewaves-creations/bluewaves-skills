@@ -121,6 +121,7 @@ argument, not the contract.
 
 ## License
 
-[MIT](LICENSE.md). The spec is the contribution; the tools are reference
+[Apache 2.0](LICENSE) © 2026 Bluewaves. Redistributions carry the
+[NOTICE](NOTICE). The spec is the contribution; the tools are reference
 implementations. Rewrite them in anything — buckets that follow the
 convention are Fusion.
