@@ -6,7 +6,7 @@ A house's own brand is kept outside Griffe (docs/brands.md) and never shipped: t
 archive published beside a release, carry `brands/neutral/` and no other brand, whatever else sits in brands/;
 and they carry LICENSE and NOTICE, as Apache 2.0 asks of every redistribution.
 """
-import os, sys, tempfile, zipfile
+import os, shutil, sys, tempfile, zipfile
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,7 +16,14 @@ import package
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        dst = package.assemble(os.path.join(tmp, package.NAME))
+        # a copy of the tree with a house's brand planted where a careless copy would leave it
+        tree = os.path.join(tmp, "tree")
+        for rel in package.KEEP:
+            src, to = os.path.join(ROOT, rel), os.path.join(tree, rel)
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            shutil.copytree(src, to) if os.path.isdir(src) else shutil.copy(src, to)
+        shutil.copytree(os.path.join(ROOT, "brands", "neutral"), os.path.join(tree, "brands", "acme"))
+        dst = package.assemble(os.path.join(tmp, package.NAME), root=tree)
         out = os.path.join(tmp, "griffe-studio.zip")
         package.archive(dst, out)
         names = zipfile.ZipFile(out).namelist()

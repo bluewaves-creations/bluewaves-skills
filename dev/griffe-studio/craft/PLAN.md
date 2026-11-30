@@ -10,7 +10,7 @@ Approach: the release is made ready and read locally first (batch 1), then publi
       `LICENSE` (Apache 2.0 text, as Craftsman's), `NOTICE`, README § Licence, pyproject `license`, SKILL.md
       `license`, `tools/package.py` (LICENSE, NOTICE shipped), `tools/test_docs.py`. Done: test_docs fails on a
       licence named differently in any of the four, and the package holds LICENSE and NOTICE; all gates green.
-- [ ] 1.2 The neutral brand alone (C2). Files: `tools/package.py` (ship `brands/neutral` only), `tools/test_package.py`
+- [x] 1.2 The neutral brand alone (C2). Files: `tools/package.py` (ship `brands/neutral` only), `tools/test_package.py`
       (a brand planted in a copy of the tree is not shipped). Done: the test red against today's packager, green after.
 - [ ] 1.3 CI (C3). Doc: GitHub Actions matrix, astral-sh/setup-uv, actions/checkout (current majors). Files:
       `.github/workflows/test.yml` (ubuntu-24.04 and macos-latest, `uv sync --locked`, test_all; no apt step).

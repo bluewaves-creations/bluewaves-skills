@@ -2,7 +2,8 @@
 
     uv run python tools/package.py            # dist/griffe-studio/ and dist/griffe-studio-<version>.zip
 
-The repository is the skill's source: SKILL.md at its root, the engine in core/ and templates/, the neutral brand,
+The repository is the skill's source: SKILL.md at its root, the engine in core/ and templates/, the neutral brand alone
+(a house's own brand is kept outside and never shipped, whatever sits in brands/),
 the guides an agent reads, one example a template. The package leaves out what only the workshop uses (tools/,
 tests/, the design standard and the engine notes, build output, the examples that are not a template's own).
 
@@ -14,7 +15,7 @@ import os, re, shutil, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "griffe-studio"
-KEEP = ["SKILL.md", "LICENSE", "NOTICE", "pyproject.toml", "uv.lock", "core", "templates", "brands",
+KEEP = ["SKILL.md", "LICENSE", "NOTICE", "pyproject.toml", "uv.lock", "core", "templates", "brands/neutral",
         "docs/authoring.md", "docs/pages.md", "docs/catalogue.md", "docs/brands.md",
         "examples/report", "examples/proposition", "examples/brief", "examples/letter", "examples/deck", "examples/handout", "examples/editorial"]
 SKIP = shutil.ignore_patterns("build", "preview", "__pycache__", ".DS_Store", "*.pyc")
@@ -24,10 +25,10 @@ def version():
     return re.search(r'(?m)^\s*version:\s*"([^"]+)"', open(os.path.join(ROOT, "SKILL.md"), encoding="utf-8").read()).group(1)
 
 
-def assemble(dst):
+def assemble(dst, root=ROOT):
     if os.path.isdir(dst): shutil.rmtree(dst)
     for rel in KEEP:
-        src, to = os.path.join(ROOT, rel), os.path.join(dst, rel)
+        src, to = os.path.join(root, rel), os.path.join(dst, rel)
         os.makedirs(os.path.dirname(to), exist_ok=True)
         shutil.copytree(src, to, ignore=SKIP) if os.path.isdir(src) else shutil.copy(src, to)
     return dst
