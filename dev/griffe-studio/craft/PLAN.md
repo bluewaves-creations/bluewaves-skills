@@ -32,13 +32,12 @@ Observed at adoption (2026-11-30), each to be disposed through the release spec 
 - ~~Licence~~: Apache 2.0 (4b3dfca, 1540573). ~~The packager ships all of `brands/`~~: neutral alone, the repository
   checked too (d5ce794, 6caf4d5). ~~No person has read the PDFs~~: Bertrand, "Validated" (C7).
 - ~~CI~~: green on Ubuntu 24.04 and macOS 15 (run 46459827859); the ratchets held on Linux.
-- **The handover's open items** (TODO, not shipped): no baseline without the skill; trigger evals on Opus only; one
-  message never met an agent; no eval for a brand of one's own; Bodoni "Wh" (a private brand's, not shipped).
-  To finish: accept in craft/ADR.md or carry to the consolidation spec.
-From the batch 1 review (minor, kept):
-- The workflow runs twice on a same-repository pull request (`push` and `pull_request`); harmless at one maintainer.
-- tools/test_package.py copies the tree with a loop like `package.assemble`'s: the second occurrence, not yet extracted.
-- A brand dropped into `brands/` still builds locally and is now invisible to `git status`; outside Griffe is the way.
+- ~~The handover's open items~~: the four evals deferred to the consolidation spec, Bodoni "Wh" accepted (ADR,
+  finish).
+From the batch 1 review (minor), disposed at finish (ADR):
+- ~~The workflow runs twice on a same-repository pull request~~: push on main alone.
+- tools/test_package.py's copy loop, the second occurrence: accepted (DRY at the third).
+- A brand dropped into `brands/` builds and is untracked: accepted (outside Griffe is the way, docs/brands.md).
 
 ## State
 Adopted under Craftsman 2026-11-30 from Griffe Studio 1.0.0 (iCloud, not a repository; copied without the three

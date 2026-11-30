@@ -2,6 +2,20 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-11-30 — Finish: the handover's open items and the review's minors disposed
+Context: at finish every Gap is fixed, deferred or accepted. Bertrand: "All validated… I follow your
+recommendations for the best production grade quality."
+Decision:
+- Deferred to the consolidation spec (memory: one repository, a plugin marketplace and releases for agents without
+  plugins): the evals the handover left open — a baseline without the skill, the trigger evals beyond Opus, the one
+  validator message no agent has met, an eval of a brand of one's own. They are a matrix across agents and harnesses,
+  which that spec's releases need anyway; 1.0.0's suites and CI prove the engine meanwhile.
+- Accepted: Bodoni's "Wh" pair (a private brand's, never shipped); tools/test_package.py's copy loop (the second
+  occurrence; DRY extracts at the third); a brand dropped into brands/ builds and is untracked (docs/brands.md keeps
+  a brand outside Griffe, and the package and the repository are tested to hold neutral alone).
+- Fixed: CI ran twice on a pull request from a branch; push now runs on main alone.
+Rejected: building the evals into 1.0.0 (a release spec of their own, across harnesses this repository does not hold).
+
 ## 2026-11-30 — Published: the histories merged, not rebased
 Context: the GitHub repository held one commit (an empty README, c8b8d09); the plan said rebase onto it. A rebase
 rewrites every local SHA, and the ledgers cite them (4b3dfca, d5ce794, 6caf4d5 …).
