@@ -4,9 +4,10 @@
 
 A house's own brand is kept outside Griffe (docs/brands.md) and never shipped: the package an agent installs, and the
 archive published beside a release, carry `brands/neutral/` and no other brand, whatever else sits in brands/;
-and they carry LICENSE and NOTICE, as Apache 2.0 asks of every redistribution.
+and they carry LICENSE and NOTICE, as Apache 2.0 asks of every redistribution. The repository itself holds no
+other brand either.
 """
-import os, shutil, sys, tempfile, zipfile
+import os, shutil, subprocess, sys, tempfile, zipfile
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -14,7 +15,17 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import package
 
 
+def tracked():
+    """the brands git holds: a house's brand forced past .gitignore would be published with the repository"""
+    out = subprocess.run(["git", "-C", ROOT, "ls-files", "brands"], capture_output=True, text=True, check=True).stdout
+    return sorted({line.split("/")[1] for line in out.splitlines() if line.count("/") >= 2})
+
+
 def main():
+    held = tracked()
+    if held != ["neutral"]:
+        print(f"the repository holds the brands {held}: the neutral brand alone is committed")
+        return 1
     with tempfile.TemporaryDirectory() as tmp:
         # a copy of the tree with a house's brand planted where a careless copy would leave it
         tree = os.path.join(tmp, "tree")
