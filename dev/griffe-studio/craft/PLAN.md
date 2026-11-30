@@ -31,7 +31,7 @@ Approach: the release is made ready and read locally first (batch 1), then publi
 Observed at adoption (2026-11-30), each to be disposed through the release spec or accepted in craft/ADR.md:
 - ~~Licence~~: Apache 2.0 (4b3dfca, 1540573). ~~The packager ships all of `brands/`~~: neutral alone, the repository
   checked too (d5ce794, 6caf4d5). ~~No person has read the PDFs~~: Bertrand, "Validated" (C7).
-- **CI**: rewritten for two pinned systems (617199f, a8aaebe); never yet run on GitHub, nor Typst on Linux: 2.1.
+- ~~CI~~: green on Ubuntu 24.04 and macOS 15 (run 46459827859); the ratchets held on Linux.
 - **The handover's open items** (TODO, not shipped): no baseline without the skill; trigger evals on Opus only; one
   message never met an agent; no eval for a brand of one's own; Bodoni "Wh" (a private brand's, not shipped).
   To finish: accept in craft/ADR.md or carry to the consolidation spec.
@@ -43,13 +43,8 @@ From the batch 1 review (minor, kept):
 ## State
 Adopted under Craftsman 2026-11-30 from Griffe Studio 1.0.0 (iCloud, not a repository; copied without the three
 private brand skills, the original brand kit, the packaged zips and the handover note). Spec 1 frozen (d7ef952). Batch 1 closed 2026-11-30 at 4d1d90e: C1, C2, C7 ticked;
-review found one important gap (the repository's brands untested), fixed with three minors. Next: batch 2 on his go.
-- Open for Bertrand before 2.1 (the reviewer's): Érica's consent to her portrait in a public repository; the
-  copyright holder written "Bluewaves" (as Fusion's) rather than the OÜ.
-- 2.1 risk: the ratchets were measured on macOS; Linux may differ (PyMuPDF raster, fonts are pinned). A difference
-  is a finding against the ratchet's tolerance, never a re-recorded baseline without his word.
-- Next (Bertrand, 2026-11-30): the three open-source collections (Fusion, Craftsman, Griffe Studio) later consolidate
-  into one repository: a Claude-compliant Bluewaves marketplace of plugins, and releases for agents without plugins.
-  A later spec; spec 1 publishes Griffe Studio as its own repository.
-- Decided (Bertrand, 2026-11-30): PDF only, web and Office removed (modern agents do them well enough); the ledgers
-  in craft/, as Fusion keeps them; the repository bluewaves-creations/griffe-studio, under Craftsman.
+review found one important gap (the repository's brands untested), fixed with three minors. Batch 2 closed 2026-11-30 at 1b7d984 (self-review:
+no code in the range; one finding, this State's stale questions): C3–C6 ticked; v1.0.0 released.
+- Answered by Bertrand's go (ADR 2026-11-30, published by merge): Érica's portrait public; copyright "Bluewaves".
+- Next: finish. Every criterion ticked; to dispose with Bertrand: the handover's open items (accept, or carry to the
+  consolidation spec) and the three review minors kept above.
