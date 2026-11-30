@@ -2,6 +2,15 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-11-30 — Published: the histories merged, not rebased
+Context: the GitHub repository held one commit (an empty README, c8b8d09); the plan said rebase onto it. A rebase
+rewrites every local SHA, and the ledgers cite them (4b3dfca, d5ce794, 6caf4d5 …).
+Decision: merge origin/main into main (unrelated histories, our README kept), pushed without force. Bertrand's "You
+can go" on the boundary report that asked for the push also answered its two open questions: Érica's portrait goes
+public (the examples' signature, kept above), and the copyright holder is "Bluewaves" (the house's name everywhere,
+the OÜ in legal documents only — as Fusion's).
+Rejected: rebase (cited SHAs dangle); force-push over c8b8d09 (needs his word, and gains nothing).
+
 ## 2026-11-30 — The examples keep the house's signature
 Context: the seven examples Bertrand read (C7) are signed by Bluewaves: his name, hello@bluewaves.boutique, an
 Ericeira address, and portraits of him and Érica in the proposition and editorial examples. Asked before the public
