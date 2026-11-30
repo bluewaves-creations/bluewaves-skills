@@ -12,7 +12,7 @@
 - One licence, said the same everywhere: LICENSE is the Apache License 2.0, NOTICE is there, and the README,
   pyproject.toml and SKILL.md all name Apache 2.0.
 """
-import os, re, sys, shutil, subprocess, tempfile, filecmp
+import os, re, sys, glob, shutil, subprocess, tempfile, filecmp
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 import yaml
 
@@ -69,9 +69,15 @@ def licence():
     """the licence an agent, an installer and a reader each see is the one in LICENSE"""
     read = lambda rel: open(os.path.join(ROOT, rel), encoding="utf-8").read() if os.path.exists(os.path.join(ROOT, rel)) else ""
     fails = []
-    if not read("LICENSE").lstrip().startswith("Apache License\n                           Version 2.0"): fails.append("LICENSE: not the Apache License 2.0")
-    if not read("NOTICE").strip(): fails.append("NOTICE: missing; Apache 2.0 redistributions carry it")
-    if not re.search(r'(?m)^license = "Apache-2.0"$', read("pyproject.toml")): fails.append('pyproject.toml: license is not "Apache-2.0"')
+    text = read("LICENSE")
+    if not text.lstrip().startswith("Apache License\n                           Version 2.0") or "END OF TERMS AND CONDITIONS" not in text: fails.append("LICENSE: not the whole Apache License 2.0")
+    if "Bluewaves" not in read("NOTICE"): fails.append("NOTICE: missing, or not naming Bluewaves; Apache 2.0 redistributions carry it")
+    pyproject = read("pyproject.toml")
+    if not re.search(r'(?m)^license = "Apache-2.0"$', pyproject): fails.append('pyproject.toml: license is not "Apache-2.0"')
+    # no build backend reads these (a virtual project), so this is their only check
+    m = re.search(r"(?m)^license-files = \[(.*)\]$", pyproject)
+    globs = re.findall(r'"([^"]+)"', m.group(1)) if m else []
+    if not {"LICENSE", "NOTICE"} <= set(globs) or not all(glob.glob(os.path.join(ROOT, g)) for g in globs): fails.append("pyproject.toml: license-files must name LICENSE and NOTICE, and every pattern match a file")
     if not re.search(r"(?m)^license: Apache-2.0$", read("SKILL.md").split("\n---", 1)[0]): fails.append("SKILL.md: its frontmatter license is not Apache-2.0")
     section = re.search(r"(?ms)^## Licen[cs]e\n(.*?)(?=^## |\Z)", read("README.md"))
     if not section or "[Apache 2.0](LICENSE)" not in section.group(1): fails.append("README.md: its licence section does not name Apache 2.0, linked to LICENSE")
