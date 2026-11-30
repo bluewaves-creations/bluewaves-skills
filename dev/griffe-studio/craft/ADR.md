@@ -2,6 +2,14 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-11-30 — The examples keep the house's signature
+Context: the seven examples Bertrand read (C7) are signed by Bluewaves: his name, hello@bluewaves.boutique, an
+Ericeira address, and portraits of him and Érica in the proposition and editorial examples. Asked before the public
+release whether to keep them or swap in a fictional house.
+Decision: kept. Bertrand's "Validated" on the reading, the question in front of him. The type and colour are the
+neutral brand's: the maker's name and people are content, not a brand (C2 holds).
+Rejected: a fictional house with non-portrait pictures (a rebuild of the examples and their measured records).
+
 ## 2026-11-30 — State of the system at adoption
 Context: Griffe Studio 1.0.0 was built in a session before Craftsman (11 November 2026), handed over in
 `TODO-before-we-continue.md` (not committed), and never published; the GitHub repository held an empty README.

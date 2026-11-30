@@ -15,7 +15,7 @@ Approach: the release is made ready and read locally first (batch 1), then publi
 - [x] 1.3 CI (C3). Doc: GitHub Actions matrix, astral-sh/setup-uv, actions/checkout (current majors). Files:
       `.github/workflows/test.yml` (ubuntu-24.04 and macos-latest, `uv sync --locked`, test_all; no apt step).
       Done: `uv run --with pyyaml` parses it to the two-OS matrix; proven green on GitHub at 2.1.
-- [ ] 1.4 Bertrand's reading (C7). Build every example; hand him one PDF per template (paths, and a contact sheet
+- [x] 1.4 Bertrand's reading (C7). Build every example; hand him one PDF per template (paths, and a contact sheet
       through `core/preview.py`). Done: his written sign-off quoted in craft/SPEC.md's tick.
 
 ### Batch 2 — Published, then proven from outside (C3, C4, C5, C6)

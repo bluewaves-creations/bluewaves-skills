@@ -8,12 +8,15 @@ Approved by Bertrand, 2026-11-30 ("Approved, no Windows, GitHub release is enoug
 files are out (Bertrand: modern agents do them well enough).
 
 ### Licence
-- [ ] C1. The repository is under Apache 2.0, with a NOTICE naming Bluewaves, as Fusion and Craftsman are; the
+- [x] C1. The repository is under Apache 2.0, with a NOTICE naming Bluewaves, as Fusion and Craftsman are; the
       neutral brand's fonts stay under the SIL Open Font License; the README, pyproject.toml and SKILL.md say so.
+      (4b3dfca: test_docs and test_package red before, green after; the zip holds LICENSE and NOTICE.)
 
 ### The house's brands stay in the house
-- [ ] C2. No brand but the neutral one leaves the house: the package carries `brands/neutral` alone, even with
+- [x] C2. No brand but the neutral one leaves the house: the package carries `brands/neutral` alone, even with
       another brand in `brands/`, and the repository holds none.
+      (d5ce794: a planted brand shipped by the old packager, not the new; git ignores brands/ but neutral;
+      `git ls-files brands` names neutral alone.)
 
 ### Proof on every change
 - [ ] C3. On every push, GitHub Actions runs every suite on Ubuntu and macOS, green; the workflow installs no
@@ -26,7 +29,8 @@ files are out (Bertrand: modern agents do them well enough).
 - [ ] C6. A brand started with `core/brand.py --new`, kept outside Griffe, builds a document through `--brands`.
 
 ### Read by Bertrand (human-verified: his written sign-off is the evidence)
-- [ ] C7. Bertrand looks at one built PDF per template and signs them off.
+- [x] C7. Bertrand looks at one built PDF per template and signs them off.
+      (Bertrand, 2026-11-30, on the seven PDFs and contact sheets of preview/reading/: "Validated".)
 
 ### Out of spec 1
 Windows in CI · a marketplace · web pages and Office files · drafting a griffe from a site · cutting new templates.
