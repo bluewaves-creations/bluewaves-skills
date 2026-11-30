@@ -27,8 +27,12 @@ files are out (Bertrand: modern agents do them well enough).
 - [x] C4. bluewaves-creations/griffe-studio holds this history over its first commit (no force-push) and the tag
       `v1.0.0`; a GitHub release carries `griffe-studio-1.0.0.zip`; SKILL.md and pyproject.toml both say 1.0.0.
       (c8b8d09..1a4bf65 fast-forward; tag v1.0.0; release asset sha256 9d69bbae…0d0a9b, GitHub's digest the same.)
-- [ ] C5. The release, unzipped into an empty folder, builds the brief example: three PDFs, each "ok".
-- [ ] C6. A brand started with `core/brand.py --new`, kept outside Griffe, builds a document through `--brands`.
+- [x] C5. The release, unzipped into an empty folder, builds the brief example: three PDFs, each "ok".
+      (2026-11-30: the v1.0.0 asset, sha256 matching, unzipped into an empty folder; a4 2 pages ok, letter 2 pages ok,
+      pocket 4 pages ok; exit 0.)
+- [x] C6. A brand started with `core/brand.py --new`, kept outside Griffe, builds a document through `--brands`.
+      (2026-11-30, from the release: `--new atelier` into a folder outside, its accent made blue; contract ok, exit 0;
+      a brief kept outside, `brand: atelier`, built three PDFs ok, exit 0; its colours #2F6FB3/#245A93, no neutral red.)
 
 ### Read by Bertrand (human-verified: his written sign-off is the evidence)
 - [x] C7. Bertrand looks at one built PDF per template and signs them off.

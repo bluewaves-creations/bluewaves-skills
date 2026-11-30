@@ -22,7 +22,7 @@ Approach: the release is made ready and read locally first (batch 1), then publi
 - [x] 2.1 Publish (C4, C3). Merged origin/main (c8b8d09, its README replaced by ours; ADR: merge, not rebase), push without force; CI
       green on both systems; tag `v1.0.0`; `gh release create` with dist/griffe-studio-1.0.0.zip. Done: the release
       page lists the zip; CI's run id quoted.
-- [ ] 2.2 From the outside (C5, C6). Download the release's zip into an empty folder; build the brief example (three
+- [x] 2.2 From the outside (C5, C6). Download the release's zip into an empty folder; build the brief example (three
       PDFs "ok"); a brand made with `brand.py --new` outside it builds a document through `--brands`. Done: the
       outputs quoted. Then Bluewaves: the communiqué rewritten for Bertrand's validation, published there (its C111,
       C118).
