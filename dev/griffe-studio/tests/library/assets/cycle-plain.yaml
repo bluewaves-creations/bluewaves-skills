@@ -1,0 +1,7 @@
+diagram: cycle
+centre: The decision habit
+steps:
+  - { label: Name an owner, note: Before the meeting }
+  - { label: Write the note, note: One page, a day ahead }
+  - { label: Decide, note: In the meeting }
+  - { label: Record, note: Same day, in the log }

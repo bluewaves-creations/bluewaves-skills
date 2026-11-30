@@ -1,0 +1,31 @@
+{
+  "candidate": "with_skill",
+  "baseline": null,
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "n": 3
+      },
+      "tokens": {
+        "mean": 1016450.6667,
+        "stddev": 422711.772,
+        "n": 3
+      },
+      "time_seconds": {
+        "mean": 90.9013,
+        "stddev": 48.0821,
+        "n": 3
+      }
+    }
+  },
+  "delta": null,
+  "assertion_analysis": {
+    "non_discriminating": [],
+    "always_failing": [],
+    "skill_adds_value": [],
+    "regressions": [],
+    "flaky": []
+  }
+}

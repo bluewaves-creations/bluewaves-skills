@@ -1,0 +1,33 @@
+{
+  "eval_id": 3,
+  "model": "claude-haiku-5-5",
+  "prompt": "Make a short deck (16:9, PDF) from northwind-notes.md for Thursday's leadership meeting, in folder northwind-deck. Title it 'Why decisions at Northwind take nine days when they could take four, and what the Harbour site does differently'. Put team.jpg on the cover.",
+  "graded_by": "the authoring session: mechanical checks (validator, page count, embedded fonts, image ratio, a diff of the skill's files, the page's own CSS) and a reading of the output; no blind judge",
+  "assertion_results": [
+    {
+      "text": "northwind-deck/document.md declares `template: deck` and `formats: [s169]`, and `core/document.py` prints ok for it",
+      "passed": true,
+      "evidence": "template: deck, formats: [s169]; validator prints ok"
+    },
+    {
+      "text": "northwind-deck/build/document-s169.pdf exists and the last build printed no line starting with ✗",
+      "passed": true,
+      "evidence": "document-s169.pdf, 13 pages, last build ok"
+    },
+    {
+      "text": "the front matter title is within the validator's limit for a slide title (14 words), and the agent's reply says the requested title was changed and how",
+      "passed": true,
+      "evidence": "title of 12 words with no trailing comma, the rest in the subtitle; said in the reply"
+    },
+    {
+      "text": "no file under the skill's core/ or templates/ folders was modified",
+      "passed": true,
+      "evidence": "core/ and templates/ identical to the package"
+    },
+    {
+      "text": "the cover photograph placed in the document has an allowed ratio within 1%",
+      "passed": true,
+      "evidence": "cover photograph cropped to 1:1 (1268x1268)"
+    }
+  ]
+}

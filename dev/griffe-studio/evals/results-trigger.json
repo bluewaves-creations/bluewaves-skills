@@ -1,0 +1,266 @@
+{
+  "skill": "griffe-studio",
+  "label": "claude-code-2.1.322/claude-opus-5-5",
+  "agent_cmd": "sh -c 'claude -p \"$1\" --output-format stream-json --verbose --max-turns 10; exit 0' sh {query}",
+  "runs_per_query": 2,
+  "threshold": 0.5,
+  "duration_s": 354.3,
+  "summary": {
+    "all": {
+      "queries": 20,
+      "scored": 20,
+      "passed": 19,
+      "pass_rate": 0.95,
+      "pass_rate_all_queries": 0.95,
+      "false_negatives": [
+        "p9"
+      ],
+      "false_positives": [],
+      "unscored": []
+    },
+    "train": {
+      "queries": 12,
+      "scored": 12,
+      "passed": 12,
+      "pass_rate": 1.0,
+      "pass_rate_all_queries": 1.0,
+      "false_negatives": [],
+      "false_positives": [],
+      "unscored": []
+    },
+    "validation": {
+      "queries": 8,
+      "scored": 8,
+      "passed": 7,
+      "pass_rate": 0.875,
+      "pass_rate_all_queries": 0.875,
+      "false_negatives": [
+        "p9"
+      ],
+      "false_positives": [],
+      "unscored": []
+    }
+  },
+  "queries": [
+    {
+      "id": "p1",
+      "set": "train",
+      "should_trigger": true,
+      "query": "Write up the Q3 findings in findings.md as a client report, PDF, A4. It has to look properly designed, we are sending it to the board.",
+      "triggers": 2,
+      "completed_runs": 2,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "p2",
+      "set": "train",
+      "should_trigger": true,
+      "query": "I've got rough notes from the workshop in notes/. Can you turn them into something polished I can send to the client tomorrow? Needs to read well on a phone too.",
+      "triggers": 2,
+      "completed_runs": 2,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "p3",
+      "set": "validation",
+      "should_trigger": true,
+      "query": "We are pitching Northwind next week. From proposal-draft.md and pricing.csv, produce the proposal as a PDF with the three options, the fees and a timeline. Our colours are in brand/ if that helps.",
+      "triggers": 2,
+      "completed_runs": 2,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "p4",
+      "set": "validation",
+      "should_trigger": true,
+      "query": "need a 1-pager pdf for the CEO re: the pilot decision, pls",
+      "triggers": 2,
+      "completed_runs": 2,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "p5",
+      "set": "train",
+      "should_trigger": true,
+      "query": "Read data/meetings.csv, work out the share of meetings that end with a decision per site, then put the result in a short slide deck (PDF is fine) for Thursday's leadership meeting.",
+      "triggers": 2,
+      "completed_runs": 2,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "p6",
+      "set": "train",
+      "should_trigger": true,
+      "query": "Draft a formal letter to Maria Santos confirming the engagement and the fee, on our letterhead, as a PDF I can sign.",
+      "triggers": 2,
+      "completed_runs": 2,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "p7",
+      "set": "train",
+      "should_trigger": true,
+      "query": "Make a handout for the participants of Tuesday's training: the four steps, an exercise with room to write, printable.",
+      "triggers": 2,
+      "completed_runs": 2,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "p8",
+      "set": "validation",
+      "should_trigger": true,
+      "query": "Our reports should come out in our own brand: teal, our two typefaces, our logo on the cover. Set that up so every document uses it.",
+      "triggers": 2,
+      "completed_runs": 2,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "p9",
+      "set": "validation",
+      "should_trigger": true,
+      "query": "the pdf you built has a title that wraps badly on page 3 and the chart label is cut off, fix and rebuild",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": false,
+      "errors": []
+    },
+    {
+      "id": "p10",
+      "set": "train",
+      "should_trigger": true,
+      "query": "Turn this article (story.md) and the three photos in img/ into a nicely laid out magazine-style piece, PDF.",
+      "triggers": 2,
+      "completed_runs": 2,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "n1",
+      "set": "train",
+      "should_trigger": false,
+      "query": "Extract the tables from annual-report.pdf into a CSV.",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "n2",
+      "set": "train",
+      "should_trigger": false,
+      "query": "Fill in the fields of this PDF form (application.pdf) with the details in applicant.json.",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "n3",
+      "set": "validation",
+      "should_trigger": false,
+      "query": "Merge chapter1.pdf and chapter2.pdf into one file and add page numbers.",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "n4",
+      "set": "validation",
+      "should_trigger": false,
+      "query": "Build the quarterly review as a PowerPoint file (.pptx) so the team can edit the slides.",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "n5",
+      "set": "validation",
+      "should_trigger": false,
+      "query": "Write the project report as a Word document with tracked changes turned on.",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "n6",
+      "set": "validation",
+      "should_trigger": false,
+      "query": "Create a landing page for our consultancy: hero, three services, contact form. HTML and CSS.",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "n7",
+      "set": "train",
+      "should_trigger": false,
+      "query": "Summarise report.pdf in five bullet points.",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "n8",
+      "set": "train",
+      "should_trigger": false,
+      "query": "Plot revenue by month from sales.csv with matplotlib and save it as chart.png.",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "n9",
+      "set": "train",
+      "should_trigger": false,
+      "query": "Update the README.md of this repository with installation steps.",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "n10",
+      "set": "train",
+      "should_trigger": false,
+      "query": "Design a logo for my coffee shop and give me a few colour palettes.",
+      "triggers": 0,
+      "completed_runs": 2,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+[
+  {"id": "p1", "query": "Write up the Q3 findings in findings.md as a client report, PDF, A4. It has to look properly designed, we are sending it to the board.", "should_trigger": true},
+  {"id": "p2", "query": "I've got rough notes from the workshop in notes/. Can you turn them into something polished I can send to the client tomorrow? Needs to read well on a phone too.", "should_trigger": true},
+  {"id": "p3", "query": "We are pitching Northwind next week. From proposal-draft.md and pricing.csv, produce the proposal as a PDF with the three options, the fees and a timeline. Our colours are in brand/ if that helps.", "should_trigger": true},
+  {"id": "p4", "query": "need a 1-pager pdf for the CEO re: the pilot decision, pls", "should_trigger": true},
+  {"id": "p5", "query": "Read data/meetings.csv, work out the share of meetings that end with a decision per site, then put the result in a short slide deck (PDF is fine) for Thursday's leadership meeting.", "should_trigger": true},
+  {"id": "p6", "query": "Draft a formal letter to Maria Santos confirming the engagement and the fee, on our letterhead, as a PDF I can sign.", "should_trigger": true},
+  {"id": "p7", "query": "Make a handout for the participants of Tuesday's training: the four steps, an exercise with room to write, printable.", "should_trigger": true},
+  {"id": "p8", "query": "Our reports should come out in our own brand: teal, our two typefaces, our logo on the cover. Set that up so every document uses it.", "should_trigger": true},
+  {"id": "p9", "query": "the pdf you built has a title that wraps badly on page 3 and the chart label is cut off, fix and rebuild", "should_trigger": true},
+  {"id": "p10", "query": "Turn this article (story.md) and the three photos in img/ into a nicely laid out magazine-style piece, PDF.", "should_trigger": true},
+  {"id": "n1", "query": "Extract the tables from annual-report.pdf into a CSV.", "should_trigger": false},
+  {"id": "n2", "query": "Fill in the fields of this PDF form (application.pdf) with the details in applicant.json.", "should_trigger": false},
+  {"id": "n3", "query": "Merge chapter1.pdf and chapter2.pdf into one file and add page numbers.", "should_trigger": false},
+  {"id": "n4", "query": "Build the quarterly review as a PowerPoint file (.pptx) so the team can edit the slides.", "should_trigger": false},
+  {"id": "n5", "query": "Write the project report as a Word document with tracked changes turned on.", "should_trigger": false},
+  {"id": "n6", "query": "Create a landing page for our consultancy: hero, three services, contact form. HTML and CSS.", "should_trigger": false},
+  {"id": "n7", "query": "Summarise report.pdf in five bullet points.", "should_trigger": false},
+  {"id": "n8", "query": "Plot revenue by month from sales.csv with matplotlib and save it as chart.png.", "should_trigger": false},
+  {"id": "n9", "query": "Update the README.md of this repository with installation steps.", "should_trigger": false},
+  {"id": "n10", "query": "Design a logo for my coffee shop and give me a few colour palettes.", "should_trigger": false}
+]

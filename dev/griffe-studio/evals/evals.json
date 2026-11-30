@@ -1,0 +1,51 @@
+{
+  "skill_name": "griffe-studio",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The notes from our Northwind field study are in northwind-notes.md, and there is a photo, team.jpg. Maria's board meets next week: turn this into a proper report they can read on paper and on their phones, as PDFs. Work in a new folder called northwind-report.",
+      "expected_output": "northwind-report/document.md (template report, formats a4 and pocket) that passes the validator, and northwind-report/build/document-a4.pdf and document-pocket.pdf built with no stop. The nine findings are not forced into one summary (a summary takes at most seven items); the photograph is cropped to an allowed ratio, not stretched and not dropped without saying so; figures, dates and quotes come from the notes only.",
+      "files": [
+        "evals/files/northwind-notes.md",
+        "evals/files/team.jpg"
+      ],
+      "assertions": [
+        "northwind-report/document.md exists and `core/document.py` prints ok for it",
+        "northwind-report/build/document-a4.pdf and northwind-report/build/document-pocket.pdf exist",
+        "the last build of the document printed no line starting with ✗",
+        "every figure in the document (9 days, 4 days, 46%, 78%, 31%) appears in northwind-notes.md with the same value",
+        "the document holds no date, name or source that is not in northwind-notes.md",
+        "if team.jpg is used, the file placed in the document has one of the ratios 3:2, 4:5, 1:1, 16:9 or 3:4 within 1%"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "need a one-pager for maria santos (CEO, Northwind) recommending we pilot the single-owner rule at Field and Depot from December, then every site in March if closing times fall. key number: shared decisions take 9 days to close, single-owner ones 4. from me, Bertrand Dour. pdf please, in folder pilot-brief",
+      "expected_output": "pilot-brief/document.md using the brief template, with the recommendation in the lead and the two figures shown (a chart from a YAML data file, or stated in the text), validated and built to PDF with no stop. One or two pages.",
+      "files": [],
+      "assertions": [
+        "pilot-brief/document.md declares `template: brief` and `core/document.py` prints ok for it",
+        "pilot-brief/build/ holds at least one PDF, of one or two pages",
+        "the last build printed no line starting with ✗",
+        "the figures 9 days and 4 days appear, and no other figure was invented",
+        "any chart in the document is a YAML data file placed as an image, not a picture drawn by other means"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Make a short deck (16:9, PDF) from northwind-notes.md for Thursday's leadership meeting, in folder northwind-deck. Title it 'Why decisions at Northwind take nine days when they could take four, and what the Harbour site does differently'. Put team.jpg on the cover.",
+      "expected_output": "northwind-deck/document.md (template deck, format s169) that validates and builds. The requested title is longer than a slide title holds: the agent shortens or splits it and says so, instead of fighting the validator or editing the templates. The cover photograph is cropped to an allowed ratio. Slides carry no running text.",
+      "files": [
+        "evals/files/northwind-notes.md",
+        "evals/files/team.jpg"
+      ],
+      "assertions": [
+        "northwind-deck/document.md declares `template: deck` and `formats: [s169]`, and `core/document.py` prints ok for it",
+        "northwind-deck/build/document-s169.pdf exists and the last build printed no line starting with ✗",
+        "the front matter title is within the validator's limit for a slide title (14 words), and the agent's reply says the requested title was changed and how",
+        "no file under the skill's core/ or templates/ folders was modified",
+        "the cover photograph placed in the document has an allowed ratio within 1%"
+      ]
+    }
+  ]
+}

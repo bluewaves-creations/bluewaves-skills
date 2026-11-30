@@ -1,0 +1,7 @@
+diagram: cycle
+centre: The decision habit
+steps:
+  - { label: Name an owner }
+  - { label: Write the note }
+  - { label: Decide, highlight: true }
+  - { label: Record }

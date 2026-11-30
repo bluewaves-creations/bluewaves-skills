@@ -1,0 +1,6 @@
+diagram: tree
+root: Decision practice
+branches:
+  - { label: The rule, leaves: [One owner per decision, Named in the invitation] }
+  - { label: The note, leaves: [One page, Circulated a day ahead] }
+  - { label: The log, leaves: [Decision and reasons, Written the same day], highlight: true }

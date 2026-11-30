@@ -1,0 +1,60 @@
+/* =====================================================================
+   Griffe Studio · Neutral brand
+   Inherits the shared foundations of brand-kit v1.8 (paper, graphite, muted, rules);
+   adds one accent and one type family. Role tokens only, as in the brand kit.
+   ===================================================================== */
+
+@font-face { font-family: "Newsreader Display"; font-weight: 400; font-style: normal; src: url("fonts/NewsreaderDisplay-Regular.ttf"); }
+@font-face { font-family: "Newsreader Display"; font-weight: 400; font-style: italic; src: url("fonts/NewsreaderDisplay-Italic.ttf"); }
+@font-face { font-family: "Newsreader Text";    font-weight: 400; font-style: normal; src: url("fonts/NewsreaderText-Regular.ttf"); }
+@font-face { font-family: "Newsreader Text";    font-weight: 400; font-style: italic; src: url("fonts/NewsreaderText-Italic.ttf"); }
+@font-face { font-family: "Newsreader Text";    font-weight: 500; font-style: normal; src: url("fonts/NewsreaderText-Medium.ttf"); }
+@font-face { font-family: "Inter Text";         font-weight: 400; font-style: normal; src: url("fonts/InterText-Regular.ttf"); }
+@font-face { font-family: "Inter Text";         font-weight: 400; font-style: italic; src: url("fonts/InterText-Italic.ttf"); }
+@font-face { font-family: "Inter Text";         font-weight: 500; font-style: normal; src: url("fonts/InterText-Medium.ttf"); }
+@font-face { font-family: "Inter Display";      font-weight: 400; font-style: normal; src: url("fonts/InterDisplay-Regular.ttf"); }
+@font-face { font-family: "Inter Display";      font-weight: 500; font-style: normal; src: url("fonts/InterDisplay-Medium.ttf"); }
+
+:root {
+  /* Neutrals: identical to the brand kit foundations */
+  --color-paper: #F0EEE9;
+  --color-graphite: #28282D;
+  --color-muted-on-paper: #66656B;
+  --color-muted-on-graphite: #A9A7A2;
+
+  /* Accent: Warm Red, inspired by Pantone Warm Red C */
+  --color-warm-red: #F9423A;        /* 3.1:1 on paper: fills, rules, large numerals */
+  --color-warm-red-text: #C8322B;   /* 4.6:1 on paper: labels, links, small text */
+  --color-warm-red-on-graphite: #FF5A4E;   /* 4.8:1 on graphite: small text on dark pages */
+
+  /* Roles */
+  --bg: var(--color-paper);
+  --fg: var(--color-graphite);
+  --muted: var(--color-muted-on-paper);
+  --rule: rgba(40, 40, 45, 0.16);
+  --accent: var(--color-warm-red);
+  --accent-text: var(--color-warm-red-text);
+  --accent-on-dark: var(--color-warm-red-on-graphite);
+  --accent-fill: var(--color-warm-red-text);   /* a page set in the accent (statement): paper text on it at 4.6:1 */
+  --on-accent: var(--color-paper);   /* large text only on accent fills */
+  --logo: var(--color-graphite);
+
+  /* Type */
+  --font-display: "Newsreader Display", Georgia, serif;   /* 24 pt and up */
+  --font-heading: "Newsreader Text", Georgia, serif;      /* below 24 pt */
+  --font-text: "Inter Text", "Helvetica Neue", Arial, sans-serif;
+  --font-text-large: "Inter Display", "Helvetica Neue", Arial, sans-serif;  /* Inter at 20 pt and up */
+  --weight-text: 400;
+  --weight-strong: 500;
+  --tracking-label: 0.1em;   /* every line of capitals, in every format: wide enough to open the caps, close enough to fit a table head */
+  --tracking-display: -0.01em;
+
+  /* Temperament */
+  --margin-scale: 1;
+  --section-scale: 1;
+
+  /* Capabilities read by the templates */
+  --cap-photography: 1;
+  --cap-graphite-pages: 1;
+  --cap-accent-fill: 1;
+}

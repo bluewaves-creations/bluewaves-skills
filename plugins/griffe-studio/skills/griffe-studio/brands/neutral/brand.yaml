@@ -1,0 +1,19 @@
+# Bluewaves — Griffe Studio · neutral brand · build settings
+# brand.css carries the visual tokens; this file carries what the build needs to know.
+name: Neutral
+type:                                 # each voice: the family as its font files name it, and the files of its cuts (in fonts/)
+  display:    {family: "Newsreader Display", regular: NewsreaderDisplay-Regular.ttf, italic: NewsreaderDisplay-Italic.ttf}   # the display voice at 24 pt and up
+  heading:    {family: "Newsreader Text", regular: NewsreaderText-Regular.ttf, italic: NewsreaderText-Italic.ttf}            # the display voice below 24 pt
+  text:       {family: "Inter Text", regular: InterText-Regular.ttf, italic: InterText-Italic.ttf, strong: InterText-Medium.ttf}
+  reading:    {family: "Newsreader Text", regular: NewsreaderText-Regular.ttf, italic: NewsreaderText-Italic.ttf, strong: NewsreaderText-Medium.ttf}   # long prose (an editorial, a letter)
+  text_large: {family: "Inter Display", regular: InterDisplay-Regular.ttf, strong: InterDisplay-Medium.ttf}                                                    # the text voice at 20 pt and up
+logo: null                            # none; a brand with a logo names it: {file: logos/x.svg, width: 40 (mm), cols: 3, pocket: {file, width}}
+letterhead: []                        # the sender lines of a letter (organisation, address, email, web); the neutral brand has none: a letter gives its own in `sender`
+photo_tone:                           # photographs are toned: deepest shadow graphite, brightest highlight paper
+  shadow: "#28282D"
+  highlight: "#F0EEE9"
+min_ppi: 150                          # photographs below this at their printed size fail the build
+capabilities:
+  photography: true
+  graphite_pages: true                # divider pages in graphite
+  accent_fill: true                   # thesis statements on an accent fill

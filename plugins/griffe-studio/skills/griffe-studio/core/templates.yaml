@@ -1,0 +1,61 @@
+# Bluewaves — Griffe Studio · template registry · syntax version 1
+#
+# A template is an ordered recipe of pages. The recipe is a small grammar over page names:
+#   name      exactly one page of that type ("body" is markdown written outside any block)
+#   a | b     one or the other
+#   ( ... )   group
+#   ?  *  +   optional, any number, at least one
+#   CONTENT   any page listed under `content` for that orientation
+#
+# `variants` restricts which variant a page may use in this template.
+# `limits` counts pages across the whole document; `per_section` counts inside each section
+# (from one divider to the next, or the whole document when the template has no dividers).
+
+report:
+  purpose: Any substantive document over two pages, 20 to 150 pages.
+  portrait:
+    recipe: cover title contents? summary (divider CONTENT+)+ appendix* back
+    content: [body, figure, image, numbers, matrix, table, timeline, steps, options, list, profiles, case, statement, actions]
+  per_section: { statement: 1, image: 1 }
+
+proposition:
+  purpose: Selling an engagement, 6 to 12 pages. No decorative imagery; photographs only on the cover and as portraits on profiles.
+  portrait:
+    recipe: cover summary body numbers? steps timeline options? investment (case | profiles)+ actions back
+  landscape:
+    recipe: cover statement text numbers? steps timeline options? investment (case | profiles)+ actions back
+  limits: { case: 2, profiles: 1 }
+
+brief:
+  purpose: One or two pages. A decision memo or an executive brief.
+  portrait:
+    recipe: first
+  variants: { first: [brief] }
+  flow: { max_pages: 2, instead_pages: "over two pages, use the report template", max_inline_images: 1, instead_images: "a brief carries one inline figure; put the others in a report" }
+
+letter:
+  purpose: Correspondence on letterhead.
+  portrait:
+    recipe: first
+  variants: { first: [letter, memo] }
+  flow: { max_inline_images: 0, instead_images: "letters carry no figures; attach a brief or a report" }
+
+deck:
+  purpose: Live presentation, exported as PDF.
+  landscape:
+    recipe: cover contents? (divider CONTENT+)+ actions back
+    content: [text, summary, figure, image, numbers, matrix, table, timeline, steps, options, list, profiles, case, statement]
+  per_section: { statement: 1, image: 1 }
+
+handout:
+  purpose: Participant material for workshops and teaching; stays legible in greyscale print.
+  portrait:
+    recipe: first (body | steps | figure | exercise)* back
+  variants: { first: [handout] }
+
+editorial:
+  purpose: Field notes, magazine-style storytelling, brand showcase.
+  portrait:
+    recipe: cover contents? feature (body | image | statement | list | profiles | figure)* back
+  landscape:
+    recipe: cover contents? feature (text | image | statement | list | profiles | figure)* back
