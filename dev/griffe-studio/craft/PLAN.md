@@ -45,5 +45,9 @@ private brand skills, the original brand kit, the packaged zips and the handover
 review found one important gap (the repository's brands untested), fixed with three minors. Batch 2 closed 2026-11-30 at 1b7d984 (self-review:
 no code in the range; one finding, this State's stale questions): C3–C6 ticked; v1.0.0 released.
 - Answered by Bertrand's go (ADR 2026-11-30, published by merge): Érica's portrait public; copyright "Bluewaves".
-- Next: finish. Every criterion ticked; to dispose with Bertrand: the handover's open items (accept, or carry to the
-  consolidation spec) and the three review minors kept above.
+Finished 2026-11-30: C1–C7 ticked; every Gap disposed (ADR, finish); QA on the final tree 2848de0 from a fresh
+clone of GitHub — README quickstart run as written, all suites pass, package 71 files, valid skill — and CI green on
+Ubuntu and macOS (run 46481565546). Shipped: v1.0.0, its release and zip (the package unchanged since).
+Deferred (ADR, finish): the handover's four evals, to the consolidation spec.
+Suggested next spec: the consolidation — Fusion, Craftsman and Griffe Studio in one repository, a Claude plugin
+marketplace and releases for agents without plugins, with the eval matrix across agents.
