@@ -6,7 +6,7 @@ Read before re-litigating anything. Newest first.
 Context: the GitHub repository held one commit (an empty README, c8b8d09); the plan said rebase onto it. A rebase
 rewrites every local SHA, and the ledgers cite them (4b3dfca, d5ce794, 6caf4d5 …).
 Decision: merge origin/main into main (unrelated histories, our README kept), pushed without force. Bertrand's "You
-can go" on the boundary report that asked for the push also answered its two open questions: Érica's portrait goes
+can go" on the boundary report that asked for the push answered its two open questions, and "Public is OK" confirmed them: Érica's portrait goes
 public (the examples' signature, kept above), and the copyright holder is "Bluewaves" (the house's name everywhere,
 the OÜ in legal documents only — as Fusion's).
 Rejected: rebase (cited SHAs dangle); force-push over c8b8d09 (needs his word, and gains nothing).
