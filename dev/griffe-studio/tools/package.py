@@ -14,7 +14,7 @@ import os, re, shutil, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "griffe-studio"
-KEEP = ["SKILL.md", "pyproject.toml", "uv.lock", "core", "templates", "brands",
+KEEP = ["SKILL.md", "LICENSE", "NOTICE", "pyproject.toml", "uv.lock", "core", "templates", "brands",
         "docs/authoring.md", "docs/pages.md", "docs/catalogue.md", "docs/brands.md",
         "examples/report", "examples/proposition", "examples/brief", "examples/letter", "examples/deck", "examples/handout", "examples/editorial"]
 SKIP = shutil.ignore_patterns("build", "preview", "__pycache__", ".DS_Store", "*.pyc")

@@ -3,7 +3,8 @@
     uv run python tools/test_package.py
 
 A house's own brand is kept outside Griffe (docs/brands.md) and never shipped: the package an agent installs, and the
-archive published beside a release, carry `brands/neutral/` and no other brand, whatever else sits in brands/.
+archive published beside a release, carry `brands/neutral/` and no other brand, whatever else sits in brands/;
+and they carry LICENSE and NOTICE, as Apache 2.0 asks of every redistribution.
 """
 import os, sys, tempfile, zipfile
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
@@ -18,7 +19,12 @@ def main():
         dst = package.assemble(os.path.join(tmp, package.NAME))
         out = os.path.join(tmp, "griffe-studio.zip")
         package.archive(dst, out)
-        brands = sorted({name.split("/")[2] for name in zipfile.ZipFile(out).namelist() if name.startswith(f"{package.NAME}/brands/")})
+        names = zipfile.ZipFile(out).namelist()
+        brands = sorted({name.split("/")[2] for name in names if name.startswith(f"{package.NAME}/brands/")})
+    missing = [f for f in ("LICENSE", "NOTICE") if f"{package.NAME}/{f}" not in names]
+    if missing:
+        print(f"the package lacks {', '.join(missing)}: Apache 2.0 travels with its licence and its notice")
+        return 1
     if brands != ["neutral"]:
         print(f"the package ships the brands {brands}: the neutral brand alone leaves the house")
         return 1

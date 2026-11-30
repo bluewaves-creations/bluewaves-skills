@@ -76,4 +76,4 @@ uv run python tools/package.py                         # the skill, packaged
 
 ## Licence
 
-The fonts of the neutral brand are under the SIL Open Font License (`brands/neutral/fonts/`). The licence of Griffe Studio itself is not yet chosen: add a `LICENSE` file before publishing.
+[Apache 2.0](LICENSE) © 2026 Bluewaves. Redistributions carry the [NOTICE](NOTICE). The fonts of the neutral brand keep their own licence, the SIL Open Font License (`brands/neutral/fonts/`).

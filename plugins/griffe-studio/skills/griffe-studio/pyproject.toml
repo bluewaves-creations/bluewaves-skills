@@ -3,6 +3,8 @@ name = "griffe-studio"
 version = "1.0.0"
 description = "Bluewaves — Griffe Studio: an agent skill that writes and builds designed, print-quality PDF documents"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "brands/neutral/fonts/OFL-*.txt"]
 requires-python = ">=3.11"
 dependencies = [
     # no system libraries: the layout engine (Typst) comes as a wheel. uv.lock pins every version.

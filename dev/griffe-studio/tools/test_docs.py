@@ -9,6 +9,8 @@
 - Every repository path the README and the guide mention exists.
 - SKILL.md, the first thing an agent reads, says what the code does: its example document passes the validator whole,
   its table of templates and formats is the registry's, its pinned packages are uv.lock's, its version pyproject's.
+- One licence, said the same everywhere: LICENSE is the Apache License 2.0, NOTICE is there, and the README,
+  pyproject.toml and SKILL.md all name Apache 2.0.
 """
 import os, re, sys, shutil, subprocess, tempfile, filecmp
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
@@ -63,6 +65,19 @@ def skill():
     return fails
 
 
+def licence():
+    """the licence an agent, an installer and a reader each see is the one in LICENSE"""
+    read = lambda rel: open(os.path.join(ROOT, rel), encoding="utf-8").read() if os.path.exists(os.path.join(ROOT, rel)) else ""
+    fails = []
+    if not read("LICENSE").lstrip().startswith("Apache License\n                           Version 2.0"): fails.append("LICENSE: not the Apache License 2.0")
+    if not read("NOTICE").strip(): fails.append("NOTICE: missing; Apache 2.0 redistributions carry it")
+    if not re.search(r'(?m)^license = "Apache-2.0"$', read("pyproject.toml")): fails.append('pyproject.toml: license is not "Apache-2.0"')
+    if not re.search(r"(?m)^license: Apache-2.0$", read("SKILL.md").split("\n---", 1)[0]): fails.append("SKILL.md: its frontmatter license is not Apache-2.0")
+    section = re.search(r"(?ms)^## Licen[cs]e\n(.*?)(?=^## |\Z)", read("README.md"))
+    if not section or "[Apache 2.0](LICENSE)" not in section.group(1): fails.append("README.md: its licence section does not name Apache 2.0, linked to LICENSE")
+    return fails
+
+
 def main():
     fails, n = [], 0
     text = open(GUIDE, encoding="utf-8").read()
@@ -94,13 +109,14 @@ def main():
         if not filecmp.cmp(out, os.path.join(ROOT, "docs", "pages.md"), shallow=False):
             fails.append("docs/pages.md is out of date: run uv run python tools/gen_reference.py docs/pages.md")
     fails += skill()
+    fails += licence()
     # paths the README, the skill and the guides point at
     for doc in ("README.md", "SKILL.md", "docs/authoring.md", "docs/catalogue.md", "docs/design-standard.md", "docs/engine.md", "docs/toolchain.md", "docs/brands.md"):
         for path in set(re.findall(r"`((?:core|tools|docs|examples|templates|brands|tests)/[\w./-]+)`", open(os.path.join(ROOT, doc), encoding="utf-8").read())):
             path = path.rstrip(".")
             if "<" in path or "*" in path: continue
             if not os.path.exists(os.path.join(ROOT, path)): fails.append(f"{doc}: mentions `{path}`, which does not exist")
-    print("\n".join(fails) if fails else f"ok: {n} snippets in the guide, the reference is current, the skill says what the code does, every path exists")
+    print("\n".join(fails) if fails else f"ok: {n} snippets in the guide, the reference is current, the skill says what the code does, one licence, every path exists")
     return 1 if fails else 0
 
 

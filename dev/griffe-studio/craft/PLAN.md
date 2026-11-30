@@ -6,7 +6,7 @@ Approach: the release is made ready and read locally first (batch 1), then publi
 (batch 2). Nothing reaches GitHub before Bertrand has seen the PDFs.
 
 ### Batch 1 — Ready to leave the house (C1, C2, C7; C3's workflow)
-- [ ] 1.1 Licence (C1). Doc: apache.org/licenses/LICENSE-2.0 (appendix), agentskills.io `license`, PEP 639. Files:
+- [x] 1.1 Licence (C1). Doc: apache.org/licenses/LICENSE-2.0 (appendix), agentskills.io `license`, PEP 639. Files:
       `LICENSE` (Apache 2.0 text, as Craftsman's), `NOTICE`, README § Licence, pyproject `license`, SKILL.md
       `license`, `tools/package.py` (LICENSE, NOTICE shipped), `tools/test_docs.py`. Done: test_docs fails on a
       licence named differently in any of the four, and the package holds LICENSE and NOTICE; all gates green.

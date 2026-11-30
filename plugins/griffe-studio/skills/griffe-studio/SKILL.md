@@ -8,6 +8,7 @@ description: >-
   they want a brand of their own set up for such documents. Loading it adds a layout engine with a validator and
   measured checks, so the pages are typeset and verified, not improvised. Not for editing or extracting from an
   existing PDF, filling forms, or producing Word, PowerPoint or web pages.
+license: Apache-2.0
 compatibility: >-
   Needs Python 3.11 or later and uv (or pip), with network access on first use to fetch the pinned packages. No
   system libraries. Runs locally or in a sandbox on macOS and Linux. Evaluated with Claude Code 2.1 and Claude
