@@ -19,12 +19,14 @@ files are out (Bertrand: modern agents do them well enough).
       `git ls-files brands` names neutral alone.)
 
 ### Proof on every change
-- [ ] C3. On every push, GitHub Actions runs every suite on Ubuntu and macOS, green; the workflow installs no
+- [x] C3. On every push, GitHub Actions runs every suite on Ubuntu and macOS, green; the workflow installs no
       system library the engine does not use (WeasyPrint's are gone).
+      (run 46459827859 on 1a4bf65: ubuntu-24.04 2m47s, macos-15 6m1s; all suites pass on both, the ratchets held on Linux.)
 
 ### The release
-- [ ] C4. bluewaves-creations/griffe-studio holds this history over its first commit (no force-push) and the tag
+- [x] C4. bluewaves-creations/griffe-studio holds this history over its first commit (no force-push) and the tag
       `v1.0.0`; a GitHub release carries `griffe-studio-1.0.0.zip`; SKILL.md and pyproject.toml both say 1.0.0.
+      (c8b8d09..1a4bf65 fast-forward; tag v1.0.0; release asset sha256 9d69bbae…0d0a9b, GitHub's digest the same.)
 - [ ] C5. The release, unzipped into an empty folder, builds the brief example: three PDFs, each "ok".
 - [ ] C6. A brand started with `core/brand.py --new`, kept outside Griffe, builds a document through `--brands`.
 

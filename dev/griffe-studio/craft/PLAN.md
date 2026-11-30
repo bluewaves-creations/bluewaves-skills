@@ -19,7 +19,7 @@ Approach: the release is made ready and read locally first (batch 1), then publi
       through `core/preview.py`). Done: his written sign-off quoted in craft/SPEC.md's tick.
 
 ### Batch 2 — Published, then proven from outside (C3, C4, C5, C6)
-- [ ] 2.1 Publish (C4, C3). Rebase onto origin/main (c8b8d09, its README replaced by ours), push without force; CI
+- [x] 2.1 Publish (C4, C3). Merged origin/main (c8b8d09, its README replaced by ours; ADR: merge, not rebase), push without force; CI
       green on both systems; tag `v1.0.0`; `gh release create` with dist/griffe-studio-1.0.0.zip. Done: the release
       page lists the zip; CI's run id quoted.
 - [ ] 2.2 From the outside (C5, C6). Download the release's zip into an empty folder; build the brief example (three
