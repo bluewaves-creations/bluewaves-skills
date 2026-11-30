@@ -2,9 +2,9 @@
 
     uv run python tools/package.py            # dist/griffe-studio/ and dist/griffe-studio-<version>.zip
 
-The repository is the skill's source: SKILL.md at its root, the engine in core/ and templates/, the neutral brand alone
-(a house's own brand is kept outside and never shipped, whatever sits in brands/),
-the guides an agent reads, one example a template. The package leaves out what only the workshop uses (tools/,
+The repository is the skill's source: SKILL.md at its root, the engine in core/ and templates/, the neutral
+brand alone (a house's own brand is kept outside and never shipped, whatever sits in brands/), the guides an
+agent reads, one example a template. The package leaves out what only the workshop uses (tools/,
 tests/, the design standard and the engine notes, build output, the examples that are not a template's own).
 
 Before it writes the archive it checks that every path the shipped guides mention is in the package: a guide that
