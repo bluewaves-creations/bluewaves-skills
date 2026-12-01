@@ -34,8 +34,9 @@ Format-specific notes:
   2026-07-12 ruling) — no special casing, it reads exactly like any other
   image.
 - **html** (`path: libreoffice`): an LLM-artifact-style page — headings,
-  prose, real tables — routed through LibreOffice like docx/pptx/legacy
-  office formats. Read it exactly as any other rendered page below.
+  prose, real tables — routed through LibreOffice like the legacy office
+  formats (.doc, .ppt, .key, .pages) no engine reader reads. Read it
+  exactly as any other rendered page below.
 
 ## Write the document
 
@@ -81,8 +82,9 @@ report. The bucket's own Rules (BUCKET.md) override this table.
 1. Document is non-empty and summary-first.
 2. Every manifest page is represented in the body (count them).
 3. Every table's row and column counts match the source page (spot-check
-   against the image). Merged ranges are unfolded to their anchor value
-   before pruning, so a spanned column is never mistaken for empty.
+   against the image). A merged range keeps its value once, in its first
+   cell, as the engine writes a sheet's; a spanned column is never dropped
+   as empty.
 4. All three required frontmatter fields present; aurora is one of the
    eight; `source:` points at the admitted original.
 5. Anything you could not read faithfully is flagged in your report to
@@ -101,7 +103,9 @@ fusion check <root>
 ```
 
 Green check → `uv run <skill>/scripts/convert.py cleanup --run-dir <run_dir>`.
-Extractive files (`done: true`) skip reconstruction but get the same
-close: refine their placeholder summary and title from the tables first
-(Edit the document — that is a content change, so bump nothing else),
+Files the engine converted (`done: true`: sheets, documents, slides) skip
+reconstruction but get the same close: refine their placeholder summary and
+title from the content first (Edit the document — that is a content change,
+so bump nothing else; leave the body, the `<!-- sheet N -->` / `<!-- slide N -->`
+markers, `classification` and `rendered_from` as the engine wrote them),
 then link → log → index → check.

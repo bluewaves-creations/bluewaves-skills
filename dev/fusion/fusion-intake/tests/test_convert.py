@@ -2,6 +2,7 @@
 link, cleanup. The lossless contract, tested."""
 
 import shutil
+import subprocess
 import zipfile
 
 import pytest
@@ -109,11 +110,18 @@ def test_xlsx_extractive_is_born_conformant(bucket):
     body = doc.split("---\n", 2)[2]
     assert body.lstrip().startswith("## Summary")
     assert "\n---\n" in body
-    # lossless table facts: exact numbers, pipe escaped, empty col pruned
-    assert "78.5" in doc and "| 91 |" in doc
-    assert "steady \\| improving" in doc
-    assert "| supplier | score | notes |" in doc  # all-empty column pruned
-    assert "## Scores" in doc and "## Meta" in doc
+    # the engine's table: every cell as stored, at its row and column — the
+    # empty column C kept in place, so a cell's address is the file's
+    assert (
+        "<!-- sheet 1 -->\n\n## Scores\n\n| | A | B | C | D |\n|---|---|---|---|---|\n"
+        "| 1 | supplier | score | | notes |\n"
+        "| 2 | Acme Corp | 78.5 | | steady \\| improving |\n"
+        "| 3 | Northwind | 91 | | top tier |\n"
+    ) in doc
+    assert "## Meta" in doc
+    # each sheet's form, and why, from its own structure
+    fm = yaml.safe_load(doc.split("---\n")[1])
+    assert [c["sheet"] for c in fm["classification"]] == [1, 2]
     # slug filename
     assert out["output_file"].endswith("library/records/q1-scores.md")
 
@@ -220,6 +228,203 @@ def test_dest_and_type_overrides(bucket):
     assert out["output_file"] == "library/instruments/pedal-inventory.md"
     doc = (bucket / out["output_file"]).read_text(encoding="utf-8")
     assert "type: inventory" in doc
+
+
+# ── the engine: doc-converter's readers (its prepare cases, carried) ──────
+
+
+ENGINE_EXTS = (
+    ".xlsx",
+    ".xlsm",
+    ".xls",
+    ".csv",
+    ".tsv",
+    ".docx",
+    ".odt",
+    ".rtf",
+    ".pptx",
+    ".odp",
+)
+
+
+@pytest.mark.parametrize("ext", ENGINE_EXTS)
+def test_sheets_documents_and_slides_go_through_the_engine(ext):
+    # read twice, rendered from their readings, never through a PDF
+    assert convert._route(ext) == "extractive"
+    assert ext in convert.SUPPORTED_EXTS
+
+
+@pytest.mark.parametrize("ext", [".doc", ".key", ".pages", ".ppt", ".html", ".htm"])
+def test_formats_no_reader_reads_go_through_libreoffice(ext):
+    assert convert._route(ext) == "libreoffice"
+
+
+def _source(bucket, name, maker, category="records"):
+    maker(bucket / "inbox" / name)
+    return admit(bucket, name, category=category)["source"]
+
+
+def test_xlsx_exact_numbers(bucket):
+    def make(path):
+        import openpyxl
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Figures"
+        ws.append(["Metric", "Value"])
+        ws.append(["Revenue", 1234567.89])  # exact float, must not round
+        ws.append(["Margin", 0.4237])
+        ws.append(["Units", 100000])
+        wb.save(path)
+
+    out = convert.prepare(bucket, _source(bucket, "kpis.xlsx", make))
+    assert (out["path"], out["done"]) == ("extractive", True)
+    doc = (bucket / out["output_file"]).read_text(encoding="utf-8")
+    assert (
+        "| 2 | Revenue | 1234567.89 |\n| 3 | Margin | 0.4237 |\n| 4 | Units | 100000 |"
+        in doc
+    )
+    assert "## Summary\n\nTabular data converted from kpis.xlsx: 1 sheet." in doc
+
+
+def test_a_sheet_no_reader_reads_is_refused_never_written(bucket):
+    source = _source(bucket, "broken.xlsx", lambda p: p.write_bytes(b"PK not a zip"))
+    with pytest.raises(convert.IntakeError, match="not read"):
+        convert.prepare(bucket, source)
+    assert not (bucket / "library" / "records" / "broken.md").exists()
+
+
+def test_an_xls_and_a_tsv_read_through_the_engine(bucket):
+    def make_xls(path):
+        import xlwt
+
+        book = xlwt.Workbook()
+        sheet = book.add_sheet("Stock")
+        for r, row in enumerate([["item", "qty"], ["strings", 12]]):
+            for c, value in enumerate(row):
+                sheet.write(r, c, value)
+        book.save(str(path))
+
+    xls = convert.prepare(bucket, _source(bucket, "stock.xls", make_xls))
+    assert "| 2 | strings | 12 |" in (bucket / xls["output_file"]).read_text(
+        encoding="utf-8"
+    )
+    tsv = convert.prepare(
+        bucket,
+        _source(
+            bucket, "codes.tsv", lambda p: p.write_text("code\tlabel\n007\tBond\n")
+        ),
+    )
+    # a delimited field is text, kept exactly: `007` stays `007`
+    assert "| 2 | 007 | Bond |" in (bucket / tsv["output_file"]).read_text(
+        encoding="utf-8"
+    )
+
+
+def test_a_docx_is_done_by_script_read_twice(bucket):
+    def make(path):
+        import docx
+
+        document = docx.Document()
+        document.add_heading("Bilan 2026", level=1)
+        document.add_paragraph("Le chiffre atteint 12 550 €.")
+        document.save(path)
+
+    out = convert.prepare(bucket, _source(bucket, "note.docx", make, category="notes"))
+    assert (out["path"], out["done"]) == ("extractive", True)
+    doc = (bucket / out["output_file"]).read_text(encoding="utf-8")
+    assert (
+        "\n<!-- document 1 -->\n\n# Bilan 2026\n\nLe chiffre atteint 12 550 €.\n" in doc
+    )
+    assert (
+        "## Summary\n\nDocument converted from note.docx, as own WordprocessingML read it."
+        in doc
+    )
+
+
+def test_a_wide_table_keeps_every_column(bucket):
+    def make(path):
+        import docx
+
+        document = docx.Document()
+        table = document.add_table(rows=1, cols=18)  # past any column cap
+        for i in range(18):
+            table.cell(0, i).text = f"H{i}"
+        document.save(path)
+
+    out = convert.prepare(
+        bucket, _source(bucket, "wide.docx", make, category="reports")
+    )
+    doc = (bucket / out["output_file"]).read_text(encoding="utf-8")
+    assert "| " + " | ".join(f"H{i}" for i in range(18)) + " |\n" in doc
+
+
+def test_a_pptx_is_one_marker_per_slide_its_notes_quoted(bucket):
+    def make(path):
+        from pptx import Presentation
+
+        deck = Presentation()
+        first = deck.slides.add_slide(deck.slide_layouts[0])
+        first.shapes.title.text = "Comité Q3"
+        second = deck.slides.add_slide(deck.slide_layouts[1])
+        second.shapes.title.text = "Ventes"
+        second.placeholders[1].text = "Nord : 7 200 €"
+        second.notes_slide.notes_text_frame.text = "Rappeler la hausse."
+        deck.save(path)
+
+    out = convert.prepare(
+        bucket, _source(bucket, "comite.pptx", make, category="decks")
+    )
+    assert (out["path"], out["done"]) == ("extractive", True)
+    doc = (bucket / out["output_file"]).read_text(encoding="utf-8")
+    assert "<!-- slide 1 -->\n\n# Comité Q3\n" in doc
+    assert (
+        "<!-- slide 2 -->\n\n# Ventes\n\n- Nord : 7 200 €\n\n> Rappeler la hausse.\n"
+        in doc
+    )
+    assert "## Summary\n\nPresentation converted from comite.pptx: 2 slides." in doc
+
+
+def test_an_rtf_is_read_by_the_engine(bucket):
+    rtf = r"{\rtf1\ansi{\fonttbl{\f0 Helvetica;}}\f0 Bilan 2026\par Le chiffre atteint 12 550.\par}"
+    out = convert.prepare(
+        bucket,
+        _source(bucket, "note.rtf", lambda p: p.write_text(rtf), category="notes"),
+    )
+    assert (out["path"], out["done"]) == ("extractive", True)
+    doc = (bucket / out["output_file"]).read_text(encoding="utf-8")
+    assert "Bilan 2026" in doc and "Le chiffre atteint 12 550." in doc
+
+
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice not installed")
+def test_a_legacy_ppt_takes_libreoffice_to_page_images(bucket, tmp_path):
+    from pptx import Presentation
+
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[1])
+    slide.shapes.title.text = "Report"
+    slide.placeholders[1].text = "Prose body."
+    deck.save(tmp_path / "deck.pptx")
+    # a ppt as PowerPoint 97–2003 saved it: no reader of ours reads it
+    subprocess.run(
+        [
+            "soffice",
+            "--headless",
+            "--convert-to",
+            "ppt",
+            "--outdir",
+            str(bucket / "inbox"),
+            str(tmp_path / "deck.pptx"),
+        ],
+        check=True,
+        capture_output=True,
+        timeout=300,
+    )
+    rec = admit(bucket, "deck.ppt", category="reports")
+    out = convert.prepare(bucket, rec["source"])
+    assert (out["path"], out["done"]) == ("libreoffice", False)
+    assert out["page_count"] >= 1 and len(out["images"]) == out["page_count"]
+    assert out["intermediate_pdf"].endswith(".pdf")
 
 
 # ── vision prep paths ────────────────────────────────────────────────────
@@ -353,24 +558,37 @@ def test_markdown_passthrough(bucket):
 
 
 @pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice not on PATH")
-def test_docx_libreoffice_path(bucket):
+def test_docx_is_done_by_the_engine_without_libreoffice(bucket, monkeypatch):
     put_inbox(bucket, "procedure.docx", fx.make_docx)
     rec = admit(bucket, "procedure.docx")
+    monkeypatch.setattr(
+        convert, "soffice_to_pdf", lambda *a: pytest.fail("a docx went through a PDF")
+    )
     out = convert.prepare(bucket, rec["source"])
-    assert out["path"] == "libreoffice"
-    assert out["intermediate_pdf"].endswith(".pdf")
-    assert out["page_count"] == len(out["pages"]) >= 1
-    assert len(out["images"]) == out["page_count"]  # ALL pages rendered
-    joined = " ".join(p["text"] for p in out["pages"])
-    assert "Onboarding procedure" in joined
+    assert (out["path"], out["done"]) == ("extractive", True)
+    doc = (bucket / out["output_file"]).read_text(encoding="utf-8")
+    assert "rendered_from: own WordprocessingML" in doc
+    assert (
+        "<!-- document 1 -->\n\nOnboarding procedure for the studio bucket.\n\n"
+        "Step one: read the conventions. Step two: sign the ledger.\n"
+    ) in doc
 
 
-def test_docx_fails_fast_without_soffice(bucket, monkeypatch):
-    put_inbox(bucket, "procedure.docx", fx.make_docx)
-    rec = admit(bucket, "procedure.docx")
+def test_a_legacy_office_file_without_libreoffice_names_the_install(
+    bucket, monkeypatch
+):
+    (bucket / "inbox" / "procedure.doc").write_bytes(b"\xd0\xcf\x11\xe0 legacy")
+    rec = admit(bucket, "procedure.doc")
     monkeypatch.setattr(shutil, "which", lambda _: None)
-    with pytest.raises(convert.IntakeError, match="LibreOffice"):
+    with pytest.raises(convert.IntakeError, match="LibreOffice") as refused:
         convert.prepare(bucket, rec["source"])
+    # never installed for the person: the command for each system, to run or not
+    for command in (
+        "brew install --cask libreoffice",
+        "sudo apt install libreoffice",
+        "winget install TheDocumentFoundation.LibreOffice",
+    ):
+        assert command in str(refused.value)
 
 
 # ── link + cleanup ───────────────────────────────────────────────────────
@@ -473,31 +691,17 @@ def test_mail_hostile_dotdot_filename_defused(bucket):
     assert (run_dir / "attachment.bin").read_bytes() == b"payload\n"
 
 
-def test_merged_cells_keep_their_anchor_value(bucket):
+def test_merged_cells_name_their_span(bucket):
     put_inbox(bucket, "forecast.xlsx", fx.make_merged_xlsx)
     rec = admit(bucket, "forecast.xlsx")
     record = convert.prepare(bucket, rec["source"])
     doc = (bucket / record["output_file"]).read_text(encoding="utf-8")
     body = doc.split("---\n", 2)[2]
-    assert "Q3 forecast" in body
-    assert "| strings | 42.5 |" in body
-    assert "| item | amount |" in body  # column B survived pruning
-    assert "| Q3 forecast | Q3 forecast |" in body  # anchor unfolds across the merge
-    assert (
-        "| Wide title | Wide title |" in body
-    )  # merge-spanned column survives pruning
-
-
-@pytest.mark.skipif(
-    shutil.which("soffice") is None and shutil.which("libreoffice") is None,
-    reason="LibreOffice not installed",
-)
-def test_docx_page_break_yields_two_pages(bucket):
-    put_inbox(bucket, "onboarding.docx", fx.make_docx_two_page)
-    rec = admit(bucket, "onboarding.docx")
-    record = convert.prepare(bucket, rec["source"])
-    assert record["page_count"] >= 2
-    assert len(record["images"]) == record["page_count"]
+    # the anchor holds the value and says what it spans; the cells it covers
+    # hold nothing of their own, as the file stores them
+    assert "| 1 | Q3 forecast (merged A1:B1) | |\n" in body
+    assert "| 2 | item | amount |\n| 3 | strings | 42.5 |\n" in body
+    assert "| 1 | Wide title (merged A1:B1) | |\n" in body
 
 
 def test_html_to_text_direct():
@@ -527,15 +731,6 @@ def test_html_page_via_libreoffice(bucket):
     assert len(record["images"]) == record["page_count"]
     joined = " ".join(p["text"] for p in record["pages"])
     assert "412000" in joined
-
-
-def test_cell_to_string_floats_verbatim():
-    """The lossless contract: numbers verbatim, never rounded away."""
-    assert convert.cell_to_string(78.5) == "78.5"
-    assert convert.cell_to_string(91.0) == "91"
-    assert convert.cell_to_string(78.123456789) == "78.123456789"
-    assert convert.cell_to_string(0.00001) == "1e-05"
-    assert convert.cell_to_string(-0.00001) == "-1e-05"
 
 
 # ── containers are delivery vehicles, not originals ─────────────────────

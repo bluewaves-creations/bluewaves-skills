@@ -2,6 +2,21 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — fusion-intake converts sheets, documents and slides through the engine alone
+Context: fusion-intake had its own sheet code (openpyxl; empty columns pruned, a merge's
+value repeated across its span) and sent docx and pptx through LibreOffice to page images
+for the agent to read. The engine reads all of them better (factory C14, C15).
+Decision: `prepare` sends xlsx, xlsm, xls, csv, tsv, docx, odt, rtf, pptx and odp to the
+engine and comes back `done: true`. A sheet is the engine's table: every cell as stored,
+at its row and column, empty columns kept, a merge written once naming its range; its form
+and signals go in `classification`. A document or deck is its structural reader's
+blocks, `rendered_from` naming the reader. Only .doc, .ppt, .key, .pages and html still
+take LibreOffice; when it is missing, prepare stops with the brew, apt and winget command
+(never installs it). The old sheet code is gone; fusion-intake's tests that asserted its
+tables now assert the engine's, and doc-converter's prepare cases are carried beside them.
+Rejected: keeping the old table shape over the engine's readings (a second renderer);
+an engine/soffice.py (the engine runs without LibreOffice; only `prepare` needs it).
+
 ## 2026-12-01 — fusion-intake's engine: doc-converter's conversion, carried; its room service, not
 Context: doc-converter v9.1.3 (skillsboutique 68fb738) was the house's best converter:
 independent readers per format, a readings record, and renderers proven by 1,225 tests. It

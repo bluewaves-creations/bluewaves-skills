@@ -12,8 +12,11 @@ Ten minutes, no wizard.
   the first commit for you (and only warns if git is missing).
 - An agent that reads [Agent Skills](https://agentskills.io) — Claude Code,
   Pi, Goose, or whatever comes next.
-- Optional: LibreOffice (`soffice` on PATH) — only fusion-intake's
-  docx/pptx/legacy-office/html route needs it.
+- Optional: LibreOffice (`soffice` on PATH) — fusion-intake needs it only for
+  legacy office files (.doc, .ppt, .key, .pages) and html, and prints the
+  install command when it is missing. Workbooks, csv, docx, odt, rtf, pptx
+  and odp convert without it; where installed, LibreOffice reads an odp a
+  second time, and pandoc an odt or rtf.
 
 ## Install
 

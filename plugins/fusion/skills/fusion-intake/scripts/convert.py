@@ -2,7 +2,6 @@
 # /// script
 # requires-python = ">=3.11"
 # dependencies = [
-#   "openpyxl>=3.1.0",
 #   "PyYAML>=6.0",
 #   "pymupdf>=1.24.0",
 #   "pillow>=10.0.0",
@@ -12,9 +11,11 @@
 
 Deterministic, no LLM. `admit` is the ONLY writer of sources/MANIFEST.md in
 the whole Fusion reference implementation. `prepare` routes by format:
-extractive files (xlsx/csv) become conformant documents directly; everything
-else gets a work dir under workbench/.intake/ with page text + images +
-manifest.json for the Stage-2 agent (references/convert.md). The page-
+workbooks, delimited text, documents and presentations go through the engine
+(engine/: doc-converter's readers, each file read twice, rendered from its
+readings) and become conformant documents directly; everything else gets a
+work dir under workbench/.intake/ with page text + images + manifest.json for
+the Stage-2 agent (references/convert.md). The page-
 coverage invariant — every page recorded, low-text pages flagged
 needs_vision — makes silent-empty output structurally impossible. `batch`
 runs a validated admit+link op-list in one process for delivery-scale
@@ -23,7 +24,6 @@ writer.
 """
 
 import argparse
-import csv as csv_mod
 import hashlib
 import json
 import posixpath
@@ -31,6 +31,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import uuid
 import zipfile
 from datetime import date, datetime
@@ -40,6 +41,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import yaml
+
+# the engine renders in this process; its readers run in their own (read.py,
+# through uv), each with the dependencies its PEP 723 header names
+sys.path.insert(0, str(Path(__file__).resolve().parent / "engine"))
+import render as engine  # noqa: E402
 
 AURORAS = (
     "commitments",
@@ -52,20 +58,11 @@ AURORAS = (
     "library",
 )
 
-EXTRACTIVE_EXTS = {".xlsx", ".csv"}
-LIBREOFFICE_EXTS = {
-    ".docx",
-    ".pptx",
-    ".doc",
-    ".odt",
-    ".rtf",
-    ".key",
-    ".pages",
-    ".ppt",
-    ".xls",
-    ".html",
-    ".htm",
-}
+# what the engine reads: workbooks, delimited text, flowing documents and
+# presentations — each read twice, never through a PDF
+EXTRACTIVE_EXTS = set(engine.SHEET_SUFFIXES | engine.DOCUMENT_SUFFIXES)
+# what no reader of the engine reads: LibreOffice prints it as pages for the agent
+LIBREOFFICE_EXTS = {".doc", ".ppt", ".key", ".pages", ".html", ".htm"}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 # Tiffs are never stored as tiffs: sources/ would carry needlessly large
 # files for no fidelity gain over a lossless PNG (human ruling, 2026-07-12
@@ -97,7 +94,6 @@ DOC_ZONES = {"library", "activities", "output"}
 
 TEXT_COVERAGE_MIN_CHARS = 100  # below this a page is scanned/figure
 RENDER_DPI = 150
-EXCEL_ERRORS = {"#REF!", "#N/A", "#VALUE!", "#DIV/0!", "#NAME?", "#NULL!", "#NUM!"}
 
 TODAY = datetime.now().strftime("%Y-%m-%d")
 
@@ -165,53 +161,6 @@ def slugify(name: str) -> str:
     stem = re.sub(r"[^a-z0-9]+", "-", stem).strip("-")
     stem = re.sub(r"-+", "-", stem)
     return stem[:60].rstrip("-") or "document"
-
-
-def cell_to_string(cell) -> str:
-    if isinstance(cell, str) and cell.strip() in EXCEL_ERRORS:
-        return ""
-    if cell is None:
-        return ""
-    if isinstance(cell, bool):
-        return str(cell)
-    if isinstance(cell, float):
-        if cell.is_integer():
-            return str(int(cell))
-        return repr(cell)  # shortest round-trippable form — verbatim, never rounded
-    if isinstance(cell, int):
-        return str(cell)
-    if isinstance(cell, datetime):
-        return cell.strftime("%Y-%m-%d")
-    text = str(cell).replace("|", "\\|").replace("\n", "<br>")
-    return text.strip()
-
-
-def _row_empty(row) -> bool:
-    return all(cell_to_string(c) == "" for c in row)
-
-
-def prune_empty_columns(rows):
-    if not rows:
-        return rows
-    width = max(len(r) for r in rows)
-    padded = [list(r) + [None] * (width - len(r)) for r in rows]
-    keep = [i for i in range(width) if any(cell_to_string(r[i]) != "" for r in padded)]
-    return [[r[i] for i in keep] for r in padded] if keep else []
-
-
-def rows_to_table(rows) -> str:
-    """One markdown table. Every row, every column — no caps, no sampling."""
-    rows = [r for r in rows if not _row_empty(r)]
-    rows = prune_empty_columns(rows)
-    if not rows or not rows[0]:
-        return "*No data*"
-    string_rows = [[cell_to_string(c) for c in r] for r in rows]
-    lines = [
-        "| " + " | ".join(string_rows[0]) + " |",
-        "| " + " | ".join(["---"] * len(rows[0])) + " |",
-    ]
-    lines += ["| " + " | ".join(r) + " |" for r in string_rows[1:]]
-    return "\n".join(lines)
 
 
 def render_document(fm: dict, summary: str, body: str) -> str:
@@ -515,13 +464,22 @@ def render_pdf_pages(pdf_path: Path, out_dir: Path, pages=None):
     return written
 
 
+# LibreOffice needs an administrator to install: the person is told how, never
+# installed for (factory C13)
+INSTALL_LIBREOFFICE = (
+    "macOS: brew install --cask libreoffice · "
+    "Debian/Ubuntu: sudo apt install libreoffice · "
+    "Windows: winget install TheDocumentFoundation.LibreOffice"
+)
+
+
 def require_soffice() -> str:
     exe = shutil.which("soffice") or shutil.which("libreoffice")
     if not exe:
         raise IntakeError(
-            "LibreOffice not found: 'soffice' must be on PATH for "
-            "docx/pptx/legacy office formats (declared in SKILL.md "
-            "compatibility). Install it or add it to PATH. No fallback."
+            "LibreOffice not found: 'soffice' must be on PATH for legacy office "
+            f"formats (.doc, .ppt, .key, .pages) and html. Install it — {INSTALL_LIBREOFFICE} "
+            "— then run prepare again. No fallback."
         )
     return exe
 
@@ -627,43 +585,35 @@ def _route(ext: str) -> str:
     )
 
 
-def _sheet_matrix(ws):
-    """All cell values with merged ranges unfolded — every cell a merge
-    spans carries the anchor's value, so pruning never eats merged data."""
-    rows = [list(r) for r in ws.iter_rows(values_only=True)]
-    for rng in ws.merged_cells.ranges:
-        if rng.min_row - 1 >= len(rows):
-            continue
-        anchor_row = rows[rng.min_row - 1]
-        anchor = (
-            anchor_row[rng.min_col - 1] if rng.min_col - 1 < len(anchor_row) else None
-        )
-        for r in range(rng.min_row, min(rng.max_row, len(rows)) + 1):
-            row = rows[r - 1]
-            for c in range(rng.min_col, min(rng.max_col, len(row)) + 1):
-                row[c - 1] = anchor
-    return rows
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
 
 
-def _xlsx_body(path: Path):
-    import openpyxl
-
-    wb = openpyxl.load_workbook(path, data_only=True)
-    sections, sheets, rows_total = [], 0, 0
-    for name in wb.sheetnames:
-        rows = _sheet_matrix(wb[name])
-        live = [r for r in rows if not _row_empty(r)]
-        if live:
-            sheets += 1
-            rows_total += max(len(live) - 1, 0)
-            sections.append(f"## {name}\n\n{rows_to_table(rows)}")
-    return "\n\n".join(sections) or "*No data*", sheets, rows_total
-
-
-def _csv_body(path: Path):
-    with open(path, "r", encoding="utf-8-sig", newline="") as fh:
-        rows = list(csv_mod.reader(fh))
-    return rows_to_table(rows), 1, max(len(rows) - 1, 0)
+def _engine(src: Path) -> tuple[dict, str, str]:
+    """(front matter fields, summary, body) of a file the engine reads: read
+    by every reader into a readings record, then rendered from it alone."""
+    with tempfile.TemporaryDirectory(prefix="fusion-intake-") as tmp:
+        try:
+            record = engine.read_record(src, Path(tmp))
+        except engine.RecordError as exc:
+            raise IntakeError(str(exc)) from exc
+        if src.suffix.lower() in engine.SHEET_SUFFIXES:
+            fields = {"classification": engine.sheet_fields(record)["classification"]}
+            body = "".join(engine.sheets_body(record))
+            sheets = len(set(re.findall(r"^<!-- sheet (\d+)", body, flags=re.M)))
+            summary = (
+                f"Tabular data converted from {src.name}: {_plural(sheets, 'sheet')}."
+            )
+        else:
+            fields = {"rendered_from": engine.document_fields(record)["rendered_from"]}
+            body = engine.document_body(record)
+            slides = len(re.findall(r"^<!-- slide \d+ -->", body, flags=re.M))
+            summary = (
+                f"Presentation converted from {src.name}: {_plural(slides, 'slide')}."
+                if slides
+                else f"Document converted from {src.name}, as {fields['rendered_from']} read it."
+            )
+    return fields, summary, body.rstrip("\n")
 
 
 def _work_dir(root: Path) -> Path:
@@ -742,14 +692,6 @@ def prepare(
     path = _route(src.suffix)
 
     if path == "extractive":
-        if src.suffix.lower() == ".xlsx":
-            body, sheets, nrows = _xlsx_body(src)
-        else:
-            body, sheets, nrows = _csv_body(src)
-        summary = (
-            f"Tabular data converted from {src.name}: "
-            f"{sheets} sheet(s), {nrows} data row(s)."
-        )
         out = root / out_rel
         if out.exists() and not reconcile:
             raise IntakeError(
@@ -758,6 +700,9 @@ def prepare(
             )
         if reconcile and out.exists():
             seed = _merge_reconcile_fm(_read_frontmatter(out), seed)
+        fields, summary, body = _engine(src)
+        # what the engine found is this conversion's, never a curated value
+        seed = seed | fields
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(
             render_document(seed, summary, body), encoding="utf-8", newline="\n"

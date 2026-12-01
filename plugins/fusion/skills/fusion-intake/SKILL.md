@@ -1,8 +1,8 @@
 ---
 name: fusion-intake
-description: "The Fusion intake gate — everything that enters a bucket enters through it, losslessly. Classify what landed in inbox/ (new, updated, duplicate, conflicting), preserve the original in sources/ with its sha256 in the MANIFEST, convert to a faithful summary-first document (xlsx, csv, docx, pptx, pdf, html, images, tiff→png, .eml mail, markdown/text exports), propose type and aurora, sign the ledger, clear the inbox. Use when the user says 'process the inbox', 'intake', 'ingest', 'convert this file', or drops files into a Fusion bucket's inbox/. For placement, curation, or restructuring of what is already inside, use fusion-librarian; for deliverables out of the bucket, use fusion-analyst. Applies only inside a Fusion bucket — a directory tree with BUCKET.md and LEDGER.md at its root; if there is no such bucket in play, offer to create one with `fusion new` instead of improvising structure."
+description: "The Fusion intake gate — everything that enters a bucket enters through it, losslessly. Classify what landed in inbox/ (new, updated, duplicate, conflicting), preserve the original in sources/ with its sha256 in the MANIFEST, convert to a faithful summary-first document (xlsx, xls, csv, tsv, docx, odt, rtf, pptx, odp, pdf, html, legacy office, images, tiff→png, .eml mail, markdown/text exports), propose type and aurora, sign the ledger, clear the inbox. Use when the user says 'process the inbox', 'intake', 'ingest', 'convert this file', or drops files into a Fusion bucket's inbox/. For placement, curation, or restructuring of what is already inside, use fusion-librarian; for deliverables out of the bucket, use fusion-analyst. Applies only inside a Fusion bucket — a directory tree with BUCKET.md and LEDGER.md at its root; if there is no such bucket in play, offer to create one with `fusion new` instead of improvising structure."
 license: Apache-2.0
-compatibility: "Requires the fusion CLI (scripts/ensure-fusion.sh installs it through uv) and uv. LibreOffice (soffice on PATH) required for docx/pptx/legacy office/html formats — fails fast when missing, never silently degrades. Script deps via PEP 723 (openpyxl, PyYAML, pymupdf, pillow)."
+compatibility: "Requires the fusion CLI (scripts/ensure-fusion.sh installs it through uv) and uv. Sheets, docx/odt/rtf and pptx/odp convert through scripts/engine, read by two readers; pandoc and LibreOffice add one where installed. LibreOffice is required only for .doc/.ppt/.key/.pages/html: when missing, prepare prints the install command and stops, never installs it. Script deps via PEP 723."
 ---
 
 # fusion-intake — the gate
@@ -31,7 +31,8 @@ inbox/ ─► STAGE 1 gate (scripts/gate.py)      deterministic: hash, similarit
               │        near-dup / updated / conflicting → ASK FIRST
               ▼
           ADMIT + CONVERT (scripts/convert.py) original → sources/ + MANIFEST row
-              │        xlsx/csv finish here; everything else stages pages
+              │        sheets, documents, slides finish here (engine);
+              │        everything else stages pages
               ▼
           STAGE 2 convert (references/convert.md)  vision reconstruction,
               │        fidelity checklist, summary, type + aurora
@@ -80,8 +81,11 @@ and deletes the container — the members become the originals, signed
    <you>`.
 3. **Prepare:**
    `uv run <skill>/scripts/convert.py prepare --bucket <root> --source <cat>/<name> [--dest …] [--slug …] [--type …] [--aurora …] [--reconcile]`
-   Extractive files (`done: true`) are already conformant documents.
-   Everything else returns a work-dir manifest — load
+   Workbooks, csv/tsv, docx/odt/rtf and pptx/odp come back `done: true`:
+   the engine read each twice and rendered it — every cell as the file
+   stores it, at its row and column; every heading, paragraph, list and
+   table; one marker per sheet or slide, speaker notes quoted after their
+   slide. Everything else returns a work-dir manifest — load
    `references/convert.md` and reconstruct. `--reconcile` (with the
    existing doc's `--dest`/`--slug`) is the confirmed-update path —
    prepare refuses an existing destination without it.
@@ -132,7 +136,9 @@ never erased.
 - Every page is accounted for (`page_count == len(pages)`); a page the
   text layer can't cover is flagged `needs_vision` and YOU read its image.
 - Tables: every row, every column. Numbers verbatim — never rounded,
-  never paraphrased. Figures get a one-line caption.
+  never paraphrased. Figures get a one-line caption. A sheet keeps its
+  empty columns and its cell addresses; a merge is written once, in its
+  first cell, naming its range (`Q3 forecast (merged A1:B1)`).
 - Doubtful fidelity (blurry scan, unreadable region)? If caught BEFORE
   admit, the file simply stays in inbox. If caught AFTER admit, the
   original is already safe in `sources/` — withhold the document instead

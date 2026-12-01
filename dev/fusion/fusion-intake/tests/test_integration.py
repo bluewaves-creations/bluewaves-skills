@@ -4,7 +4,6 @@ with the fusion CLI as the conformance oracle. Requires the repo checkout
 
 import json
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -37,9 +36,10 @@ def test_real_formats_end_to_end(bucket):
         "inventory.csv": fx.make_csv,
         "audit.pdf": fx.make_text_pdf,
         "mail.eml": fx.make_eml,
+        # read by the engine: no LibreOffice needed
+        "procedure.docx": fx.make_docx,
+        "deck.pptx": fx.make_pptx,
     }
-    if shutil.which("soffice"):
-        drops["procedure.docx"] = fx.make_docx
     for name, maker in drops.items():
         maker(bucket / "inbox" / name)
 

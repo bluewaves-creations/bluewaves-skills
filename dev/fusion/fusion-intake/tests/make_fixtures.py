@@ -86,6 +86,19 @@ def make_docx(path: Path):
         z.writestr("word/document.xml", DOCX_DOCUMENT)
 
 
+def make_pptx(path: Path):
+    """Two slides, the second with a bullet and speaker notes."""
+    from pptx import Presentation
+
+    deck = Presentation()
+    deck.slides.add_slide(deck.slide_layouts[0]).shapes.title.text = "Studio review"
+    slide = deck.slides.add_slide(deck.slide_layouts[1])
+    slide.shapes.title.text = "Deliveries"
+    slide.placeholders[1].text = "March: 14 shipped"
+    slide.notes_slide.notes_text_frame.text = "Mention the backlog."
+    deck.save(path)
+
+
 def make_eml(path: Path):
     msg = EmailMessage()
     msg["From"] = "gilberte@example.com"
