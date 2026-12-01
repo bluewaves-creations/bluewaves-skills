@@ -3,9 +3,18 @@
   "displayName": "Craftsman",
   "version": "3.0.0",
   "description": "A lean development flow for frontier coding agents: nine sharp skills that guide work from brainstorm through specify, plan, implement, verify, review, fix, and finish. Verdicts by exit code, not self-assessment.",
-  "author": { "name": "Bluewaves" },
+  "author": {
+    "name": "Bluewaves",
+    "email": "contact@bluewaves.boutique"
+  },
   "homepage": "https://github.com/bluewaves-creations/skills",
   "repository": "https://github.com/bluewaves-creations/skills",
   "license": "Apache-2.0",
-  "keywords": ["workflow", "tdd", "spec-driven", "agentic", "craftsman"]
+  "keywords": [
+    "workflow",
+    "tdd",
+    "spec-driven",
+    "agentic",
+    "craftsman"
+  ]
 }

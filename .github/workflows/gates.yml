@@ -1,0 +1,53 @@
+# Every gate of AGENTS.md on each push to main and each pull request. The factory's gates
+# come from the private skills-factory repo, reached with a read-only deploy key; a fork's
+# pull request has no secrets, so it runs this repo's own gates only. Freshness is skipped
+# here: it reads a machine's installed skills.
+name: Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  FACTORY: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bluewaves-skills
+    steps:
+      # Actions pinned by commit: a moved tag can't change what runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: bluewaves-skills
+      # The factory finds marketplaces beside itself, so both share one folder.
+      - if: env.FACTORY == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: bluewaves-creations/skills-factory
+          path: skills-factory
+          ssh-key: ${{ secrets.FACTORY_DEPLOY_KEY }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - name: Spec
+        run: for d in plugins/*/skills/*/; do uvx --from skills-ref agentskills validate "$d" || exit 1; done
+      - name: Craftsman
+        run: bash dev/craftsman/check.sh && uv run dev/craftsman/budget.py
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash -s 2.1.333
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Plugin
+        run: claude plugin validate . --strict
+      - name: Factory
+        if: env.FACTORY == 'true'
+        run: uv run --locked --project ../skills-factory factory check bluewaves-skills --skip freshness

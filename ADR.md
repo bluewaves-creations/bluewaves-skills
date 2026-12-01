@@ -2,6 +2,17 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — CI runs every gate; the factory through a read-only deploy key
+Context: factory C26 asks each marketplace to run its gates in GitHub CI on push. The
+factory repo is private; this one is public.
+Decision: `.github/workflows/gates.yml` checks this repo and the factory out side by side
+and runs the spec check, Craftsman's check and budget, `claude plugin validate`, and
+`factory check bluewaves-skills --skip freshness` (freshness reads a machine's installs).
+The factory checkout uses a read-only deploy key on skills-factory (secret
+FACTORY_DEPLOY_KEY), as the private and 7flows marketplaces do. A fork's pull request has
+no secrets and runs this repo's own gates only. Actions pinned by commit.
+Rejected: vendoring the gates (a second copy to drift); a personal token.
+
 ## 2026-12-01 — Craftsman 3.0.0: the craftsman-* names, inside the 2000-token budget
 Context: factory C1 names the nine skills `craftsman-<role>` (craftsman-mode becomes
 craftsman-init) so they read as one family in a flat `~/.agents/skills`; C12 keeps

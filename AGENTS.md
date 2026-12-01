@@ -57,8 +57,6 @@ Announce the active skill ("→ craftsman-implement, task 2.1"). Route by state:
 | Batch tasks all verified | craftsman-review |
 | Every criterion ticked, last batch reviewed | craftsman-finish |
 
-Until Craftsman ships under its new names, the bare names (plan, verify…) are the same skills.
-
 Fresh session: read SPEC.md, PLAN.md, ADR.md, `git log -5`, then route.
 Uncommitted changes → finish the interrupted task first.
 
