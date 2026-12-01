@@ -39,7 +39,7 @@ Finish with `fusion check` — green means the mess is now a library.
 `.zip` and `.athena` packages are delivery vehicles, not originals: drop
 one in `inbox/` and the gate unpacks it, treats the members as the
 originals, and walks the same delivery pipeline. A retiring workspace —
-a shaping room, an export from another tool — hands off the same way:
+another system's workspace, an export from another tool — hands off the same way:
 export, drop, process the inbox.
 
 ## One bucket, two machines

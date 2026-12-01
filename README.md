@@ -76,8 +76,9 @@ signed in. Four skills keep it:
 
 - **fusion-intake**: "process the inbox". Classifies what arrived (new, updated,
   duplicate, conflicting), keeps the original, and converts it: workbooks, csv, docx, odt,
-  rtf, pptx and odp through its engine, each read by two readers (every cell at its
-  address, every heading and table); pdf, images and mail page by page for the agent.
+  rtf, pptx and odp through its engine (every cell at its address, every heading and
+  table), xlsx, csv, docx and pptx each read by two readers, the rest by one and a second
+  where pandoc or LibreOffice is installed; pdf, images and mail page by page for the agent.
 - **fusion-librarian**: find, file, tag, link, promote, archive, restructure, reflect.
 - **fusion-planner**: activities, horizons, closing what is done.
 - **fusion-analyst**: reports, assessments, comparisons and exports into `output/`.

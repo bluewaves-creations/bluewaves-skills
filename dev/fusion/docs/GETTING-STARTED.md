@@ -15,8 +15,8 @@ Ten minutes, no wizard.
 - Optional: LibreOffice (`soffice` on PATH) — fusion-intake needs it only for
   legacy office files (.doc, .ppt, .key, .pages) and html, and prints the
   install command when it is missing. Workbooks, csv, docx, odt, rtf, pptx
-  and odp convert without it; where installed, LibreOffice reads an odp a
-  second time, and pandoc an odt or rtf.
+  and odp convert without it; where installed, LibreOffice reads an xls or
+  an odp a second time, and pandoc an odt or rtf.
 
 ## Install
 

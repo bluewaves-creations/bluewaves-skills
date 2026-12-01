@@ -2,6 +2,58 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — Batch 6 review: the engine ships what intake runs, and refuses what it cannot settle
+Context: the batch 6 review (fresh eyes, 3c0189a..5ebdb06) found five defects.
+- A csv or tsv whose delimiter or code page the readers could not settle came back `done:
+  true` with "Not converted" in place of its cells, so the agent linked and signed an empty
+  document.
+- The skills call bare `fusion`, but uv's bin folder may be off PATH on a fresh machine.
+- The engine shipped doc-converter's PDF and image readers (text layer, Apple Vision),
+  which intake never calls.
+- `render.py` shipped doc-converter's command line, a second converter writing non-Fusion
+  documents.
+- The one test of "docx without LibreOffice" skipped wherever LibreOffice is absent.
+Decision:
+- **Delimited text waiting for a pick.** `prepare` refuses it (`engine.waiting`), listing
+  each candidate as `--dialect "…"`. `prepare --dialect` passes the person's pick to
+  `read.py`. SKILL.md step 3 says to ask.
+- **Calling the CLI.** The conventions card calls the CLI by the path `ensure-fusion.sh`
+  prints (`"$fusion"`), and a test pins that.
+- **PDF and image readers.** `textlayer.py`, `apple_vision.py`, `read.py`'s pages and
+  frames, the picture classes, and pymupdf, pillow, pillow-heif and ocrmac are gone from the
+  engine.
+  - doc-converter's "page-accurate PDF" was always its page route (text layer, then
+    rendered pages for the agent, its SKILL.md's routing table). That route is
+    fusion-intake's own `pdf_text` / `pdf_scanned`, tested in test_convert. Its readers fed
+    the room's model judges.
+  - The record header loses `space`: no kept reader writes a page box. test_sheets' one
+    header-keys assertion follows.
+  - Not carried, legacy: test_images (86 cases), test_readers' 13 PDF cases,
+    test_sheets.test_a_workbook_has_no_pages_to_count. test_python_floor loses its two
+    deleted scripts.
+- **The command line.** It moves to `dev/fusion/fusion-intake/tests/legacy/render_cli.py`,
+  a test helper. The legacy tests change only the path they run it from. `engine/render.py`
+  keeps `read_record`, the fields, the bodies and `waiting`, and has no dependencies.
+- **The docx test** runs everywhere: its stub fails if a PDF route is taken.
+- **Minors fixed in the same pass:**
+  - every format slugs to its stem (`stock.xls` → `stock`);
+  - the "two readers" claim is said per format (README, Getting Started, SKILL.md);
+  - the legacy tests' room wording is gone (C16);
+  - `tests/run.sh` reads its dependencies from the scripts' PEP 723 headers;
+  - `cli/fusion` rebuilds when plugin.json's version changes (uv `cache-keys`, checked by a
+    bump).
+
+Result: intake 119 (+10), legacy 527 (−102, every case named above), bootstrap 9.
+Kept: `duckdb==2.0.0.dev2610011535`. Stable 2.0.1 drops the `reject_errors` table
+`duckdb_csv` reads (tried: every csv fails), so the port is a maintenance task (factory
+Gaps). The lineage line in dev/fusion/README.md names Shaping Room as history, not as
+something Fusion runs.
+Rejected:
+- routing PDFs through the engine (no renderer exists for its readings; the judges that
+  used them stay with the service);
+- an exit 3 from `read_record` offline (uv and read.py share exit 2; logged in Gaps);
+- deleting the legacy CLI's tests (they hold the renderers' end-to-end assertions).
+
 ## 2026-12-01 — fusion-intake converts sheets, documents and slides through the engine alone
 Context: fusion-intake had its own sheet code (openpyxl; empty columns pruned, a merge's
 value repeated across its span) and sent docx and pptx through LibreOffice to page images
