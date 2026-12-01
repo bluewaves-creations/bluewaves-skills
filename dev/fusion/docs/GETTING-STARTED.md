@@ -23,7 +23,7 @@ Ten minutes, no wizard.
 **Claude Code**
 
 ```bash
-/plugin marketplace add bluewaves-creations/skills
+/plugin marketplace add bluewaves-creations/bluewaves-skills
 /plugin install fusion@bluewaves
 ```
 
@@ -31,7 +31,7 @@ Ten minutes, no wizard.
 [Vercel skills CLI](https://github.com/vercel-labs/skills))
 
 ```bash
-npx skills add bluewaves-creations/skills -s fusion-intake fusion-librarian fusion-planner fusion-analyst -g
+npx skills add bluewaves-creations/bluewaves-skills -s fusion-intake fusion-librarian fusion-planner fusion-analyst -g
 ```
 
 Four skills, four accountabilities: **fusion-intake** guards what enters,
@@ -43,7 +43,7 @@ uv installs the `fusion` CLI released with the plugin (the same version), and
 upgrades an older one. To install it yourself first:
 
 ```bash
-uv tool install --force "git+https://github.com/bluewaves-creations/skills@fusion-v1.5.2#subdirectory=cli/fusion"
+uv tool install --force "git+https://github.com/bluewaves-creations/bluewaves-skills@fusion-v1.5.2#subdirectory=cli/fusion"
 fusion --version
 ```
 

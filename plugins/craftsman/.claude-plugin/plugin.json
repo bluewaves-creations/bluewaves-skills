@@ -7,8 +7,8 @@
     "name": "Bluewaves",
     "email": "contact@bluewaves.boutique"
   },
-  "homepage": "https://github.com/bluewaves-creations/skills",
-  "repository": "https://github.com/bluewaves-creations/skills",
+  "homepage": "https://github.com/bluewaves-creations/bluewaves-skills",
+  "repository": "https://github.com/bluewaves-creations/bluewaves-skills",
   "license": "Apache-2.0",
   "keywords": [
     "workflow",

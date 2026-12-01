@@ -18,7 +18,7 @@ REPO = Path(__file__).resolve().parents[4]
 PLUGIN = REPO / "plugins" / "fusion"
 SCRIPTS = PLUGIN / "skills" / "fusion-librarian" / "scripts"
 ENSURE = SCRIPTS / "ensure-fusion.sh"
-PUBLIC = "https://github.com/bluewaves-creations/skills"
+PUBLIC = "https://github.com/bluewaves-creations/bluewaves-skills"
 VERSION = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())["version"]
 GIT = {
     "GIT_CONFIG_NOSYSTEM": "1",

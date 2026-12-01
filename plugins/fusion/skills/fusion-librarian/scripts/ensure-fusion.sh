@@ -8,7 +8,7 @@
 set -euo pipefail
 
 VERSION="1.5.2" # the plugin's version: released together, as tag fusion-v<VERSION>
-SOURCE="git+https://github.com/bluewaves-creations/skills@fusion-v$VERSION#subdirectory=cli/fusion"
+SOURCE="git+https://github.com/bluewaves-creations/bluewaves-skills@fusion-v$VERSION#subdirectory=cli/fusion"
 here="$(cd "$(dirname "$0")" && pwd)"
 
 # at_least <installed> <wanted>: numeric, part by part; a pre-release suffix is ignored.
@@ -51,7 +51,7 @@ fi
 
 echo "Installing the fusion CLI $VERSION (uv tool, user level)..." >&2
 if ! "$uv" tool install --force --quiet "$SOURCE" >&2; then
-  repo="https://github.com/bluewaves-creations/skills"
+  repo="https://github.com/bluewaves-creations/bluewaves-skills"
   if ! git ls-remote "$repo" HEAD >/dev/null 2>&1; then
     echo "The fusion CLI could not be fetched: $repo is unreachable. When online:" >&2
     echo "  $uv tool install --force \"$SOURCE\"" >&2

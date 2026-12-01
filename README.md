@@ -1,7 +1,7 @@
 # Bluewaves Skills
 
-[![Gates](https://github.com/bluewaves-creations/skills/actions/workflows/gates.yml/badge.svg)](https://github.com/bluewaves-creations/skills/actions/workflows/gates.yml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
-[![craftsman version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluewaves-creations%2Fskills%2Fmain%2Fplugins%2Fcraftsman%2F.claude-plugin%2Fplugin.json&query=%24.version&label=craftsman&color=0B3D91)](plugins/craftsman) [![fusion version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluewaves-creations%2Fskills%2Fmain%2Fplugins%2Ffusion%2F.claude-plugin%2Fplugin.json&query=%24.version&label=fusion&color=0B3D91)](plugins/fusion) [![griffe-studio version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluewaves-creations%2Fskills%2Fmain%2Fplugins%2Fgriffe-studio%2F.claude-plugin%2Fplugin.json&query=%24.version&label=griffe-studio&color=0B3D91)](plugins/griffe-studio)
+[![Gates](https://github.com/bluewaves-creations/bluewaves-skills/actions/workflows/gates.yml/badge.svg)](https://github.com/bluewaves-creations/bluewaves-skills/actions/workflows/gates.yml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
+[![craftsman version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluewaves-creations%2Fbluewaves-skills%2Fmain%2Fplugins%2Fcraftsman%2F.claude-plugin%2Fplugin.json&query=%24.version&label=craftsman&color=0B3D91)](plugins/craftsman) [![fusion version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluewaves-creations%2Fbluewaves-skills%2Fmain%2Fplugins%2Ffusion%2F.claude-plugin%2Fplugin.json&query=%24.version&label=fusion&color=0B3D91)](plugins/fusion) [![griffe-studio version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluewaves-creations%2Fbluewaves-skills%2Fmain%2Fplugins%2Fgriffe-studio%2F.claude-plugin%2Fplugin.json&query=%24.version&label=griffe-studio&color=0B3D91)](plugins/griffe-studio)
 [![Claude Code plugin marketplace](https://img.shields.io/badge/Claude_Code-plugin_marketplace-D97757?logo=claude&logoColor=white)](https://code.claude.com/docs/en/plugin-marketplaces) [![Agent Skills](https://img.shields.io/badge/Agent_Skills-open_standard-111827)](https://agentskills.io) [![npx skills](https://img.shields.io/badge/npx_skills-add-000000?logo=vercel&logoColor=white)](https://github.com/vercel-labs/skills)
 
 > Bluewaves' open skill suites, for Claude Code and every agent that reads Agent Skills.
@@ -16,7 +16,7 @@ Apache 2.0 ([LICENSE](LICENSE)). Each plugin carries its own LICENSE and NOTICE.
 **Claude Code**
 
 ```sh
-/plugin marketplace add bluewaves-creations/skills
+/plugin marketplace add bluewaves-creations/bluewaves-skills
 /plugin install craftsman@bluewaves
 /plugin install fusion@bluewaves
 /plugin install griffe-studio@bluewaves
@@ -25,10 +25,10 @@ Apache 2.0 ([LICENSE](LICENSE)). Each plugin carries its own LICENSE and NOTICE.
 **Any agent** (Codex, Cursor, Gemini CLI, opencode… through the [Vercel skills CLI](https://github.com/vercel-labs/skills))
 
 ```sh
-npx skills add bluewaves-creations/skills                    # pick skills interactively
-npx skills add bluewaves-creations/skills -s craftsman-init craftsman-brainstorm craftsman-specify craftsman-plan craftsman-implement craftsman-verify craftsman-review craftsman-fix craftsman-finish -g
-npx skills add bluewaves-creations/skills -s fusion-intake fusion-librarian fusion-planner fusion-analyst -g
-npx skills add bluewaves-creations/skills -s griffe-studio -g
+npx skills add bluewaves-creations/bluewaves-skills                    # pick skills interactively
+npx skills add bluewaves-creations/bluewaves-skills -s craftsman-init craftsman-brainstorm craftsman-specify craftsman-plan craftsman-implement craftsman-verify craftsman-review craftsman-fix craftsman-finish -g
+npx skills add bluewaves-creations/bluewaves-skills -s fusion-intake fusion-librarian fusion-planner fusion-analyst -g
+npx skills add bluewaves-creations/bluewaves-skills -s griffe-studio -g
 ```
 
 **Updating.** A plugin reaches you when its version changes. Refresh the marketplace first;

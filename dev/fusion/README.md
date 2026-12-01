@@ -60,11 +60,11 @@ fictional studio bucket, fully conformant, ledger and all.
 ## Get started
 
 ```bash
-/plugin marketplace add bluewaves-creations/skills      # Claude Code
+/plugin marketplace add bluewaves-creations/bluewaves-skills      # Claude Code
 /plugin install fusion@bluewaves
 ```
 
-Any other agent: `npx skills add bluewaves-creations/skills -s fusion-intake
+Any other agent: `npx skills add bluewaves-creations/bluewaves-skills -s fusion-intake
 fusion-librarian fusion-planner fusion-analyst -g`. The first skill you use
 installs the `fusion` CLI released with it (through uv), and upgrades it when
 the plugin updates. Then:
