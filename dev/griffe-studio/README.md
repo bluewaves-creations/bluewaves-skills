@@ -6,6 +6,8 @@
 
 An agent writes one markdown file; Griffe checks it, lays it out and reads the finished pages back. Seven templates, four formats, one neutral brand built in, and any brand of your own kept outside.
 
+> **Sewn in, not printed on.**
+
 ```
 uv sync
 uv run python core/document.py examples/report/document.md      # check
