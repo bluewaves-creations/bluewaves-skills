@@ -1,0 +1,7 @@
+type: column
+unit: "%"
+items:
+  - { label: Harbour, value: 78, highlight: true }
+  - { label: Field, value: 44 }
+  - { label: Depot, value: 39 }
+  - { label: Office, value: 41 }

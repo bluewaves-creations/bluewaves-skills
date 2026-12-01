@@ -1,0 +1,22 @@
+{
+  "n1": "train",
+  "n10": "train",
+  "n2": "train",
+  "n3": "validation",
+  "n4": "validation",
+  "n5": "validation",
+  "n6": "validation",
+  "n7": "train",
+  "n8": "train",
+  "n9": "train",
+  "p1": "train",
+  "p10": "train",
+  "p2": "train",
+  "p3": "validation",
+  "p4": "validation",
+  "p5": "train",
+  "p6": "train",
+  "p7": "train",
+  "p8": "validation",
+  "p9": "validation"
+}

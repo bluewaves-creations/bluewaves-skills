@@ -1,0 +1,5 @@
+type: bar
+unit: days
+items:
+  - { label: Before, value: 14 }
+  - { label: After, value: 5, highlight: true }

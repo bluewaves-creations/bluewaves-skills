@@ -1,0 +1,11 @@
+type: line
+unit: "%"
+series: { label: Meetings ending with a decision, Field site }
+items:
+  - { label: Jan, value: 38 }
+  - { label: Feb, value: 41 }
+  - { label: Mar, value: 40 }
+  - { label: Apr, value: 47 }
+  - { label: May, value: 55 }
+  - { label: Jun, value: 61 }
+  - { label: Jul, value: 66 }

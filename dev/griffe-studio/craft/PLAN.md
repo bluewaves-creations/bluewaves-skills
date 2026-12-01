@@ -1,0 +1,53 @@
+# Plan — Griffe Studio
+
+> The path from unticked criteria to green. The spec never moves; the plan does.
+
+Approach: the release is made ready and read locally first (batch 1), then published and proven from the outside
+(batch 2). Nothing reaches GitHub before Bertrand has seen the PDFs.
+
+### Batch 1 — Ready to leave the house (C1, C2, C7; C3's workflow)
+- [x] 1.1 Licence (C1). Doc: apache.org/licenses/LICENSE-2.0 (appendix), agentskills.io `license`, PEP 639. Files:
+      `LICENSE` (Apache 2.0 text, as Craftsman's), `NOTICE`, README § Licence, pyproject `license`, SKILL.md
+      `license`, `tools/package.py` (LICENSE, NOTICE shipped), `tools/test_docs.py`. Done: test_docs fails on a
+      licence named differently in any of the four, and the package holds LICENSE and NOTICE; all gates green.
+- [x] 1.2 The neutral brand alone (C2). Files: `tools/package.py` (ship `brands/neutral` only), `tools/test_package.py`
+      (a brand planted in a copy of the tree is not shipped). Done: the test red against today's packager, green after.
+- [x] 1.3 CI (C3). Doc: GitHub Actions matrix, astral-sh/setup-uv, actions/checkout (current majors). Files:
+      `.github/workflows/test.yml` (ubuntu-24.04 and macos-15, `uv sync --locked`, test_all; no apt step).
+      Done: `uv run --with pyyaml` parses it to the two-OS matrix; proven green on GitHub at 2.1.
+- [x] 1.4 Bertrand's reading (C7). Build every example; hand him one PDF per template (paths, and a contact sheet
+      through `core/preview.py`). Done: his written sign-off quoted in craft/SPEC.md's tick.
+
+### Batch 2 — Published, then proven from outside (C3, C4, C5, C6)
+- [x] 2.1 Publish (C4, C3). Merged origin/main (c8b8d09, its README replaced by ours; ADR: merge, not rebase), push without force; CI
+      green on both systems; tag `v1.0.0`; `gh release create` with dist/griffe-studio-1.0.0.zip. Done: the release
+      page lists the zip; CI's run id quoted.
+- [x] 2.2 From the outside (C5, C6). Download the release's zip into an empty folder; build the brief example (three
+      PDFs "ok"); a brand made with `brand.py --new` outside it builds a document through `--brands`. Done: the
+      outputs quoted. Then Bluewaves: the communiqué rewritten for Bertrand's validation, published there (its C111,
+      C118).
+
+## Gaps
+Observed at adoption (2026-11-30), each to be disposed through the release spec or accepted in craft/ADR.md:
+- ~~Licence~~: Apache 2.0 (4b3dfca, 1540573). ~~The packager ships all of `brands/`~~: neutral alone, the repository
+  checked too (d5ce794, 6caf4d5). ~~No person has read the PDFs~~: Bertrand, "Validated" (C7).
+- ~~CI~~: green on Ubuntu 24.04 and macOS 15 (run 46459827859); the ratchets held on Linux.
+- ~~The handover's open items~~: the four evals deferred to the consolidation spec, Bodoni "Wh" accepted (ADR,
+  finish).
+From the batch 1 review (minor), disposed at finish (ADR):
+- ~~The workflow runs twice on a same-repository pull request~~: push on main alone.
+- tools/test_package.py's copy loop, the second occurrence: accepted (DRY at the third).
+- A brand dropped into `brands/` builds and is untracked: accepted (outside Griffe is the way, docs/brands.md).
+
+## State
+Adopted under Craftsman 2026-11-30 from Griffe Studio 1.0.0 (iCloud, not a repository; copied without the three
+private brand skills, the original brand kit, the packaged zips and the handover note). Spec 1 frozen (d7ef952). Batch 1 closed 2026-11-30 at 4d1d90e: C1, C2, C7 ticked;
+review found one important gap (the repository's brands untested), fixed with three minors. Batch 2 closed 2026-11-30 at 1b7d984 (self-review:
+no code in the range; one finding, this State's stale questions): C3–C6 ticked; v1.0.0 released.
+- Answered by Bertrand's go (ADR 2026-11-30, published by merge): Érica's portrait public; copyright "Bluewaves".
+Finished 2026-11-30: C1–C7 ticked; every Gap disposed (ADR, finish); QA on the final tree 2848de0 from a fresh
+clone of GitHub — README quickstart run as written, all suites pass, package 71 files, valid skill — and CI green on
+Ubuntu and macOS (run 46481565546). Shipped: v1.0.0, its release and zip (the package unchanged since).
+Deferred (ADR, finish): the handover's four evals, to the consolidation spec.
+Suggested next spec: the consolidation — Fusion, Craftsman and Griffe Studio in one repository, a Claude plugin
+marketplace and releases for agents without plugins, with the eval matrix across agents.

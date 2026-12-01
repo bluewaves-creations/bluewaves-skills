@@ -1,0 +1,5 @@
+diagram: flow
+steps:
+  - { label: Listen and shape }
+  - { label: Pilot, highlight: true }
+  - { label: Hand over }

@@ -1,0 +1,292 @@
+# Bluewaves — Griffe Studio · page registry · syntax version 1
+#
+# The single source of truth for page types. The validator, the reference documentation and the
+# templates all read this file. A new page type is a new entry here plus its HTML partial;
+# the parser never changes.
+#
+# Field types
+#   text    one line of inline markdown (emphasis, links). `words` caps its length.
+#   prose   short inline markdown that may run to a few sentences. `words` caps it.
+#   string  plain text, no markdown (names, labels, values).
+#   date    YYYY-MM-DD, or YYYY-MM, or YYYY.
+#   image   path to an image file inside the document folder (jpg, png, svg).
+#   alt     description of an image for screen readers; required with every image.
+#   bool    true or false.
+#   int     a whole number, with min and max.
+#   list    a list of items; `of` describes one item (a field type or a mapping of fields).
+#
+# `instead` is what the validator tells the agent to do when content breaks a limit.
+# `formats`: P = portrait (a4, letter, pocket), L = landscape (s169).
+# `flow: true` means markdown written after the block flows on and after this page.
+
+_common:                      # fields every block accepts
+  id:   { type: string, help: "anchor for cross-references: [see the timeline](#plan)" }
+
+cover:
+  formats: [P, L]
+  purpose: First page of every template except Brief, Letter and Handout. Prints title, subtitle, client and date from the front matter; the block holds only the image.
+  variants:
+    image:
+      use: a photograph that passes the resolution check
+      fields:
+        image: { type: image, required: true }
+        alt:   { type: alt, required: true }
+    type:
+      use: no suitable photograph
+      fields: {}
+
+title:
+  formats: [P]
+  purpose: Report only. Prints title, client, date, version, confidentiality and authors from the front matter.
+  fields:
+    distribution: { type: string, help: "who may read it, e.g. Board members only" }
+
+contents:
+  formats: [P, L]
+  purpose: Section list with real page numbers, built from the dividers. In a Deck it is the agenda. Takes no fields.
+  fields: {}
+
+first:
+  formats: [P]
+  flow: true
+  purpose: First page of templates without a cover. A compact masthead printing the title and date from the front matter, plus the fields of its variant; the markdown that follows starts on the same page.
+  variants:
+    brief:
+      use: Brief
+      fields:
+        for:  { type: string, help: "the reader, e.g. Maria Santos, Chief Executive" }
+        from: { type: string, help: "the author and organisation" }
+        lead: { type: prose, words: 40, help: "the recommendation or answer, in one or two sentences" }
+    letter:
+      use: Letter to a named person
+      fields:
+        to:        { type: list, required: true, items: { min: 1, max: 6 }, of: string, help: "name, organisation, address lines" }
+        subject:   { type: text, words: 14 }
+        sender:    { type: list, items: { max: 5 }, of: string, help: "the sender's lines at the top right: organisation, address, email, web. Leave out to print the brand's own letterhead" }
+        signature: { type: mapping, required: true, fields: { name: { type: string, required: true }, role: { type: string } } }
+    memo:
+      use: Internal memo
+      fields:
+        to:      { type: list, required: true, items: { min: 1, max: 8 }, of: string }
+        from:    { type: string, required: true }
+        cc:      { type: list, items: { max: 8 }, of: string }
+        subject: { type: text, required: true, words: 14 }
+    handout:
+      use: Handout
+      fields:
+        session: { type: string, required: true, help: "workshop or course name" }
+        lead:    { type: prose, words: 40 }
+
+divider:
+  formats: [P, L]
+  purpose: Opens a section in Report and Deck. Numbered automatically. Must be followed by at least one content page; body text is one of them.
+  variants:
+    solid:
+      use: default
+      fields:
+        title: { type: text, required: true, words: 8, instead: "shorten the section title; details go in the lead" }
+        lead:  { type: prose, words: 25 }
+    image:
+      use: a photograph for this section
+      fields:
+        title: { type: text, required: true, words: 8, instead: "shorten the section title; details go in the lead" }
+        lead:  { type: prose, words: 25 }
+        image: { type: image, required: true }
+        alt:   { type: alt, required: true }
+
+back:
+  formats: [P, L]
+  purpose: Last page. Closing line, contact and legal text. The colophon is added automatically.
+  fields:
+    closing: { type: text, words: 20, words_L: 6 }
+    contact: { type: list, items: { max: 6, max_L: 3 }, of: string, help: "one line each: organisation, email, phone, address" }
+    legal:   { type: prose, words: 60, words_L: 12 }
+
+text:
+  formats: [L]
+  purpose: Landscape counterpart of body text. A headline and at most 80 words.
+  fields:
+    title:   { type: text, required: true, words: 14, words_L: 10 }
+    text:    { type: prose, required: true, words: 80, words_L: 28, instead: "split into two text pages" }
+    exhibit: { type: mapping, fields: { image: { type: image, required: true }, alt: { type: alt, required: true }, caption: { type: text, words: 20, words_L: 5 } } }
+
+feature:
+  formats: [P, L]
+  flow: true
+  purpose: Editorial only. Opening composition with headline, lead and image; in portrait the text that follows starts on this page.
+  fields:
+    title: { type: text, required: true, words: 10, words_L: 8 }
+    lead:  { type: prose, required: true, words: 45, words_L: 16 }
+    image: { type: image, required: true }
+    alt:   { type: alt, required: true }
+
+summary:
+  formats: [P, L]
+  purpose: Key findings as numbered sentences. Figures belong on numbers.
+  fields:
+    title: { type: text, required: true, words: 8 }
+    items: { type: list, required: true, items: { min: 3, max: 6, max_L: 3, instead: "split by theme into two summary pages, or move figures to a numbers page" }, of: { type: prose, words: 28, words_L: 14 } }
+
+statement:
+  formats: [P, L]
+  purpose: One sentence given a page of its own. At most one per section.
+  variants:
+    thesis:
+      use: our own claim
+      fields:
+        text: { type: text, required: true, words: 30, words_L: 18, instead: "cut to one sentence; the argument belongs in the body" }
+    quote:
+      use: someone else's words
+      fields:
+        text:        { type: text, required: true, words: 30, words_L: 18, instead: "cut the quotation; the full text belongs in the body", help: "the words only, without quotation marks" }
+        attribution: { type: mapping, required: true, fields: { name: { type: string, required: true, help: "the person's name, or their role when anonymous" }, role: { type: string } } }
+
+appendix:
+  formats: [P]
+  flow: true
+  may_repeat: true
+  purpose: Reference material at the end of a Report. Sources and method are written as markdown after the block; a glossary is written in the block. Several appendices may follow each other.
+  variants:
+    sources:
+      use: references; write them after the block as a numbered list
+      fields:
+        title: { type: text, required: true, words: 6 }
+    method:
+      use: how the work was done; write it after the block as markdown
+      fields:
+        title: { type: text, required: true, words: 6 }
+    glossary:
+      use: terms and definitions
+      fields:
+        title: { type: text, required: true, words: 6 }
+        terms: { type: list, required: true, items: { min: 2, max: 80 }, of: { term: { type: string, required: true }, definition: { type: prose, required: true, words: 50 } } }
+
+figure:
+  formats: [P, L]
+  purpose: A chart or diagram that needs full width. The title is the takeaway, written as a sentence. Photographs belong on image.
+  variants:
+    single:
+      use: one exhibit
+      fields:
+        title:  { type: text, required: true, words: 15, words_L: 10, instead: "keep one takeaway sentence; explanation goes in the body" }
+        image:  { type: image, required: true }
+        alt:    { type: alt, required: true }
+        source: { type: text, words: 25, words_L: 10 }
+    pair:
+      use: two exhibits read side by side
+      fields:
+        title:   { type: text, required: true, words: 15, words_L: 10 }
+        figures: { type: list, required: true, items: { min: 2, max: 2, instead: "use two figure pages, or one with variant single" }, of: { image: { type: image, required: true }, alt: { type: alt, required: true }, caption: { type: text, required: true, words: 12, words_L: 8 } } }
+        source:  { type: text, words: 25, words_L: 10 }
+
+image:
+  formats: [P, L]
+  purpose: A full-bleed photograph, a breathing page. At most one per section. Charts and diagrams belong on figure.
+  fields:
+    image:   { type: image, required: true }
+    alt:     { type: alt, required: true }
+    caption: { type: text, words: 20, words_L: 8, help: "on a slide, only beside a portrait photograph: a landscape one fills the slide without a caption" }
+
+numbers:
+  formats: [P, L]
+  purpose: Headline figures, each with a label and, when known, a source. Findings written as sentences belong on summary.
+  fields:
+    title: { type: text, required: true, words: 10, words_L: 9 }
+    items: { type: list, required: true, items: { min: 3, max: 6, max_L: 4, instead: "use a table page" }, of: { value: { type: string, required: true, chars: 7, help: "€4.2m, 37%, 1,200" }, label: { type: text, required: true, words: 10, words_L: 6 }, source: { type: text, words: 15, words_L: 5 } } }
+
+matrix:
+  formats: [P, L]
+  purpose: Items positioned on two axes, such as risk or priority. For choosing between alternatives, use options.
+  variants:
+    2x2: { use: "two levels per axis", fields: {} }
+    3x3: { use: "three levels per axis", fields: {} }
+    4x4: { use: "four levels per axis", formats: [P], fields: {} }   # sixteen cells are too dense for a room
+  fields:                       # shared by all variants
+    title: { type: text, required: true, words: 12, words_L: 9 }
+    x:     { type: mapping, required: true, help: "horizontal axis; low is printed at position 1, high at the last position", fields: { label: { type: string, required: true, words: 3, words_L: 1 }, low: { type: string, required: true, words: 2, words_L: 1 }, high: { type: string, required: true, words: 2, words_L: 1 } } }
+    y:     { type: mapping, required: true, help: "vertical axis; position 1 is the bottom", fields: { label: { type: string, required: true, words: 3, words_L: 1 }, low: { type: string, required: true, words: 2, words_L: 1 }, high: { type: string, required: true, words: 2, words_L: 1 } } }
+    items: { type: list, required: true, one_true: highlight, items: { min: 2, max: 16, max_L: 4, instead: "group items, or use a table page" }, of: { label: { type: string, required: true, words: 4, words_L: 2 }, x: { type: int, required: true, min: 1, max: variant_size }, y: { type: int, required: true, min: 1, max: variant_size }, highlight: { type: bool, help: "the one item the note talks about; it alone carries the accent" } } }
+    note:  { type: text, words: 25, words_L: 10 }
+
+table:
+  formats: [P, L]
+  may_repeat: true
+  purpose: Structured data in columns. In portrait it breaks across pages with repeated headers; in landscape it holds at most 8 rows. Entries with prose belong on list.
+  fields:
+    title:   { type: text, required: true, words: 12, words_L: 9 }
+    columns: { type: list, required: true, items: { min: 2, max: 8, max_L: 4, instead: "split into two tables" }, of: { type: string, words: 4, words_L: 2 } }
+    rows:    { type: list, required: true, items: { min: 1, max: 200, max_L: 4, instead: "split into slides of at most 4 rows" }, of: { type: list, of: { type: string, words: 12, words_L: 2 } }, help: "one list per row, one cell per column; numbers are right-aligned automatically" }
+    source:  { type: text, words: 25, words_L: 10 }
+
+timeline:
+  formats: [P, L]
+  purpose: Dated phases or milestones. Without dates, use steps.
+  fields:
+    title: { type: text, required: true, words: 10, words_L: 9 }
+    items: { type: list, required: true, items: { min: 3, max: 6, max_L: 4, instead: "use a table page, or split the plan into phases" }, of: { date: { type: string, required: true, chars: 16, help: "a short label: 2027-03, Mar 2027, Q2 2027, Week 1-4" }, title: { type: text, required: true, words: 5, words_L: 4 }, text: { type: prose, words: 20, words_L: 8 } } }
+
+steps:
+  formats: [P, L]
+  purpose: Stages of a method, no dates. Future work with owners belongs on actions.
+  fields:
+    title: { type: text, required: true, words: 10, words_L: 6 }
+    items: { type: list, required: true, items: { min: 3, max: 6, max_L: 4, instead: "merge stages, or split the method into two steps pages in different sections" }, of: { title: { type: text, required: true, words: 5, words_L: 4 }, text: { type: prose, required: true, words: 24, words_L: 10 } } }
+
+options:
+  formats: [P, L]
+  purpose: Two or three alternatives compared on the same criteria.
+  fields:
+    title:    { type: text, required: true, words: 10, words_L: 6 }
+    criteria: { type: list, required: true, items: { min: 2, max: 4, max_L: 3, instead: "split the comparison across two options pages, or use a table" }, of: { type: string, words: 4, words_L: 1 } }
+    items:    { type: list, required: true, one_true: recommended, items: { min: 2, max: 3, instead: "use a table page" }, of: { name: { type: string, required: true, words: 4, words_L: 2 }, summary: { type: prose, required: true, words: 20, words_L: 3, help: "what the option is; how options differ goes in values" }, values: { type: list, required: true, of: { type: string, words: 6, words_L: 2 }, same_length_as: criteria }, recommended: { type: bool } } }
+
+list:
+  formats: [P, L]
+  purpose: A ruled list of entries, each with a meta line, title and short excerpt. Columns of data belong on table.
+  fields:
+    title: { type: text, required: true, words: 10, words_L: 9 }
+    items: { type: list, required: true, items: { min: 2, max: 24, max_L: 3, instead: "split by theme into several list pages" }, of: { meta: { type: string, words: 8, words_L: 5 }, title: { type: text, required: true, words: 12, words_L: 5 }, text: { type: prose, words: 40, words_L: 10 } } }
+
+profiles:
+  formats: [P, L]
+  purpose: People with name, role and short bio. Portraits for all or for none.
+  fields:
+    title:  { type: text, required: true, words: 8, words_L: 5 }
+    people: { type: list, required: true, items: { min: 2, max: 6, max_with_image: 4, instead: "keep the people the reader will meet; list the others in a table" }, all_or_none: [image, alt], of: { name: { type: string, required: true, words: 4, words_L: 2 }, role: { type: string, required: true, words: 8, words_L: 2 }, bio: { type: prose, words: 40, words_L: 8, words_L_portraits: 4 }, image: { type: image }, alt: { type: alt } } }
+
+case:
+  formats: [P, L]
+  purpose: One reference engagement. At most two per Proposition.
+  fields:
+    title:   { type: text, required: true, words: 10, words_L: 9 }
+    client:  { type: string }
+    context: { type: prose, required: true, words: 50, words_L: 10, words_L_exhibit: 6 }
+    action:  { type: prose, required: true, words: 50, words_L: 10, words_L_exhibit: 6 }
+    result:  { type: prose, required: true, words: 50, words_L: 10, words_L_exhibit: 6 }
+    exhibit: { type: mapping, fields: { image: { type: image, required: true }, alt: { type: alt, required: true }, caption: { type: text, words: 12, words_L: 4 }, source: { type: text, words: 12, words_L: 4 } } }
+
+investment:
+  formats: [P, L]
+  purpose: Proposition only. Fees, phases, terms and validity.
+  fields:
+    title:       { type: text, required: true, words: 8, words_L: 5 }
+    phases:      { type: list, required: true, items: { min: 1, max: 4, max_L: 4, instead: "group the work into four phases at most" }, of: { name: { type: string, required: true, words: 4, words_L: 2 }, fee: { type: string, required: true, chars: 12 }, text: { type: prose, words: 15, words_L: 3 } } }   # on a slide a phase is one line: name, scope, fee
+    total:       { type: string, chars: 14 }
+    terms:       { type: prose, words: 40, words_L: 12 }
+    valid_until: { type: date, required: true }
+
+actions:
+  formats: [P, L]
+  purpose: Next steps with owner and date. The call to action of a Proposition or Deck.
+  fields:
+    title: { type: text, required: true, words: 8, words_L: 5 }
+    items: { type: list, required: true, items: { min: 2, max: 6, max_L: 4, instead: "keep the next six; the rest belong in a table" }, of: { action: { type: text, required: true, words: 10, words_L: 7 }, owner: { type: string, required: true, words: 4, words_L: 2 }, date: { type: string, required: true, chars: 16, help: "a short label: 2026-11-20, 20 Nov 2026, Within 2 days" } } }
+
+exercise:
+  formats: [P]
+  purpose: Handout only. Prompt, instructions and space to answer.
+  fields:
+    title:        { type: text, required: true, words: 8 }
+    prompt:       { type: prose, required: true, words: 30 }
+    instructions: { type: list, items: { max: 3 }, of: { type: text, words: 12 } }
+    lines:        { type: int, min: 0, max: 8, help: "ruled answer lines, 8 when omitted; 0 for an open space" }

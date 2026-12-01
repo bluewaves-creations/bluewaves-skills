@@ -1,0 +1,456 @@
+# Bluewaves — Griffe Studio · validator corpus: the mistakes agents make, and what Griffe must say about each.
+#
+# Each case is a document (front matter is added when `doc` has none) and the substrings its first issue's
+# message and fix must contain. tools/test_validator.py runs them all; every issue must also carry a line
+# number and a fix. A case with `ok: true` must pass without issues.
+
+- name: page name misspelt
+  doc: |
+    ```griffe timline
+    title: Rollout
+    ```
+  message: unknown page `timline`
+  fix: did you mean `timeline`
+
+- name: unknown field
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: How teams decide
+    subtitle: Three patterns
+    ```
+  message: unknown field `subtitle`
+  fix: use one of
+
+- name: missing required field
+  doc: |
+    ```griffe steps
+    items:
+      - { title: Listen, text: Read every record. }
+      - { title: Shape, text: Design the rule. }
+      - { title: Pilot, text: Run it at two sites. }
+    ```
+  message: "`title`"
+  fix: ""
+
+- name: variant missing
+  doc: |
+    ```griffe statement
+    text: Decide once, write it down, move on.
+    ```
+  message: variant
+  fix: thesis
+
+- name: variant unknown
+  doc: |
+    ```griffe statement
+    variant: claim
+    text: Decide once, write it down, move on.
+    ```
+  message: "`claim`"
+  fix: thesis
+
+- name: too many words
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: How the teams at every one of the four sites decide things
+    ```
+  message: words, at most 8
+  fix: shorten the section title
+
+- name: too many items
+  doc: |
+    ```griffe summary
+    title: What we found
+    items: [One., Two., Three., Four., Five., Six., Seven., Eight.]
+    ```
+  message: items
+  fix: split by theme
+
+- name: unquoted hash
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: Site #2 decides
+    ```
+  message: "#"
+  fix: quote
+
+- name: comma inside an inline list
+  doc: |
+    ```griffe options
+    title: Three ways to engage
+    criteria: [Scope, Price]
+    items:
+      - { name: Essential, summary: Design only., values: [Design, €38,000] }
+      - { name: Practice, summary: The full programme., values: [Rollout, "€96,000"] }
+    ```
+  message: a comma split a number
+  fix: 'quote it: "€38,000"'
+
+- name: values do not match criteria
+  doc: |
+    ```griffe options
+    title: Three ways to engage
+    criteria: [Scope, Duration, Price]
+    items:
+      - { name: Essential, summary: Design only., values: [Design, "€38,000"] }
+      - { name: Practice, summary: The full programme., values: [Rollout, 6 months, "€96,000"] }
+    ```
+  message: 2 values for 3 criteria
+  fix: one value per criterion
+
+- name: date in the wrong form
+  doc: |
+    ```griffe investment
+    title: Investment
+    phases:
+      - { name: Pilot, fee: "€31,000" }
+    valid_until: 31/12/2026
+    ```
+  message: must be a date
+  fix: ""
+
+- name: integer out of range
+  doc: |
+    ```griffe exercise
+    title: Map one decision
+    prompt: Pick a decision your team made last month.
+    lines: 40
+    ```
+  message: "`lines`"
+  fix: ""
+
+- name: photograph file missing
+  doc: |
+    ```griffe image
+    image: assets/nowhere.jpg
+    alt: A photograph that does not exist yet
+    ```
+  message: file not found
+  fix: ""
+
+- name: alt text too short
+  doc: |
+    ```griffe image
+    image: assets/harbour.jpg
+    alt: Boats
+    ```
+  message: too short to describe
+  fix: describe what the image shows
+
+- name: photograph off the five ratios
+  doc: |
+    ```griffe image
+    image: assets/odd.jpg
+    alt: A photograph cropped to an odd ratio
+    ```
+  message: photographs use 3:2, 4:5, 1:1, 16:9 or 3:4
+  fix: crop it to
+
+- name: chart on a photo page
+  doc: |
+    ```griffe image
+    image: assets/chart.yaml
+    alt: A chart where a photograph belongs
+    ```
+  message: a chart cannot go on a `image` page
+  fix: figure pages
+
+- name: chart value with its unit
+  doc: |
+    ```griffe figure
+    variant: single
+    title: Harbour decides faster
+    image: assets/bad-chart.yaml
+    alt: Bar chart of closing time by site
+    ```
+  message: must be a number
+  fix: ""
+
+- name: diagram with too many steps
+  doc: |
+    ```griffe figure
+    variant: single
+    title: The rollout in nine steps
+    image: assets/bad-diagram.yaml
+    alt: Flow diagram of the rollout
+    ```
+  message: 9 steps, expected 2 to 7
+  fix: ""
+
+- name: block never closed
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: How teams decide
+  message: never closed
+  fix: add a line with ```
+
+- name: heading level 1 in the body
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: How teams decide
+    ```
+
+    # Ownership comes first
+
+    Text.
+  message: "#"
+  fix: ""
+
+- name: raw HTML in the body
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: How teams decide
+    ```
+
+    <div>Text in a box.</div>
+  message: HTML
+  fix: ""
+
+- name: landscape documents have no body text
+  front: { template: deck, formats: [s169] }
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: How teams decide
+    ```
+
+    Some running text.
+  message: landscape documents have no flowing text
+  fix: text page
+
+- name: slide caption too long
+  front: { template: deck, formats: [s169] }
+  doc: |
+    ```griffe image
+    image: assets/harbour.jpg
+    alt: The harbour at dawn, boats moored in still water
+    caption: The harbour at dawn, where the cooperative's boats are moored before the first shift begins.
+    ```
+  message: at most 8 on a slide
+  fix: shorten
+
+- name: portrait and landscape mixed
+  front: { formats: [a4, s169] }
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: How teams decide
+    ```
+  message: portrait and landscape formats cannot share one document
+  fix: second document
+
+- name: unknown template
+  front: { template: whitepaper }
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: How teams decide
+    ```
+  message: "`whitepaper`"
+  fix: ""
+
+- name: two highlights in a chart
+  doc: |
+    ```griffe figure
+    variant: single
+    title: Harbour decides faster
+    image: assets/two-highlights.yaml
+    alt: Bar chart of closing time by site
+    ```
+  message: more than one highlighted item
+  fix: ""
+
+- name: portraits for some but not all people
+  doc: |
+    ```griffe profiles
+    title: The team
+    people:
+      - { name: Bertrand Dour, role: Founder, image: assets/portrait.jpg, alt: Portrait of Bertrand Dour }
+      - { name: Érica, role: Master Builder }
+    ```
+  message: ""
+  fix: ""
+
+- name: a valid block passes
+  ok: true
+  doc: |
+    ```griffe numbers
+    title: Where the time goes
+    items:
+      - { value: 46%, label: of meetings end without a recorded decision }
+      - { value: 9 days, label: median time to close a shared decision }
+      - { value: 2.1×, label: faster when one person owns the call }
+    ```
+
+- name: two highlights in a matrix
+  doc: |
+    ```griffe matrix
+    variant: 2x2
+    title: Where to start
+    x: { label: Effort, low: Low, high: High }
+    y: { label: Value, low: Low, high: High }
+    items:
+      - { label: Owner rule, x: 1, y: 2, highlight: true }
+      - { label: Shared log, x: 2, y: 2, highlight: true }
+    ```
+  message: "2 items have `highlight: true`, at most one"
+  fix: "keep `highlight: true` on the one that matters"
+
+- name: two recommended options
+  doc: |
+    ```griffe options
+    title: Three ways to engage
+    criteria: [Scope, Price]
+    items:
+      - { name: Essential, summary: The rule and the log., values: [Design, "€38,000"], recommended: true }
+      - { name: Practice, summary: The full programme., values: [Rollout, "€96,000"], recommended: true }
+    ```
+  message: "2 items have `recommended: true`, at most one"
+  fix: "keep `recommended: true` on the one that matters"
+
+- name: both charts of a pair highlighted
+  doc: |
+    ```griffe figure
+    variant: pair
+    title: Harbour and Depot compared
+    figures:
+      - { image: assets/lit-a.yaml, alt: Bar chart of two sites, caption: Days to close }
+      - { image: assets/lit-b.yaml, alt: Bar chart of two sites, caption: Days to close }
+    ```
+  message: both figures of the pair carry a highlight
+  fix: "keep `highlight: true` in the figure that makes the point"
+
+- name: notes on a slide cycle
+  front: { template: deck, formats: [s169] }
+  doc: |
+    ```griffe figure
+    variant: single
+    title: The habit is a loop
+    image: assets/cycle-notes.yaml
+    alt: Cycle diagram, try, measure, adjust
+    ```
+  message: notes on a slide cycle
+  fix: remove the notes
+
+- name: a 4x4 matrix on a slide
+  front: { template: deck, formats: [s169] }
+  doc: |
+    ```griffe matrix
+    variant: 4x4
+    title: Where to start
+    x: { label: Effort, low: Low, high: High }
+    y: { label: Value, low: Low, high: High }
+    items:
+      - { label: Owner rule, x: 1, y: 4 }
+      - { label: Shared log, x: 2, y: 3 }
+    ```
+  message: "has no `4x4` variant in landscape"
+  fix: "use `2x2` or `3x3`"
+
+- name: two divider designs in one document
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: How teams decide
+    ```
+
+    Text.
+
+    ```griffe divider
+    variant: image
+    title: What to change
+    image: assets/harbour.jpg
+    alt: The harbour at dawn, boats moored
+    ```
+
+    Text.
+  message: dividers in one document share one design
+  fix: for every divider
+
+- name: a title longer than the Pocket head
+  front: { formats: [a4, pocket] }
+  doc: |
+    ```griffe steps
+    title: Harbour's meetings end with a decision almost twice as often
+    items:
+      - { title: Listen, text: Read every record. }
+      - { title: Shape, text: Design the rule. }
+      - { title: Pilot, text: Run it at two sites. }
+    ```
+  message: sets in 3 lines on pocket; a page head holds 2
+  fix: shorten it to about
+
+- name: a contents page in a document of two sections
+  doc: |
+    ```griffe contents
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: How teams decide
+    ```
+
+    Text.
+
+    ```griffe divider
+    variant: solid
+    title: What to change
+    ```
+
+    Text.
+  message: a contents page lists the sections, and this document has 2
+  fix: remove the contents block
+
+- name: a contents slide in a deck of two sections
+  front: { template: deck, formats: [s169] }
+  doc: |
+    ```griffe contents
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: How teams decide
+    ```
+
+    ```griffe statement
+    text: Decide once, write it down, move on.
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: What to change
+    ```
+
+    ```griffe statement
+    text: Name the owner before the meeting.
+    ```
+  message: a contents page lists the sections, and this document has 2
+  fix: remove the contents block
+
+- name: a chart too tall for the Pocket figure page
+  front: { formats: [a4, pocket] }
+  doc: |
+    ```griffe figure
+    variant: single
+    title: Owners write the note before the meeting
+    image: assets/tall.yaml
+    alt: Bar chart of twelve sites
+    source: Northwind decision log
+    ```
+  message: and a figure page there holds
+  fix: keep about
+
+- name: a title cut at a clause
+  doc: |
+    ```griffe divider
+    variant: solid
+    title: Why decisions take nine days,
+    ```
+  message: "`title` ends on `,`"
+  fix: finish the phrase

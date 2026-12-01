@@ -1,0 +1,6 @@
+diagram: flow
+steps:
+  - { label: Listen, note: Read every record }
+  - { label: Shape, note: Design rule and note }
+  - { label: Pilot, note: Two sites, measured, highlight: true }
+  - { label: Hand over, note: Coaches sustain it }

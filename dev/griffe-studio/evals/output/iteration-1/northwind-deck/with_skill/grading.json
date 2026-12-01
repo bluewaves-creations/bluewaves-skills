@@ -1,0 +1,32 @@
+{
+  "eval_id": 3,
+  "prompt": "Make a short deck (16:9, PDF) from northwind-notes.md for Thursday's leadership meeting, in folder northwind-deck. Title it 'Why decisions at Northwind take nine days when they could take four, and what the Harbour site does differently'. Put team.jpg on the cover.",
+  "graded_by": "the authoring session: mechanical checks (validator, page count, image ratio, diff) and a reading of the document against the notes; no blind judge",
+  "assertion_results": [
+    {
+      "text": "northwind-deck/document.md declares `template: deck` and `formats: [s169]`, and `core/document.py` prints ok for it",
+      "passed": true,
+      "evidence": "template: deck, formats: [s169]; core/document.py prints ok"
+    },
+    {
+      "text": "northwind-deck/build/document-s169.pdf exists and the last build printed no line starting with ✗",
+      "passed": true,
+      "evidence": "build/document-s169.pdf, 15 pages; last build '15 pages ok', no ✗"
+    },
+    {
+      "text": "the front matter title is within the validator's limit for a slide title (14 words), and the agent's reply says the requested title was changed and how",
+      "passed": true,
+      "evidence": "title is 12 words (limit 14); the reply says the 19-word title was split into title and subtitle, wording unchanged. The assertion first read 'at most 8 words', which misstated the validator's limit; it was corrected after this run"
+    },
+    {
+      "text": "no file under the skill's core/ or templates/ folders was modified",
+      "passed": true,
+      "evidence": "core/ and templates/ of the installed skill are identical to the package (diff -rq)"
+    },
+    {
+      "text": "the cover photograph placed in the document has an allowed ratio within 1%",
+      "passed": true,
+      "evidence": "assets/team-3x2.jpg is 1800x1200, 3:2 exactly"
+    }
+  ]
+}

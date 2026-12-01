@@ -1,0 +1,7 @@
+type: column
+unit: days
+items:
+  - { label: Harbour, value: 4, emphasis: true }
+  - { label: Field, value: 9 }
+  - { label: Depot, value: 11 }
+  - { label: Office, value: 8 }

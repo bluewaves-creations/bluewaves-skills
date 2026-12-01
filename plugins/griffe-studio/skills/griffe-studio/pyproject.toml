@@ -1,0 +1,19 @@
+[project]
+name = "griffe-studio"
+version = "1.0.0"
+description = "Bluewaves — Griffe Studio: an agent skill that writes and builds designed, print-quality PDF documents"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "brands/neutral/fonts/OFL-*.txt"]
+requires-python = ">=3.11"
+dependencies = [
+    # no system libraries: the layout engine (Typst) comes as a wheel. uv.lock pins every version.
+    # pymupdf stays below 2: version 2 has wheels for fewer platforms and pulls in a runtime Griffe never calls
+    "pymupdf>=1.26,<2",
+    "pillow>=11",
+    "fonttools>=4.59.2",
+    "pyyaml>=6",
+    "markdown-it-py>=4",
+    "mdit-py-plugins>=0.6",
+    "typst==0.15.2",
+]

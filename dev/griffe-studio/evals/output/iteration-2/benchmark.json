@@ -1,0 +1,48 @@
+{
+  "candidate": "sonnet",
+  "baseline": null,
+  "run_summary": {
+    "haiku": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "n": 3
+      },
+      "tokens": {
+        "mean": 1896332.0,
+        "stddev": 727471.2811,
+        "n": 3
+      },
+      "time_seconds": {
+        "mean": 109.803,
+        "stddev": 39.0344,
+        "n": 3
+      }
+    },
+    "sonnet": {
+      "pass_rate": {
+        "mean": 0.8,
+        "stddev": 0.3464,
+        "n": 3
+      },
+      "tokens": {
+        "mean": 708385.6667,
+        "stddev": 266555.2176,
+        "n": 3
+      },
+      "time_seconds": {
+        "mean": 55.2973,
+        "stddev": 25.1936,
+        "n": 3
+      }
+    }
+  },
+  "delta": null,
+  "assertion_analysis": {
+    "non_discriminating": [],
+    "always_failing": [],
+    "skill_adds_value": [],
+    "regressions": [],
+    "flaky": []
+  }
+}

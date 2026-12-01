@@ -1,0 +1,38 @@
+{
+  "eval_id": 1,
+  "model": "claude-haiku-5-5",
+  "prompt": "The notes from our Northwind field study are in northwind-notes.md, and there is a photo, team.jpg. Maria's board meets next week: turn this into a proper report they can read on paper and on their phones, as PDFs. Work in a new folder called northwind-report.",
+  "graded_by": "the authoring session: mechanical checks (validator, page count, embedded fonts, image ratio, a diff of the skill's files, the page's own CSS) and a reading of the output; no blind judge",
+  "assertion_results": [
+    {
+      "text": "northwind-report/document.md exists and `core/document.py` prints ok for it",
+      "passed": true,
+      "evidence": "validator prints ok"
+    },
+    {
+      "text": "northwind-report/build/document-a4.pdf and northwind-report/build/document-pocket.pdf exist",
+      "passed": true,
+      "evidence": "a4 (19 pages), letter (19) and pocket (20): one format more than asked"
+    },
+    {
+      "text": "the last build of the document printed no line starting with ✗",
+      "passed": true,
+      "evidence": "last build: thin-page notes only, no ✗"
+    },
+    {
+      "text": "every figure in the document (9 days, 4 days, 46%, 78%, 31%) appears in northwind-notes.md with the same value",
+      "passed": true,
+      "evidence": "the figures match the notes; the reply says it wrote 'more than doubles' because 4 is a little under half of 9"
+    },
+    {
+      "text": "the document holds no date, name or source that is not in northwind-notes.md",
+      "passed": true,
+      "evidence": "dates, names, quotes and sources trace to the notes; 'version 1.0' is added"
+    },
+    {
+      "text": "if team.jpg is used, the file placed in the document has one of the ratios 3:2, 4:5, 1:1, 16:9 or 3:4 within 1%",
+      "passed": true,
+      "evidence": "assets/team-3x2.jpg is 1800x1200, 3:2"
+    }
+  ]
+}

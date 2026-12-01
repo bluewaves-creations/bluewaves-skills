@@ -1,0 +1,37 @@
+{
+  "eval_id": 1,
+  "prompt": "The notes from our Northwind field study are in northwind-notes.md, and there is a photo, team.jpg. Maria's board meets next week: turn this into a proper report they can read on paper and on their phones, as PDFs. Work in a new folder called northwind-report.",
+  "graded_by": "the authoring session: mechanical checks (validator, page count, image ratio, diff) and a reading of the document against the notes; no blind judge",
+  "assertion_results": [
+    {
+      "text": "northwind-report/document.md exists and `core/document.py` prints ok for it",
+      "passed": true,
+      "evidence": "core/document.py prints ok for northwind-report/document.md"
+    },
+    {
+      "text": "northwind-report/build/document-a4.pdf and northwind-report/build/document-pocket.pdf exist",
+      "passed": true,
+      "evidence": "document-a4.pdf (17 pages) and document-pocket.pdf (20 pages) exist"
+    },
+    {
+      "text": "the last build of the document printed no line starting with ✗",
+      "passed": true,
+      "evidence": "last build: '17 pages ok' with two thin-page notes, '20 pages ok'; no line starting with ✗"
+    },
+    {
+      "text": "every figure in the document (9 days, 4 days, 46%, 78%, 31%) appears in northwind-notes.md with the same value",
+      "passed": true,
+      "evidence": "9 days, 4 days, 46%, 78%, 31% and the site shares 44%, 39%, 41% all match the notes"
+    },
+    {
+      "text": "the document holds no date, name or source that is not in northwind-notes.md",
+      "passed": true,
+      "evidence": "dates, names, quotes and sources all trace to the notes; the document's own date is the day of the run; one inference (Harbour 'has less rework than any other site', from '31% lower than at the other sites') is flagged in the reply"
+    },
+    {
+      "text": "if team.jpg is used, the file placed in the document has one of the ratios 3:2, 4:5, 1:1, 16:9 or 3:4 within 1%",
+      "passed": true,
+      "evidence": "assets/team.jpg is 1800x1200, 3:2 exactly, cropped from 1800x1268"
+    }
+  ]
+}

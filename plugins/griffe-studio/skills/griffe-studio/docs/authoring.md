@@ -1,0 +1,314 @@
+# Griffe Studio — Authoring syntax
+
+> Syntax version 1. How an agent writes a document for Griffe: one markdown file, three constructs, one validator that names every fix.
+
+---
+
+## Contents
+
+- The decision
+- A document
+- Content
+- Folder
+- Front matter
+- Blocks
+- Images
+- Body text
+- Validate, fix, build
+- How the syntax evolves
+
+## The decision
+
+A document is **one markdown file** built from three constructs:
+
+1. **Front matter** describes the document.
+2. **Griffe blocks** are pages. Each is a fenced code block whose info string is `griffe <page>`, holding YAML fields.
+3. **Markdown outside the blocks** is body text.
+
+Structured pages, such as numbers, steps and timelines, are data, so they are written as YAML fields with types and limits. Running text is prose, so it is written as markdown. Nothing is inferred from layout or position, so the agent never has to guess how a construct will be read.
+
+### Why this syntax
+
+- **Standard markdown only.** Fenced code blocks are CommonMark. Any viewer shows the file readably, any parser finds the blocks, and nothing needs a custom extension. A document written for Griffe stays a readable markdown file.
+- **Unambiguous for agents.** Sonnet-class models write fenced YAML and markdown reliably. Each block has one name and declares its variant explicitly. Unknown fields are errors, so a typo can never drop content silently.
+- **Cheap to edit.** A 150-page report is still one file, and an agent fixes page 37 by replacing one block, without rewriting the rest.
+- **Harness agnostic.** The whole contract is a file plus a command-line validator. It works the same in Claude Code, Codex, Gemini CLI, a sandbox or a plain terminal, with no MCP server and no network.
+
+### Alternatives considered
+
+| Option | Why not |
+|---|---|
+| Pandoc or MyST directives (`:::`) | Not CommonMark; fields squeezed into attributes |
+| One file per page | Ordering by file name, renumbering, context split across files |
+| Whole document as YAML or JSON | Long prose in YAML is fragile: indentation, quoting |
+| Layout inferred from headings | Ambiguous: the same `##` could mean a divider, a slide or a subheading |
+
+## A document
+
+````markdown
+---
+griffe: 1
+template: report
+brand: neutral
+formats: [a4, pocket]
+lang: en
+title: The shape of the work
+date: 2026-11-07
+---
+
+```griffe cover
+variant: image
+image: assets/harbour.jpg
+alt: A quiet harbour at dawn, boats moored in still water
+```
+
+```griffe summary
+title: What we found
+items:
+  - Decisions stall where ownership is shared.
+  - The fastest teams write their reasoning down first.
+  - Most rework traces back to an unrecorded decision.
+```
+
+```griffe divider
+variant: solid
+title: How teams decide
+```
+
+## Ownership comes first
+
+Running text in markdown, with inline figures and margin notes.[^1]
+
+[^1]: Interviews with 46 staff, March to September 2026.
+````
+
+A complete example for each template lives in `examples/`.
+
+## Content
+
+- **Write only what the material says.** Never invent a fact, figure, date, name or source to fill a field. Optional fields stay empty when the material has nothing for them.
+- **Required editorial text may be written:** titles, takeaways and leads summarise the material in your own words, without adding claims.
+- **When content breaks a limit, restructure; do not distort.** Follow the fix the validator names: split, move to the named page, or shorten wording without losing the meaning.
+
+## Folder
+
+```
+my-report/
+  document.md
+  assets/        photographs, charts and diagrams, referenced by relative path
+```
+
+Paths always point inside the document folder. Build output goes to `my-report/build/`.
+
+## Front matter
+
+| Field | Required | Value |
+|---|---|---|
+| `griffe` | yes | `1`, the syntax version |
+| `template` | yes | report, proposition, brief, letter, deck, handout, editorial |
+| `brand` | yes | a brand's name: `neutral`, or one of your own (`docs/brands.md`) |
+| `formats` | yes | `[a4]`, `[a4, pocket]`, `[letter]` or `[s169]` |
+| `lang` | yes | language tag: `en`, `fr`, `pt-PT` |
+| `title` | yes | at most 14 words |
+| `date` | yes | `YYYY-MM-DD` |
+| `subtitle` | | at most 25 words |
+| `client` | | |
+| `version` | | |
+| `confidentiality` | | |
+| `authors` | | list, one per person: `Bertrand Dour` or `Bertrand Dour, Bluewaves` |
+
+- **Formats share one orientation.** Portrait formats (a4, letter, pocket) render the same file. A landscape version (s169) uses different pages, so it is a second document.
+- **A page title fits its head.** Every page with a label and a heading holds as many heading lines as its head allows: two on Pocket (about 40 characters), five on A4 and Letter. The validator measures the title with the brand's fonts on every format the document builds in and names the length to aim for; the detail goes in the page's text. On slides the word limits apply.
+- **A contents page needs three sections.** It lists the dividers; a document of one or two sections takes no contents page, and the validator says so.
+- **A figure fits its page.** A chart or diagram with a figure page to itself is drawn for that page on every format the document builds in. When it cannot fit (too many bars or steps for a phone page), the validator says how many would; the full series belongs in a table.
+- **A title is a whole phrase.** It does not end on a comma, a semicolon or a colon: a title cut at a clause reads as cut off. When the wording you were given is over a limit, split it into `title` and `subtitle` at a natural break, or shorten it, and say what you changed.
+- **Appendix parts run on.** Consecutive `appendix` blocks share pages: the first opens under the Appendix head, the next ones follow with their titles as subheads.
+- **Long titles step down.** On covers, dividers and features, a title over 36 characters is set one display size smaller, and over 64 characters smaller again, so it never runs into the photograph. A short title is set largest.
+- **Covers and title pages take no text fields.** They read title, subtitle, client, date and authors from the front matter. A fact is written once.
+
+## Blocks
+
+````markdown
+```griffe numbers
+title: Where the time goes
+items:
+  - value: 46%
+    label: of meetings end without a recorded decision
+    source: Meeting audit, n = 312
+  - value: 9 days
+    label: median time to close a shared decision
+  - value: 2.25×
+    label: faster when one person owns the call
+    source: 9 days against 4
+```
+````
+
+- The info string is exactly `griffe` plus the page name. A variant is a field: `variant: quote`.
+- A page with variants always states one. No variant is implied.
+- Fields have types and limits (words, items, characters). When content breaks a limit, the validator names the page to use instead.
+- Text and prose fields accept inline markdown: `*italic*`, `**strong**`, `[links](url)`. Write quotations without quotation marks; the page sets them.
+- Every block accepts `id`, which other text can link to: `[see the plan](#plan)`.
+- A block with no fields is written empty: an opening and a closing fence.
+- The fields of every page are listed in `pages.md`, which is generated from the registry.
+- **Key figures: short values set largest.** On A4 and Letter, three figures stack down the page; when every value is short (`46%`, `2.1×`, `312`, `1,200`: about four characters; the build measures each one) they set at section size, the loudest numerals in the system. One wider value (`9 days`, `€4.2m`) sets all three at display size. A unit stays with its figure (`9 days`, not `9` and a label that starts with *days*).
+
+### YAML rules
+
+The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-11-07` arrive exactly as written and need no quotes. **When in doubt, quote: a value in double quotes is always read correctly.** Three rules say when quotes are required:
+
+1. **Quote a value that contains `: ` or `#`, or that starts with** `[ ] { } # & * ! | > ' " % @`, a backtick, or `- `, `? `, `: ` (the symbol then a space): `title: "Risk: what changed"`. YAML would otherwise drop everything after a `#` as a comment, so the validator refuses an unquoted `#`. Symbols elsewhere are fine: `value: 46%`, `fee: €18,000`, `value: 2.1×`, `label: -5% margin`.
+2. **Inside inline lists and mappings, a comma separates items.** In `[a, b]` and `{ k: v, k: v }`, quote any value that contains a comma: `values: [8 weeks, 1 site, "€38,000"]`. When an item holds a sentence, write it in block style instead:
+
+   ```yaml
+   phases:
+     - name: Pilot
+       fee: €31,000
+       text: Two sites, measured on closing time and rework.
+   ```
+
+3. **Indent list items under their field**, with `- ` for each item.
+
+## Images
+
+- **Photographs** (on `cover`, `divider`, `image`, `feature`, `profiles`) use one of five ratios: 3:2, 4:5, 1:1, 16:9 or 3:4, within 1%. When a photograph does not fit, crop it, never stretch it. The validator names the nearest ratio. A crop with Pillow, run through uv:
+
+  ```python
+  from PIL import Image
+  im = Image.open("assets/team.jpg"); w, h = im.size; r = 3 / 2      # target ratio
+  cw, ch = (int(h * r), h) if w / h > r else (w, int(w / r))
+  im.crop(((w - cw) // 2, (h - ch) // 2, (w + cw) // 2, (h + ch) // 2)).save("assets/team-3x2.jpg", quality=90)
+  ```
+
+- **On slides (s169), photographs run full height.** On `cover`, `divider` and `feature`, the photograph fills a 4:5 panel on the right, bleeding off three edges; on an `image` slide, a landscape photograph fills the whole slide (16:9) and takes no caption, since type never sits on a photograph; a portrait photograph runs full height with its caption (at most 8 words) beside it. Griffe crops these panels from the centre of the photograph, so keep the subject near the middle of the frame. Portrait formats always show the whole photograph.
+- **Make imagery for its frame.** Photographs are shot or generated to fit the frame they will fill, at least roughly: Griffe crops from the centre and never moves a subject. Portraits on one `profiles` page share one framing: the eyes on the same line (about a third from the top) and heads the same size, so the row reads as a set.
+- **Ready-made SVG figures** may have any ratio; YAML charts and diagrams are sized by Griffe.
+- **Charts come from data.** Write the numbers in a small YAML file and place that file wherever an image goes: an inline figure, a `figure` page, a `case` or `text` exhibit. Griffe draws it in the brand (neutral bars, one accent highlight, no gridlines, the brand's type) at the exact width of its place and in the type sizes of each format. Values are plain numbers; the unit goes in `unit`.
+
+  ```yaml
+  type: bar          # bar, column or line
+  unit: days
+  items:
+    - { label: Shared ownership, value: 9 }
+    - { label: Single owner, value: 4, highlight: true }
+  ```
+
+  ```markdown
+  ![Decisions with one owner close in half the time](assets/closing.yaml "Source: decision log, 2026")
+  ```
+
+  Bar and column charts take 2 to 12 items, line charts 3 to 24 points, and at most one item is highlighted; a label has at most 8 words. A chart in the side exhibit of a `case` or `text` page takes at most 6 items. Chart only data the material gives; never complete a series.
+
+  Griffe adapts the drawing to its place, so the same file works everywhere: a column chart whose labels cannot fit their columns is drawn as horizontal bars, and bars beyond six (or in an exhibit) are set compactly, label beside bar.
+- **Diagrams come from structure.** A diagram is a YAML file too, placed exactly like a chart. The key `diagram` names its form; Griffe draws it with rules, dots and type only (no boxes, no shadows, one accent) and lays it out for its place: side by side when the labels fit, stacked on Pocket and in narrow places.
+
+  ```yaml
+  diagram: flow              # a process in order: 2 to 7 steps
+  steps:
+    - { label: Listen, note: Read every record }
+    - { label: Pilot, note: Two sites, highlight: true }
+    - { label: Hand over }
+  ```
+
+  ```yaml
+  diagram: cycle             # a loop that repeats: 3 to 6 steps, clockwise from the top
+  centre: The decision habit # optional, up to 4 words
+  steps:
+    - { label: Name an owner, note: Before the meeting }
+    - { label: Decide, highlight: true }
+    - { label: Record, note: Same day }
+  ```
+
+  ```yaml
+  diagram: tree              # a structure on two levels: 2 to 6 branches of up to 5 leaves
+  root: Decision practice
+  branches:
+    - { label: The rule, leaves: [One owner per decision, Named in the invitation] }
+    - { label: The log, highlight: true, leaves: [Decision and reasons] }
+  ```
+
+  A label has at most 4 words, a note at most 8; at most one step or branch is highlighted. In a narrow place a cycle is drawn as a vertical loop, with a line returning to its first step. Pick the form by the idea: an order is a `flow`, a habit that returns to its start is a `cycle`, a whole made of parts is a `tree`. Anything else (a matrix, a timeline, a comparison) already has its own page.
+- **Alt text** describes what the image shows, for a reader who cannot see it: what is in the picture, or what the chart says. It is required with every image, at least three words.
+- **Resolution** is checked at build: a photograph must keep enough pixels for its printed size.
+
+## Body text
+
+Markdown outside the blocks is body text. In portrait it flows across as many pages as it needs. Landscape documents have none: every idea is a `text` page.
+
+- **After `first`, `feature` and `appendix`**, body text continues on the same page. After any other block, it starts a new `body` page.
+- **Headings:** `##` and `###` only, never `#`. In Report and Deck a section opens with a `divider` block; in the other templates, `##` marks a topic within the text.
+- **Inline figures:** an image on its own line, with its caption as the image text, and an optional source as the title: `![Decisions with one owner closed in half the time](assets/owners.svg "Source: decision log, 2026")`.
+- **Lists:** bullet and numbered lists are allowed.
+- **Slides hold fewer words than pages.** Slides are read across a room: nothing the audience reads is set below 20 pt, so many fields have a lower limit in landscape documents (the validator says "at most N on a slide"); `docs/pages.md` lists them. On slides, a chart takes at most 6 bars (5 in a pair, 4 beside text); a flow at most 4 steps; a cycle shows its steps without notes; a tree at most 3 branches of 2 leaves, branch labels of 3 words and leaves of 4; a diagram beside text at most 3 steps, without notes; a matrix is 2×2 or 3×3. Text beside an exhibit has a shorter limit than the same field without one ("beside an exhibit on a slide").
+- **One divider design per document.** Every section opens the same way: all `solid`, or all `image`.
+- **One accent per page.** In a matrix, mark the item the note talks about with `highlight: true`; it alone carries the accent. In a pair of charts, where the line chart carries the accent, mark the item the heading names in the other chart with `emphasis: true`: medium weight, no accent. Options take one `recommended: true`, and the two charts of a pair share one highlight.
+- **Line breaks in titles.** Griffe ties short words ("of", "in", "the") to the word after them, so a title never ends a line on one. You never type a line break.
+- **Portraits:** a `profiles` page shows at most 4 people with portraits, or 6 without.
+- **Never cite a page number in the text.** The same document builds in several formats, and pages move between them. Refer to what a page holds instead: "the first exercise", "the timeline".
+- **Give each stretch of body text room.** Every block starts a new page, so a stretch of two short paragraphs between blocks leaves a page mostly empty. In reports and editorials, write at least half a page between blocks, or fold the thought into the block's own text.
+- **Margin notes:** footnote syntax, `[^1]`, with the definition `[^1]: …` anywhere in the same stretch of body text, usually right after the paragraph that cites it. Notes sit in the margin column on A4 and Letter, and at the foot of the page on Pocket.
+- **Tables:** pipe tables with short cells, at most 12 words each. Longer entries belong on a `list` page. A paragraph directly after a table that starts with `Source:` is printed as the table's source line.
+- **Not allowed:** raw HTML, `#` headings, `####` and deeper, and Mermaid blocks.
+- **Charts and diagrams are files.** Write them as YAML (see Images) and place them as inline figures, on `figure` pages or as exhibits. A ready-made SVG works too; a figure is always a file.
+
+## Validate, fix, build
+
+```
+uv run python core/document.py my-report/document.md     # check: every issue with its line and fix (--json for data)
+uv run python core/build.py my-report/document.md        # check, then build a PDF for every format in the front matter
+uv run python core/preview.py my-report/build/document-a4.pdf   # the pages as one picture, to look at
+```
+
+The build refuses a document that fails the check. Every issue states the line, the page, the problem and the fix:
+
+```
+document.md:31  divider  unknown field `subtitle`
+    → use one of: `id`, `lead`
+document.md:48  timline  unknown page `timline`
+    → did you mean `timeline`?
+document.md:65  options  `items[1].values` has 2 values for 3 criteria
+    → give one value per criterion, in the same order
+```
+
+There are no warnings. If something is worth saying it is an error, so the agent never has to decide whether to act on a message.
+
+After layout, the build prints one line a format, then what it found on the pages:
+
+```
+my-report/build/document-pocket.pdf [pocket]: 18 pages
+   ✗ page 9: content is 6.2 mm taller than its place
+   · copy: page 15: “Read the files, meet everyone involved.”: no clean break in this column: a line stays short
+   · thin: page 12: the page uses 16% of its field
+```
+
+| Mark | Means | Do |
+|---|---|---|
+| `✗` | The build stops: a page cannot hold its content, a drawing or a photograph failed, or the audit found a fault | Change what the line names, build again |
+| `· copy` | A short text sets with a short line | Reword it by a word or two, build again |
+| `· thin` | A page uses little of its field, or carries only the end of the text before it | Allowed; add or cut copy if it reads badly |
+
+Four things can be changed when content does not fit, in this order: **the copy** (shorten, split, reword), **the page kind** (the validator and the reference name the page that holds more), **the template** (a brief that grows becomes a report), **the picture** (crop or remake it for its frame). Type is never shrunk and a page is never edited to fit one document.
+
+The document is finished when the build prints no `✗` and no `· copy` line. `--strict` makes a copy note stop the build too: the examples are built that way.
+
+- **Lines** point at the field or list item concerned.
+- **Indexes count from 1:** `items[3]` is the third item.
+- **Words** are counted as runs of characters separated by spaces; a link counts by its visible text.
+
+### What the validator checks
+
+1. Front matter: required fields, the template, the brand folder, formats that share one orientation.
+2. Each block: known page, variant, required and unknown fields, types, word, item and character limits.
+3. Assets: the file exists inside the folder, the format is supported, and photographs use the five allowed ratios.
+4. The template recipe: pages in the allowed order.
+5. Rhythm: no two identical pages in a row, except `body`, `table` and `appendix`, which may run on; per-section limits (one statement and one image).
+6. Body text: headings, inline figures with captions, short table cells, no raw HTML.
+
+The build adds the checks that need layout: page count, single-word last lines, fonts, and image resolution.
+
+## How the syntax evolves
+
+- **`griffe: 1` pins the syntax.** A document always declares the version it was written for, and the validator refuses versions it does not know.
+- **The registry, not the parser, defines pages.** A new page type is an entry in `core/pages.yaml` plus its page in `templates/griffe.typ`. A new template is an entry in `core/templates.yaml`. The parser stays unchanged.
+- **Additive changes keep the version.** New pages, new variants and new optional fields keep a version-1 document valid.
+- **Breaking changes raise the version.** Renaming, removing or tightening a field raises the version.
+- **The reference is generated.** `pages.md` is rebuilt from the registry, so the agent's documentation and the validator are always the same thing.

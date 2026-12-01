@@ -1,0 +1,35 @@
+{
+ "examples/brief/build/document-a4.pdf": {},
+ "examples/brief/build/document-letter.pdf": {},
+ "examples/brief/build/document-pocket.pdf": {},
+ "examples/deck/build/document-s169.pdf": {},
+ "examples/editorial/build/document-a4.pdf": {},
+ "examples/editorial/build/document-pocket.pdf": {},
+ "examples/handout/build/document-a4.pdf": {},
+ "examples/handout/build/document-letter.pdf": {},
+ "examples/handout/build/document-pocket.pdf": {},
+ "examples/letter/build/document-a4.pdf": {},
+ "examples/letter/build/document-letter.pdf": {},
+ "examples/letter/build/document-pocket.pdf": {},
+ "examples/northwind/build/document-a4.pdf": {
+  "Q5": 1
+ },
+ "examples/northwind/build/document-pocket.pdf": {},
+ "examples/proposition-l/build/document-s169.pdf": {},
+ "examples/proposition/build/document-a4.pdf": {
+  "Q5": 1
+ },
+ "examples/proposition/build/document-letter.pdf": {
+  "Q5": 1
+ },
+ "examples/proposition/build/document-pocket.pdf": {},
+ "examples/report/build/document-a4.pdf": {
+  "Q5": 1
+ },
+ "examples/report/build/document-pocket.pdf": {},
+ "tests/library-l/build/document-s169.pdf": {},
+ "tests/library/build/document-a4.pdf": {
+  "Q5": 5
+ },
+ "tests/library/build/document-pocket.pdf": {}
+}

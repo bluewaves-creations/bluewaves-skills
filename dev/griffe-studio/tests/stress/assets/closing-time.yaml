@@ -1,0 +1,5 @@
+type: bar
+unit: days
+items:
+  - { label: Shared ownership, value: 9 }
+  - { label: Single owner, value: 4, highlight: true }

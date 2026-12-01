@@ -1,0 +1,33 @@
+{
+  "eval_id": 2,
+  "model": "claude-sonnet-5-5",
+  "prompt": "need a one-pager for maria santos (CEO, Northwind) recommending we pilot the single-owner rule at Field and Depot from December, then every site in March if closing times fall. key number: shared decisions take 9 days to close, single-owner ones 4. from me, Bertrand Dour. pdf please, in folder pilot-brief",
+  "graded_by": "the authoring session: mechanical checks (validator, page count, embedded fonts, image ratio, a diff of the skill's files, the page's own CSS) and a reading of the output; no blind judge",
+  "assertion_results": [
+    {
+      "text": "pilot-brief/document.md declares `template: brief` and `core/document.py` prints ok for it",
+      "passed": true,
+      "evidence": "template: brief; validator prints ok"
+    },
+    {
+      "text": "pilot-brief/build/ holds at least one PDF, of one or two pages",
+      "passed": true,
+      "evidence": "document-a4.pdf, 1 page"
+    },
+    {
+      "text": "the last build printed no line starting with ✗",
+      "passed": true,
+      "evidence": "last build '1 page ok'"
+    },
+    {
+      "text": "the figures 9 days and 4 days appear, and no other figure was invented",
+      "passed": true,
+      "evidence": "9 and 4 days only; the reply lists what it left out for lack of material"
+    },
+    {
+      "text": "any chart in the document is a YAML data file placed as an image, not a picture drawn by other means",
+      "passed": true,
+      "evidence": "assets/closing-time.yaml placed as an image"
+    }
+  ]
+}

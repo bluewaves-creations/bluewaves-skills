@@ -1,0 +1,41 @@
+"""Bluewaves — Griffe Studio · the words a page prints of its own (labels, column heads, "cont."), by language.
+
+Copy is the author's; these are the few words the templates add around it. One table for every build.
+"""
+
+WORDS = {
+    "en": dict(fees_label="Fees", plan_label="Plan", continued="cont.", brief="Brief", letter="Letter", memo="Memo", handout="Handout", to="To", from_="From", cc="Copy", subject="Subject", for_="For", investment="Investment", phase="Phase", fee="Fee", total="Total", valid_until="Valid until", exercise="Exercise", answer="Your answer", text="Point", about="About this report", client="Client", date="Date", version="Version", confidentiality="Confidentiality",
+               authors="Authors", distribution="Distribution", contents="Contents", summary="Summary", figures="Key figures",
+               exhibit="Exhibit", table="Table", timeline="Timeline", method="Method", matrix="Matrix", next="Next steps",
+               action="Action", owner="Owner", due="Due", appendix="Appendix", options="Options", recommended="Recommended",
+               list="Entries", people="People", case="Case", context="Context", action_taken="Action", result="Result",
+               voice="Voice", in_this={"report": "In this report", "proposition": "In this proposal"}, in_this_any="In this document", source="Source", colophon="Set in Newsreader and Inter. Composed with Bluewaves — Griffe Studio."),
+    "fr": dict(fees_label="Budget", plan_label="Plan", continued="suite", brief="Note", letter="Lettre", memo="Mémo", handout="Support", to="À", from_="De", cc="Copie", subject="Objet", for_="Pour", investment="Investissement", phase="Phase", fee="Honoraires", total="Total", valid_until="Valable jusqu’au", exercise="Exercice", answer="Votre réponse", text="Point", about="À propos de ce rapport", client="Client", date="Date", version="Version", confidentiality="Confidentialité",
+               authors="Auteurs", distribution="Diffusion", contents="Sommaire", summary="Synthèse", figures="Chiffres clés",
+               exhibit="Illustration", table="Tableau", timeline="Calendrier", method="Méthode", matrix="Matrice", next="Prochaines étapes",
+               action="Action", owner="Responsable", due="Échéance", appendix="Annexe", options="Options", recommended="Recommandé",
+               list="Entrées", people="Équipe", case="Référence", context="Contexte", action_taken="Action", result="Résultat",
+               voice="Témoignage", in_this={"report": "Dans ce rapport", "proposition": "Dans cette proposition"}, in_this_any="Dans ce document", source="Source", colophon="Composé en Newsreader et Inter avec Bluewaves — Griffe Studio."),
+    "pt": dict(fees_label="Orçamento", plan_label="Plano", continued="cont.", brief="Nota", letter="Carta", memo="Memorando", handout="Material", to="Para", from_="De", cc="Cópia", subject="Assunto", for_="Para", investment="Investimento", phase="Fase", fee="Honorários", total="Total", valid_until="Válido até", exercise="Exercício", answer="A sua resposta", text="Ponto", about="Sobre este relatório", client="Cliente", date="Data", version="Versão", confidentiality="Confidencialidade",
+               authors="Autores", distribution="Distribuição", contents="Índice", summary="Síntese", figures="Números-chave",
+               exhibit="Figura", table="Tabela", timeline="Calendário", method="Método", matrix="Matriz", next="Próximos passos",
+               action="Ação", owner="Responsável", due="Prazo", appendix="Anexo", options="Opções", recommended="Recomendado",
+               list="Entradas", people="Equipa", case="Caso", context="Contexto", action_taken="Ação", result="Resultado",
+               voice="Testemunho", in_this={"report": "Neste relatório", "proposition": "Nesta proposta"}, in_this_any="Neste documento", source="Fonte", colophon="Composto em Newsreader e Inter com Bluewaves — Griffe Studio."),
+}
+
+
+MONTHS = {"en": "January February March April May June July August September October November December",
+          "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
+          "pt": "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro"}
+
+
+def words(lang):
+    return WORDS.get(str(lang).split("-")[0], WORDS["en"])
+
+
+def human_date(iso, lang="en"):
+    """a date written out, its parts held together: 20 November 2026"""
+    names = MONTHS.get(str(lang).split("-")[0], MONTHS["en"]).split()
+    p = str(iso).split("-")
+    return f"{int(p[2])}\u00a0{names[int(p[1]) - 1]}\u00a0{p[0]}" if len(p) == 3 else str(iso)

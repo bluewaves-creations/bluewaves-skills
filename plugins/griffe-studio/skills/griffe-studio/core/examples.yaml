@@ -1,0 +1,279 @@
+# Bluewaves — Griffe Studio · one worked example per page (and per variant where they differ)
+#
+# Rendered into docs/pages.md and validated by tools/test_registry.py: an example that breaks
+# the registry fails the test, so the documentation can never drift from the validator.
+# Each entry is the content of a block, written exactly as an agent writes it between the fences.
+
+cover:
+  - |
+    variant: image
+    image: assets/harbour.jpg
+    alt: A quiet harbour at dawn, boats moored in still water
+  - |
+    variant: type
+
+title:
+  - |
+    distribution: Board members and the leadership team
+
+contents:
+  - ""
+
+first:
+  - |
+    variant: brief
+    for: Maria Santos, Chief Executive
+    from: Bertrand Dour, Bluewaves
+    lead: Adopt the single-owner rule at two pilot sites in December, then everywhere from March if closing times fall.
+  - |
+    variant: letter
+    to:
+      - Maria Santos
+      - Northwind Cooperative
+      - Rua do Norte 12, 2655 Ericeira
+    subject: Confirming the field study
+    signature:
+      name: Bertrand Dour
+      role: Founder, Bluewaves
+  - |
+    variant: memo
+    to: [Leadership team]
+    from: Operations
+    cc: [Site leads]
+    subject: New one-page note template
+  - |
+    variant: handout
+    session: Decision practice, workshop 1
+    lead: Today we map one real decision from question to record.
+
+divider:
+  - |
+    variant: solid
+    title: How teams decide
+    lead: Three patterns that separate fast teams from stuck ones.
+  - |
+    variant: image
+    title: What to change
+    image: assets/portrait.jpg
+    alt: Hands sorting printed notes on a workshop table
+
+back:
+  - |
+    closing: Thank you for your trust.
+    contact:
+      - Bluewaves
+      - hello@bluewaves.boutique
+    legal: This report is confidential and intended for the Northwind board.
+
+text:
+  - |
+    title: Ownership comes first
+    text: Decisions stall where ownership is shared and nobody holds the final word. The fastest teams name one owner before the meeting starts.
+
+feature:
+  - |
+    title: Notes from the harbour
+    lead: Eighteen months with the teams who load, sail and repair, and what they taught us.
+    image: assets/harbour.jpg
+    alt: A quiet harbour at dawn, boats moored in still water
+
+summary:
+  - |
+    title: What we found
+    items:
+      - Decisions stall wherever ownership is shared.
+      - Teams that write their reasoning first decide in half the time.
+      - Most rework traces back to a decision that was never recorded.
+
+statement:
+  - |
+    variant: quote
+    text: We never lacked information. We lacked someone whose job it was to decide.
+    attribution:
+      name: Site lead
+      role: Northwind Field Operations
+  - |
+    variant: thesis
+    text: Decide once, write it down, move on.
+
+appendix:
+  - |
+    variant: sources
+    title: Sources
+  - |
+    variant: glossary
+    title: Glossary
+    terms:
+      - term: Decision owner
+        definition: The one person who makes the final call.
+      - term: Pre-read
+        definition: The one-page note circulated a day before the meeting.
+
+figure:
+  - |
+    variant: single
+    title: Decisions with one owner close in half the time
+    image: assets/chart.yaml
+    alt: Bar chart of median days to close a decision, 9 shared against 4 with one owner
+    source: Northwind decision log, 2025–2026
+  - |
+    variant: single
+    title: Four stages; the pilot is where the practice proves itself
+    image: assets/diagram.yaml
+    alt: Flow diagram of four stages, from listening to hand over, with the pilot highlighted
+  - |
+    variant: pair
+    title: Harbour decides faster and redoes less
+    figures:
+      - image: assets/chart.svg
+        alt: Median closing days by site, Harbour lowest at 4
+        caption: Median days to close
+      - image: assets/chart.svg
+        alt: Share of rework by site, Harbour lowest
+        caption: Share of rework
+    source: Northwind decision log, 2025–2026
+
+image:
+  - |
+    image: assets/harbour.jpg
+    alt: A quiet harbour at dawn, boats moored in still water
+  - |
+    image: assets/workshop.jpg
+    alt: Hands sorting printed notes on a workshop table
+    caption: Preparing the one-page note.
+
+numbers:
+  - |
+    title: Where the time goes
+    items:
+      - value: 46%
+        label: of meetings end without a decision
+        source: Meeting audit, n = 312
+      - value: 9 days
+        label: median wait when decisions are shared
+      - value: 2.25×
+        label: faster when one person decides
+        source: 9 days against 4
+
+matrix:
+  - |
+    variant: 3x3
+    title: Risks of the rollout
+    x: { label: Likelihood, low: Low, high: High }
+    y: { label: Impact, low: Low, high: High }
+    items:
+      - { label: Owners overloaded, x: 2, y: 3, highlight: true }
+      - { label: Log lags, x: 3, y: 2 }
+      - { label: Paperwork creep, x: 1, y: 2 }
+    note: Overloaded owners are the risk to watch.
+
+table:
+  - |
+    title: Decisions by site, 2025–2026
+    columns: [Site, Decisions, Median days, In meeting]
+    rows:
+      - [Harbour, 142, 4, 78%]
+      - [Field, 98, 9, 44%]
+    source: Northwind decision log
+
+timeline:
+  - |
+    title: Rollout
+    items:
+      - date: Dec 2026
+        title: Pilot at two sites
+        text: Field and Depot test the practice.
+      - date: Mar 2027
+        title: All sites
+      - date: Jun 2027
+        title: First audit
+
+steps:
+  - |
+    title: Three changes, in order
+    items:
+      - title: Name one owner
+        text: Every decision gets a single owner, named in the invitation.
+      - title: Write it first
+        text: The owner circulates a one-page note a day ahead.
+      - title: Record the call
+        text: The decision and its reasons are logged the same day.
+
+options:
+  - |
+    title: Three ways to engage
+    criteria: [Duration, Sites, Price]
+    items:
+      - name: Essential
+        summary: Designed with you.
+        values: [8 weeks, 1 site, "€38,000"]
+      - name: Practice
+        summary: Design, pilot, rollout.
+        values: [6 months, 4 sites, "€96,000"]
+        recommended: true
+
+list:
+  - |
+    title: Field notebooks
+    items:
+      - meta: Notebook 3 · March 2026
+        title: The pause before the answer
+        text: What people say after the meeting, never in the minutes.
+      - meta: Notebook 4 · April 2026
+        title: Two owners, no decision
+
+profiles:
+  - |
+    title: The team
+    people:
+      - name: Bertrand Dour
+        role: Founder, Bluewaves
+        bio: Board advisor; leads decision and governance programmes.
+        image: assets/portrait.jpg
+        alt: Portrait of Bertrand Dour, smiling, in a white shirt
+      - name: Érica
+        role: Master Builder
+        bio: Designs the working rituals and coaches the teams.
+        image: assets/portrait.jpg
+        alt: Portrait of Érica in a denim jacket by a window
+
+case:
+  - |
+    title: Decisions that close in five days
+    client: A retail cooperative
+    context: Decisions bounced between regions and the centre for 14 days.
+    action: One owner per decision and a shared log, coached.
+    result: Closing fell to 5 days, and rework by a third.
+
+investment:
+  - |
+    title: Investment
+    phases:
+      - { name: Listen, fee: "€18,000" }
+      - { name: Shape, fee: "€22,000" }
+      - name: Pilot
+        fee: €31,000
+        text: Two sites.
+    total: €71,000
+    terms: Excluding VAT. Travel at cost. 30% at signature, the rest by phase.
+    valid_until: 2026-12-31
+
+actions:
+  - |
+    title: Next steps
+    items:
+      - action: Appoint owners for the twelve open decisions
+        owner: Leadership team
+        date: 2026-11-20
+      - action: Publish the one-page note template
+        owner: Operations
+        date: 27 Nov 2026
+
+exercise:
+  - |
+    title: Map one decision
+    prompt: Pick a decision your team made last month. Who owned it, and where is it written down?
+    instructions:
+      - Write the decision in one sentence.
+      - Name the person who made the final call.
+    lines: 8
