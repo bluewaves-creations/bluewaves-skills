@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the measured criteria never get worse.
 
-    uv run python tools/test_measures.py [--update]
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_measures.py [--update]
 
 Reads every example and library PDF already built (tools/build_all.sh), measures it (core/measure.py) and compares
 each document's count of misses per criterion with tests/measures.json. A count that rises fails the test and lists
@@ -10,17 +10,19 @@ it only ever moves down, so a fix that moves one page onto the system can never 
 import glob, json, os, sys
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools")); sys.path.insert(0, os.path.join(ROOT, "core"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import where
+from where import SKILL, WORKSHOP
+sys.path.insert(0, os.path.join(SKILL, "core"))
 import measure
 
-BASE = os.path.join(ROOT, "tests", "measures.json")
+BASE = os.path.join(WORKSHOP, "tests", "measures.json")
 
 
 def pdfs():
-    out = sorted(glob.glob(os.path.join(ROOT, "examples", "*", "build", "document-*.pdf")))
-    out += sorted(glob.glob(os.path.join(ROOT, "tests", "library", "build", "document-*.pdf")))
-    out += sorted(glob.glob(os.path.join(ROOT, "tests", "library-l", "build", "document-*.pdf")))
+    out = sorted((p for e in where.examples() for p in glob.glob(os.path.join(e, "build", "document-*.pdf"))), key=where.rel)
+    out += sorted(glob.glob(os.path.join(WORKSHOP, "tests", "library", "build", "document-*.pdf")))
+    out += sorted(glob.glob(os.path.join(WORKSHOP, "tests", "library-l", "build", "document-*.pdf")))
     fresh = max(os.path.getmtime(p) for p in out) - 3600   # what the last build made (a file an hour older is left over)
     return [p for p in out if "/broken/" not in p and os.path.getmtime(p) > fresh]
 
@@ -29,7 +31,7 @@ def main():
     base = json.load(open(BASE)) if os.path.isfile(BASE) else {}
     now, worse, better, detail = {}, [], [], {}
     for p in pdfs():
-        key = os.path.relpath(p, ROOT)
+        key = where.rel(p)
         found = measure.measure(p); counts = {}
         for cid, _, _ in found: counts[cid] = counts.get(cid, 0) + 1
         now[key] = counts; detail[key] = found
@@ -46,7 +48,7 @@ def main():
     if "--update" in sys.argv or not base:
         merged = {k: {c: min(v, base.get(k, {}).get(c, v)) if base else v for c, v in now[k].items()} for k in now}
         if "--update" in sys.argv and not worse: merged = now
-        json.dump(merged, open(BASE, "w"), indent=1, sort_keys=True); print(f"baseline written: {os.path.relpath(BASE, ROOT)}")
+        json.dump(merged, open(BASE, "w"), indent=1, sort_keys=True); print(f"baseline written: {os.path.relpath(BASE, WORKSHOP)}")
     total = sum(sum(c.values()) for c in now.values())
     print(f"{total} measured misses across {len(now)} documents" + ("" if not worse else f"; {len(worse)} criteria got worse"))
     return 1 if worse else 0

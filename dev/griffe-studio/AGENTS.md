@@ -13,7 +13,8 @@ passes its gates, and a house's own brand never leaves the house.
 ## Stack
 - Python ≥ 3.11 under uv (`uv.lock` pins all; the workshop and CI on `.python-version`, 3.14); Typst 0.15.2 as a wheel, no system libraries.
 - PyMuPDF < 2, Pillow, fontTools, PyYAML, markdown-it-py (+ mdit-py-plugins).
-- The skill: Agent Skills standard (`SKILL.md` at the root is the product).
+- The skill: Agent Skills standard; `plugins/griffe-studio/skills/griffe-studio/` is the product and ships whole.
+  This workshop is `dev/griffe-studio/`; `tools/where.py` names both, a path in these docs is in one or the other.
 - Constraint: uv only, never pip. Fonts shipped are OFL only (`brands/neutral/fonts/`).
 
 ## Documentation
@@ -50,8 +51,10 @@ if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys
 
 ## Gates
 Green means exit 0, evidence pasted. All gates, end of every task.
-- Test: `uv run python tools/test_all.py` — every suite (`--quick` mid-task only)
-- Package: `uv run python tools/package.py` · `uvx --from skills-ref==0.1.1 agentskills validate dist/griffe-studio`
+From the repo root, in the skill's locked env (`uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14`):
+- Test: `<env> python dev/griffe-studio/tools/test_all.py` — every suite (`--quick` mid-task only)
+- Package: `<env> python dev/griffe-studio/tools/package.py` ·
+  `uvx --from skills-ref==0.1.1 agentskills validate dev/griffe-studio/dist/griffe-studio`
 
 ## Flow
 Announce the active skill ("→ implement, task 2.1"). Route by state:
@@ -87,6 +90,6 @@ and review — never the gates. A page's look is behavior; dep bumps never quali
 - "The spec surely meant…" → propose a delta; validation is human.
 
 ## Ledgers
-Craftsman ledgers live in `craft/` — root SKILL.md is the product.
+Craftsman ledgers live in `craft/` — the skill folder's SKILL.md is the product.
 craft/SPEC.md what must be true (I validate; verify ticks) · craft/PLAN.md path,
 batches, gaps · craft/ADR.md decisions and dead ends · git log: one typed commit per task.

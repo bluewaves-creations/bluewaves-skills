@@ -69,10 +69,11 @@ template is: the same check, made the same way, on every content the validator l
 Their counts are kept in `tests/jigs/baseline.json` and may only fall. Their findings are grouped by cause: one
 cause usually shows on many pages, and it is fixed once.
 
-    uv run python tools/check.py "what changed"          # every example, about twenty seconds
-    uv run python tools/check.py "what changed" --jigs   # and the fixtures, about four minutes
-    uv run python tools/jigs.py ladder --list --sheets   # one fixture, every finding, contact sheets
-    uv run python tools/check.py "what changed" --accept # take the current layout as the accepted one
+    # from the repository's root, in the skill's own environment
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py "what changed"          # every example, about twenty seconds
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py "what changed" --jigs   # and the fixtures, about four minutes
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/jigs.py ladder --list --sheets   # one fixture, every finding, contact sheets
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py "what changed" --accept # take the current layout as the accepted one
 
 Each run of the scoreboard also names the pages that moved since the accepted layout (`tests/accepted.json`), so a
 change to a template shows where it landed before any eye is asked.
@@ -99,10 +100,13 @@ So the promise to an author is this: the build lays the document out, or says pr
 
 ## The skill
 
-The repository is the skill's source. `SKILL.md` at its root tells an agent what to do; the engine, the neutral
-brand, four guides and one example a template go with it. `tools/package.py` writes the installable copy and its
-archive, and refuses to if a shipped guide names a file the package does not hold. Everything in `tools/` and
-`tests/` stays in the workshop.
+The skill's folder, `plugins/griffe-studio/skills/griffe-studio/`, is the skill as it installs: `SKILL.md` at its root
+tells an agent what to do; the engine, the neutral brand, four guides and one example a template sit beside it, and
+nothing else (`tools/test_package.py` holds every file git keeps there to the package's list). The workshop lives in
+`dev/griffe-studio/`: everything in `tools/` and `tests/`, the standard, these notes. `tools/where.py` names the two
+folders, and a path the docs give (`examples/northwind`, `docs/pages.md`) is found in whichever holds it.
+`tools/package.py` writes the installable copy and its archive, and refuses to if a shipped guide names a file the
+package does not hold.
 
 Whether the skill earns its place is a separate question from whether the pages are right, and it has its own
 record in `evals/`: the cases an agent is given, the queries that should and should not load the skill, and the

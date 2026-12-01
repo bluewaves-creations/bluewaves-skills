@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · validator corpus: every common mistake gets a precise message, a line and a fix.
 
-    uv run python tools/test_validator.py [-v]
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_validator.py [-v]
 
 Cases live in tests/validator/cases.yaml. For each, the first issue must contain the expected message and fix,
 every issue must point at a line and carry a fix, and a case marked ok must pass. The validator is the agent's
@@ -10,8 +10,9 @@ import os, sys, shutil, tempfile
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 import yaml
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "core"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from where import SKILL, WORKSHOP
+sys.path.insert(0, os.path.join(SKILL, "core"))
 import document as D
 
 FRONT = {"griffe": 1, "template": "report", "brand": "neutral", "formats": ["a4"], "lang": "en",
@@ -21,10 +22,10 @@ ORDER = ("cannot come", "ends too early", "pages in a row", "in one section", "o
 
 def assets(d):
     a = os.path.join(d, "assets"); os.makedirs(a, exist_ok=True)
-    lib = os.path.join(ROOT, "tests", "library", "assets")
+    lib = os.path.join(WORKSHOP, "tests", "library", "assets")
     shutil.copy(os.path.join(lib, "harbour.jpg"), os.path.join(a, "harbour.jpg"))
     shutil.copy(os.path.join(lib, "erica.jpg"), os.path.join(a, "portrait.jpg"))
-    shutil.copy(os.path.join(ROOT, "examples", "broken", "assets", "odd.jpg"), os.path.join(a, "odd.jpg"))
+    shutil.copy(os.path.join(WORKSHOP, "examples", "broken", "assets", "odd.jpg"), os.path.join(a, "odd.jpg"))
     shutil.copy(os.path.join(lib, "closing-time.yaml"), os.path.join(a, "chart.yaml"))
     w = lambda n, s: open(os.path.join(a, n), "w", encoding="utf-8").write(s)
     w("bad-chart.yaml", "type: bar\nitems:\n  - { label: Harbour, value: 4 days }\n  - { label: Field, value: 9 days }\n")
@@ -37,7 +38,7 @@ def assets(d):
 
 
 def run(verbose=False):
-    cases = yaml.safe_load(open(os.path.join(ROOT, "tests", "validator", "cases.yaml"), encoding="utf-8"))
+    cases = yaml.safe_load(open(os.path.join(WORKSHOP, "tests", "validator", "cases.yaml"), encoding="utf-8"))
     fails = []
     with tempfile.TemporaryDirectory() as d:
         assets(d)

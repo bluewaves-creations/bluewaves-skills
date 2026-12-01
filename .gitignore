@@ -31,3 +31,16 @@ build/
 
 # Claude Code: personal settings stay local
 .claude/settings.local.json
+
+# Griffe Studio: a house's own brand is kept outside; one dropped into the skill's brands/ is never committed
+plugins/griffe-studio/skills/griffe-studio/brands/*
+!plugins/griffe-studio/skills/griffe-studio/brands/neutral/
+# its workshop's runs: brand copies, limits, fixtures under another brand, brand kits, previews, the package
+dev/griffe-studio/tests/brands/
+dev/griffe-studio/tests/limits/
+dev/griffe-studio/tests/jigs/build-*/
+dev/griffe-studio/my-brands/
+dev/griffe-studio/brand-kit*/
+plugins/griffe-studio/skills/griffe-studio/my-brands/
+plugins/griffe-studio/skills/griffe-studio/brand-kit*/
+preview/

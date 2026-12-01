@@ -1,12 +1,14 @@
 """Bluewaves — Griffe Studio · docs/pages.md, generated from core/pages.yaml and core/templates.yaml.
 
-    uv run python tools/gen_reference.py              # writes docs/pages.md
-    uv run python tools/gen_reference.py other.md     # writes elsewhere (the docs test compares the two)
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/gen_reference.py              # writes the skill's docs/pages.md
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/gen_reference.py other.md     # writes elsewhere (the docs test compares the two)
 
 The reference is never edited by hand, so it cannot drift from the validator."""
 import os, sys
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "core"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from where import SKILL
+sys.path.insert(0, os.path.join(SKILL, "core"))
 import document as d
 import yaml
 EXAMPLES = yaml.safe_load(open(os.path.join(os.path.dirname(d.CORE), "core", "examples.yaml"), encoding="utf-8"))

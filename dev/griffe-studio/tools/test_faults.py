@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · do the tools see a fault that is there?
 
-    uv run python tools/test_faults.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_faults.py
 
 A measuring tool that passes a page it cannot read is worse than no tool (the measure tool once read a display face
 it could not resolve as faultless). This test plants one known fault at a time in two clean pages
@@ -10,8 +10,9 @@ reported under its own criterion. Run it whenever a tool, a font or the engine c
 import json, os, sys
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools")); sys.path.insert(0, os.path.join(ROOT, "core"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from where import SKILL, WORKSHOP
+sys.path.insert(0, os.path.join(SKILL, "core"))
 import typst
 import audit, measure, build
 
@@ -32,14 +33,14 @@ FAULTS = {"q1": "Q1", "q2": "Q2", "q3": "Q3", "q4": "Q4", "q5": "Q5", "q6": "Q6"
 
 
 def run():
-    out = os.path.join(ROOT, "tests", "faults", "build"); os.makedirs(out, exist_ok=True)
-    built = build.build(os.path.join(ROOT, "examples", "proposition", "document.md"), formats=["a4"], quiet=True)   # the scale and the brand, as data
+    out = os.path.join(WORKSHOP, "tests", "faults", "build"); os.makedirs(out, exist_ok=True)
+    built = build.build(os.path.join(SKILL, "examples", "proposition", "document.md"), formats=["a4"], out=os.path.join(out, "proposition"), quiet=True)   # the scale and the brand, as data, built beside the fixture: one root holds both
     data = build.rooted(built[0]["pdf"][:-4] + ".json")
     fonts = build.brands.load("neutral").fonts_dir
     fails = []
     for fault in ["none"] + list(FAULTS):
         pdf = os.path.join(out, f"{fault}.pdf")
-        typst.compile(os.path.join(ROOT, "tests", "faults", "faults.typ"), output=pdf, root=ROOT, font_paths=[fonts], ignore_system_fonts=True,
+        typst.compile(os.path.join(WORKSHOP, "tests", "faults", "faults.typ"), output=pdf, root=build._root[0], font_paths=[fonts], ignore_system_fonts=True,
                       sys_inputs={"data": data, "fault": fault, "texts": json.dumps(T)})
         short = " ".join(T["runt"] if fault == "q4" else T["hole"])
         blocks = [[T["title"], False, 1], [short, False, 1], [T["figure"], False, 1], [T["note"], True, 1], [T["odd"], False, 1],

@@ -1,7 +1,7 @@
 // Bluewaves — Griffe Studio · planted faults
 // Two pages built on the page model: a design page and running text. With no fault they are clean. Each fault breaks
 // one rule by a known amount, so the tools can be asked: do you see it? (tools/test_faults.py)
-#import "../../templates/griffe.typ": *
+#import "../../../../plugins/griffe-studio/skills/griffe-studio/templates/griffe.typ": *
 #let T = json(bytes(sys.inputs.texts))
 #let f = sys.inputs.at("fault", default: "none")
 

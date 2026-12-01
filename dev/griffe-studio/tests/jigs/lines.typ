@@ -1,7 +1,7 @@
 // Bluewaves — Griffe Studio · fixture: lines
 // Every place a short text is set in (a size, a face, a column width), each on pages of its own, holding a body of
 // texts set by the same routine the templates use (tools/jigs.py reads the result back from the PDF)
-#import "../../templates/griffe.typ": *
+#import "../../../../plugins/griffe-studio/skills/griffe-studio/templates/griffe.typ": *
 #let J = json(sys.inputs.jig)
 
 #set document(title: "Fixture: lines")

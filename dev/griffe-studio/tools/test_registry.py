@@ -3,15 +3,17 @@
 1. Every page has at least one worked example in core/examples.yaml, and every variant is shown.
 2. Every example passes the validator in each orientation its page supports.
 3. Every example document passes; the broken example fails with exactly the expected issues.
-Run: uv run python tools/test_registry.py
+Run: uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_registry.py
 """
 import os, sys, yaml
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "core"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import where
+from where import SKILL, WORKSHOP
+sys.path.insert(0, os.path.join(SKILL, "core"))
 import document as d
 
-EXAMPLES = yaml.safe_load(open(os.path.join(ROOT, "core/examples.yaml"), encoding="utf-8"))
+EXAMPLES = yaml.safe_load(open(os.path.join(SKILL, "core/examples.yaml"), encoding="utf-8"))
 fails = []
 
 for page, spec in d.PAGES.items():
@@ -25,7 +27,7 @@ for page, spec in d.PAGES.items():
         for fmt in spec["formats"]:
             orient = "portrait" if fmt == "P" else "landscape"
             blk = d.Block(page, 1, data, 1); blk.keys = {}
-            ctx = {"dir": os.path.join(ROOT, "tests"), "orientation": orient, "recipe": ""}
+            ctx = {"dir": os.path.join(WORKSHOP, "tests"), "orientation": orient, "recipe": ""}
             issues = []; d.check_block(blk, {}, "test", orient, ctx, issues)
             fails += [f"{page} example {i} ({orient}): {x.msg}" for x in issues]
     trivial = {v for v, vs in spec.get("variants", {}).items() if len(vs.get("fields", {})) <= 1}   # nothing to show beyond one field
@@ -34,10 +36,9 @@ for page, spec in d.PAGES.items():
 for page in EXAMPLES:
     if page not in d.PAGES: fails.append(f"examples.yaml: unknown page {page}")
 
-DOCS = sorted(n for n in os.listdir(os.path.join(ROOT, "examples"))
-              if os.path.isfile(os.path.join(ROOT, "examples", n, "document.md")))   # skips .DS_Store and the like
-for name in DOCS:
-    issues = d.check(os.path.join(ROOT, "examples", name, "document.md"))
+DOCS = where.examples()   # the shipped examples and the workshop's
+for folder in DOCS:
+    name = os.path.basename(folder); issues = d.check(os.path.join(folder, "document.md"))
     if name == "broken":
         if len(issues) != 19: fails.append(f"examples/broken: expected 19 issues, got {len(issues)}")
     elif issues:

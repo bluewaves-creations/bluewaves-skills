@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · a brand of one's own: found outside Griffe, and obeyed.
 
-    uv run python tools/test_brands.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_brands.py
 
 Makes a brand in a temporary folder (the neutral faces, another accent, a logo, no photographs, no dark pages, no
 accent pages, the headline's point in the accent) and a document beside it, both outside Griffe, and asks:
@@ -17,8 +17,9 @@ accent pages, the headline's point in the accent) and a document beside it, both
 import os, re, shutil, sys, tempfile
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "core")); sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from where import SKILL
+sys.path.insert(0, os.path.join(SKILL, "core"))
 
 LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 30"><rect width="30" height="30" fill="#1F5A4A"/><rect x="40" y="11" width="80" height="8" fill="#1F5A4A"/></svg>'
 DOC = """---
@@ -62,7 +63,7 @@ contact: [Own brand, own.example]
 def main():
     tmp = tempfile.mkdtemp(prefix="griffe-brand-"); fails = []
     try:
-        b = os.path.join(tmp, "brands", "own"); shutil.copytree(os.path.join(ROOT, "brands", "neutral"), b)
+        b = os.path.join(tmp, "brands", "own"); shutil.copytree(os.path.join(SKILL, "brands", "neutral"), b)
         y = open(os.path.join(b, "brand.yaml"), encoding="utf-8").read()
         y = re.sub(r"(?m)^logo:.*$", "logo: {file: logos/own.svg, width: 40, pocket: {file: logos/own.svg, width: 24}}", y)
         y = re.sub(r"(?s)capabilities:.*", "capabilities: {photography: false, graphite_pages: false, accent_fill: false}\ngestures: {headline_point: true}\n", y)
@@ -102,7 +103,7 @@ def main():
         if not said or "--brands" not in said[0]: fails.append(f"a brand that is not found does not say how to name its folder: {said}")
         os.environ["GRIFFE_BRANDS"] = os.path.join(tmp, "brands")
         # a photograph, in a brand that sets none
-        shutil.copy(os.path.join(ROOT, "examples", "report", "assets", "harbour.jpg"), os.path.join(d, "assets", "harbour.jpg"))
+        shutil.copy(os.path.join(SKILL, "examples", "report", "assets", "harbour.jpg"), os.path.join(d, "assets", "harbour.jpg"))
         open(os.path.join(d, "photo.md"), "w", encoding="utf-8").write(DOC.replace("variant: type", "variant: image\nimage: assets/harbour.jpg\nalt: A quiet harbour at dawn, boats moored in still water"))
         said = [i.msg for i in document.check(os.path.join(d, "photo.md"))]
         if not any("sets no photographs" in m for m in said): fails.append(f"a photograph in a brand that sets none is not refused: {said}")

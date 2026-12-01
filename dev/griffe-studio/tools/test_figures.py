@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · charts and diagrams at their limits, in every format and slot.
 
-    uv run python tools/test_figures.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_figures.py
 
 Every chart type and diagram form is drawn at its smallest and largest accepted size, with the longest labels
 the validators allow, in every format and every slot (column, full, half, exhibit). No label may be clipped by
@@ -9,8 +9,9 @@ its drawing or sit on another label (gate 13), and every size must be a step of 
 import os, re, sys, itertools
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "core"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from where import SKILL
+sys.path.insert(0, os.path.join(SKILL, "core"))
 import charts, diagrams, scale
 
 W = "each responsible owner writes one short note before the meeting then records the decision".split()

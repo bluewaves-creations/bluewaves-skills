@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the package: what leaves the house holds the neutral brand alone.
 
-    uv run python tools/test_package.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_package.py
 
 A house's own brand is kept outside Griffe (docs/brands.md) and never shipped: the package an agent installs, and the
 archive published beside a release, carry `brands/neutral/` and no other brand, whatever else sits in brands/;
@@ -10,19 +10,23 @@ other brand either.
 import os, shutil, subprocess, sys, tempfile, zipfile
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from where import SKILL
 import package
 
 
-def tracked():
+def files():
+    """the files git holds in the skill's folder, from its root: what an install copies"""
+    return subprocess.run(["git", "-C", SKILL, "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
+
+
+def tracked(held):
     """the brands git holds: a house's brand forced past .gitignore would be published with the repository"""
-    out = subprocess.run(["git", "-C", ROOT, "ls-files", "brands"], capture_output=True, text=True, check=True).stdout
-    return sorted({line.split("/")[1] for line in out.splitlines() if line.count("/") >= 2})
+    return sorted({p.split("/")[1] for p in held if p.startswith("brands/") and p.count("/") >= 2})
 
 
 def main():
-    held = tracked()
+    held = tracked(files())
     if held != ["neutral"]:
         print(f"the repository holds the brands {held}: the neutral brand alone is committed")
         return 1
@@ -30,10 +34,10 @@ def main():
         # a copy of the tree with a house's brand planted where a careless copy would leave it
         tree = os.path.join(tmp, "tree")
         for rel in package.KEEP:
-            src, to = os.path.join(ROOT, rel), os.path.join(tree, rel)
+            src, to = os.path.join(SKILL, rel), os.path.join(tree, rel)
             os.makedirs(os.path.dirname(to), exist_ok=True)
             shutil.copytree(src, to) if os.path.isdir(src) else shutil.copy(src, to)
-        shutil.copytree(os.path.join(ROOT, "brands", "neutral"), os.path.join(tree, "brands", "acme"))
+        shutil.copytree(os.path.join(SKILL, "brands", "neutral"), os.path.join(tree, "brands", "acme"))
         dst = package.assemble(os.path.join(tmp, package.NAME), root=tree)
         out = os.path.join(tmp, "griffe-studio.zip")
         package.archive(dst, out)

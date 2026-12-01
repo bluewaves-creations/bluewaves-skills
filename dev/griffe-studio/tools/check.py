@@ -1,7 +1,7 @@
 """Bluewaves — Griffe Studio · one command, one scoreboard.
 
-    uv run python tools/check.py ["what changed"] [--jigs] [--accept]
-    GRIFFE_BRANDS=/path/to/brands GRIFFE_BRAND=name uv run python tools/check.py ["what changed"] [--jigs] [--accept]
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py ["what changed"] [--jigs] [--accept]
+    GRIFFE_BRANDS=/path/to/brands GRIFFE_BRAND=name uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py ["what changed"] [--jigs] [--accept]
 
 Builds every example and both page libraries in every format, runs the audit and the measured criteria on each PDF, reads back what
 the pages themselves reported (content taller than its place), and prints one line per PDF. Every run is appended to
@@ -18,8 +18,11 @@ layout and its fixtures' baseline are kept with the brand, not in Griffe (docs/b
 import json, os, re, shutil, sys, time
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, "core"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import where
+from where import SKILL, WORKSHOP
+sys.path.insert(0, os.path.join(SKILL, "core"))
 import build, audit, measure
 import pymupdf
 
@@ -27,7 +30,7 @@ DOCS = ["examples/proposition/document.md", "examples/proposition-l/document.md"
         "examples/letter/document.md", "examples/handout/document.md", "examples/editorial/document.md", "examples/deck/document.md",
         "examples/northwind/document.md", "tests/library/document.md", "tests/library-l/document.md", "tests/stress/document.md"]
 BRAND = os.environ.get("GRIFFE_BRAND", "neutral"); B = build.brands.load(BRAND)
-KEPT = os.path.join(ROOT, "tests") if BRAND == "neutral" else B.record()[1]   # where this brand's record is kept
+KEPT = os.path.join(WORKSHOP, "tests") if BRAND == "neutral" else B.record()[1]   # where this brand's record is kept
 LOG = os.path.join(KEPT, "log.jsonl")
 CRIT = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"]
 
@@ -37,10 +40,10 @@ ACCEPTED = os.path.join(KEPT, "accepted.json")
 
 def docs():
     """the documents of a run: Griffe's own; under another brand, copies of them set in that brand, then the brand's own"""
-    if BRAND == "neutral": return [os.path.join(ROOT, d) for d in DOCS]
+    if BRAND == "neutral": return [where.path(d) for d in DOCS]
     out = []
     for d in DOCS:
-        src = os.path.dirname(os.path.join(ROOT, d)); dst = os.path.join(ROOT, "tests", "brands", BRAND, os.path.basename(src))
+        src = os.path.dirname(where.path(d)); dst = os.path.join(WORKSHOP, "tests", "brands", BRAND, os.path.basename(src))
         shutil.copytree(src, dst, ignore=shutil.ignore_patterns("build"), dirs_exist_ok=True)
         p = os.path.join(dst, "document.md"); s = open(p, encoding="utf-8").read()
         open(p, "w", encoding="utf-8").write(re.sub(r"(?m)^brand:.*$", f"brand: {BRAND}", s, count=1))
@@ -84,7 +87,7 @@ def run(note="", jigs=False, accept=False):
     os.makedirs(KEPT, exist_ok=True); skipped = []
     for d in docs():
         name = os.path.basename(os.path.dirname(d)); lib = name.startswith("library")
-        if BRAND != "neutral" and not d.startswith(ROOT): name += " (own)"   # the brand's own example, beside Griffe's of the same name
+        if BRAND != "neutral" and not d.startswith(WORKSHOP): name += " (own)"   # the brand's own example, beside Griffe's of the same name
         refused = [i.msg for i in build.document.check(d)]
         if any("sets no photographs" in m for m in refused): skipped.append(name); continue   # not this brand's document
         try: built = build.build(d, quiet=True, check=not lib)   # the page libraries set every kind side by side, against the order rules
@@ -120,7 +123,7 @@ def run(note="", jigs=False, accept=False):
     if skipped: print(f"  not this brand's (they set photographs, the {B.cfg.get('name', BRAND)} brand sets none): " + ", ".join(skipped))
     shifted, taken = moved(sigs, accept)
     if shifted: print("  moved since the accepted layout: " + "; ".join(f"{k} p. {', '.join(map(str, v[:8]))}{'…' if len(v) > 8 else ''}" for k, v in shifted.items()) + ("" if taken else "   (look, then --accept)"))
-    if taken: print(f"  this layout is now the accepted one ({os.path.relpath(ACCEPTED, ROOT)})")
+    if taken: print(f"  this layout is now the accepted one ({os.path.relpath(ACCEPTED, WORKSHOP)})")
     entry = {"n": n, "note": note, "total": total, "worse": worse, "rows": rows, "moved": {k: len(v) for k, v in shifted.items()}}
     if jigs:   # the fixtures: every page kind at every size of content, every place a short text stands, running text at a page's foot
         import jigs as J

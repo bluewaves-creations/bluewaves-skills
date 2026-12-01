@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the workshop's fixtures.
 
-    uv run python tools/jigs.py [ladder] [lines] [flow] [--formats=a4,pocket] [--list] [--sheets]
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/jigs.py [ladder] [lines] [flow] [--formats=a4,pocket] [--list] [--sheets]
 
 A fixture holds one kind of work in place, so the same check is made the same way every time. Each one here was
 built from a fault that came back across the review rounds. Together they ask of the templates what an example
@@ -24,16 +24,19 @@ import json, os, random, re, shutil, subprocess, sys, time, zlib
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 import yaml
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools")); sys.path.insert(0, os.path.join(ROOT, "core"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import where
+from where import SKILL, WORKSHOP
+sys.path.insert(0, os.path.join(SKILL, "core"))
 import pymupdf, typst
 import document as D, build, audit, measure, scale, balance
 
 # the brand the fixtures run under: GRIFFE_BRAND names it (and GRIFFE_BRANDS the folder it is in). The neutral brand's
 # results are Griffe's own baseline; another brand's are kept beside that brand
-BRAND = os.environ.get("GRIFFE_BRAND", "neutral"); B = build.brands.load(BRAND); build.set_root(B.dir)
-OUT = os.path.join(ROOT, "tests", "jigs", "build" if BRAND == "neutral" else f"build-{BRAND}")
-LIB = os.path.join(ROOT, "tests", "library", "assets")
+BRAND = os.environ.get("GRIFFE_BRAND", "neutral"); B = build.brands.load(BRAND)
+OUT = os.path.join(WORKSHOP, "tests", "jigs", "build" if BRAND == "neutral" else f"build-{BRAND}")
+build.set_root(B.dir, OUT)   # the fixtures, their data and the templates they import compile under one root, in every part
+LIB = os.path.join(WORKSHOP, "tests", "library", "assets")
 RUNGS = 5
 SEED = next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("--seed=")), 0)   # another draw of the ladder's words (--seed=1, 2 …): the baseline is draw 0
 ORIENT = {"a4": "P", "letter": "P", "pocket": "P", "s169": "L"}
@@ -200,7 +203,7 @@ def ladder_doc(rung, orient):
     open(path, "w", encoding="utf-8").write("---\n" + yaml.safe_dump(fm, sort_keys=False, allow_unicode=True, width=10000) + "---\n\n" + "\n".join(blocks))
     # the fixture writes what the validator accepts: a limit it breaks is the fixture's own fault, said at once
     bad = [i for i in D.check(path) if any(w in i.msg for w in (" words", " characters", " items", "people with", "is required", "unknown", "sets in"))]
-    if bad: raise SystemExit(f"{os.path.relpath(path, ROOT)}: the fixture wrote content the validator refuses:\n" + "\n".join("   " + i.text("") for i in bad[:12]))
+    if bad: raise SystemExit(f"{os.path.relpath(path, WORKSHOP)}: the fixture wrote content the validator refuses:\n" + "\n".join("   " + i.text("") for i in bad[:12]))
     return path, names, titles
 
 
@@ -307,7 +310,7 @@ def lines(slots, real, formats, show=False, sheets=False):
         jig = os.path.join(OUT, f"lines-{fmt}.json"); json.dump({"places": places, "texts": texts}, open(jig, "w"), ensure_ascii=False)
         pdf = os.path.join(OUT, f"lines-{fmt}.pdf")
         inputs = dict(root=build._root[0], font_paths=[fonts], ignore_system_fonts=True, sys_inputs={"data": build.rooted(data), "jig": build.rooted(jig)})
-        src = os.path.join(ROOT, "tests", "jigs", "lines.typ")
+        src = os.path.join(WORKSHOP, "tests", "jigs", "lines.typ")
         typst.compile(src, output=pdf, **inputs)
         json.dump({"blocks": [[t, False, 1] for m in texts.values() for t in m], "heads": [], "brand": BRAND}, open(pdf[:-4] + ".structure.json", "w"), ensure_ascii=False)
         # what each page holds: the place it tries, its blocks and their line counts, and the copy notes the page wrote
@@ -426,13 +429,13 @@ def examples(formats=None):
     import check
     slots, real = [], {"fill": [], "balance": []}
     for d in check.DOCS:
-        for b in build.build(os.path.join(ROOT, d), quiet=True, check=not d.startswith("tests/library")):
+        for b in build.build(where.path(d), quiet=True, check=not d.startswith("tests/library")):
             slots += [dict(s, fmt=b["fmt"]) for s in b["slots"]]
             for s in b["slots"]: real[s["mode"]].append(s["text"])
     return slots, real
 
 
-BASE = os.path.join(ROOT, "tests", "jigs", "baseline.json") if BRAND == "neutral" else os.path.join(B.record()[1], "fixtures.json")
+BASE = os.path.join(WORKSHOP, "tests", "jigs", "baseline.json") if BRAND == "neutral" else os.path.join(B.record()[1], "fixtures.json")
 
 
 def part(which, formats, show=False, sheets=False):
@@ -470,7 +473,7 @@ def run(which=("ladder", "lines", "flow"), formats=FORMATS, show=False, sheets=F
     for k in fell: print(f"better  {k}: {base[k]} → {counts.get(k, 0)}")
     if whole and (update or not base) and not rose:
         os.makedirs(os.path.dirname(BASE), exist_ok=True)
-        json.dump({k: v for k, v in sorted(counts.items()) if v}, open(BASE, "w"), indent=1); print(f"baseline written: {os.path.relpath(BASE, ROOT)}")
+        json.dump({k: v for k, v in sorted(counts.items()) if v}, open(BASE, "w"), indent=1); print(f"baseline written: {os.path.relpath(BASE, WORKSHOP)}")
     left = {k: v for k, v in counts.items() if v and "copy" not in k and "refuse" not in k}
     print("fixtures: " + ("nothing open" if not left else f"{sum(left.values())} open in {len(left)} counts") + (f"; {len(rose)} rose" if rose else ""))
     return counts, rose

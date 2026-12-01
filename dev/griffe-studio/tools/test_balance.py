@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · display line breaks (core/balance.py), without a full build.
 
-    uv run python tools/test_balance.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_balance.py
 
 Checks the break chooser on fixed widths, and the units a line may break between: a kept span, a no-break space and
 a tag never split. Exit status 0 when every check passes.
@@ -8,8 +8,9 @@ a tag never split. Exit status 0 when every check passes.
 import os, sys
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "core"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from where import SKILL
+sys.path.insert(0, os.path.join(SKILL, "core"))
 import balance
 
 fails = []

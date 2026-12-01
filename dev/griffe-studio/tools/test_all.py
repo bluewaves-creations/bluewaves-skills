@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · every test, in order, with one verdict.
 
-    uv run python tools/test_all.py [--quick]
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_all.py [--quick]
 
 --quick skips the two slow suites (building every example, and the limits test).
 Exit status 0 only when every suite passes.
@@ -8,7 +8,8 @@ Exit status 0 only when every suite passes.
 import os, subprocess, sys, time
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from where import WORKSHOP
 PY = [sys.executable]
 
 SUITES = [
@@ -33,7 +34,7 @@ def main():
     for name, cmd, slow in SUITES:
         if quick and slow: print(f"–  {name}: skipped (--quick)"); continue
         t = time.time()
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        r = subprocess.run(cmd, cwd=WORKSHOP, capture_output=True, text=True)
         out = (r.stdout + r.stderr).strip().splitlines()
         out = [l for l in out if "UV_NATIVE" not in l]
         mark = "✓" if r.returncode == 0 else "✗"

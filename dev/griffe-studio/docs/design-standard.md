@@ -125,7 +125,7 @@ A fault is fixed where its cause lives, at one of three levels, and a fix names 
 
 One invariant runs through the tests: **whatever the validator accepts, the build lays out to this standard, or says precisely what to change.** No page fails without saying so. An agent that follows the validator's and the build's messages reaches a finished document; a silent failure is a fault in Griffe.
 
-`uv run python tools/test_all.py` runs every suite:
+`uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_all.py` runs every suite:
 
 - **Registry and examples** (`test_registry.py`): every page has worked examples, and every example document passes.
 - **Validator messages** (`test_validator.py`): the mistakes agents make, each with its expected message, line and fix (`tests/validator/cases.yaml`).

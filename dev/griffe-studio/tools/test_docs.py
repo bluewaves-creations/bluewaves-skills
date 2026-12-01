@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the docs are tests: what an agent copies from them must work.
 
-    uv run python tools/test_docs.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_docs.py
 
 - Every document and block in docs/authoring.md passes the validator as written (template order aside, since
   the guide shows fragments).
@@ -16,12 +16,13 @@ import os, re, sys, glob, shutil, subprocess, tempfile, filecmp
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 import yaml
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "core")); sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from where import SKILL, WORKSHOP, path as find   # (`where` names a snippet's line below)
+sys.path.insert(0, os.path.join(SKILL, "core"))
 import document as D, charts, diagrams
 from test_validator import FRONT, ORDER, assets
 
-GUIDE = os.path.join(ROOT, "docs", "authoring.md")
+GUIDE = os.path.join(SKILL, "docs", "authoring.md")
 
 
 def fences(text):
@@ -41,7 +42,7 @@ def fences(text):
 
 def skill():
     """SKILL.md against the code it describes"""
-    fails, text = [], open(os.path.join(ROOT, "SKILL.md"), encoding="utf-8").read()
+    fails, text = [], open(os.path.join(SKILL, "SKILL.md"), encoding="utf-8").read()
     blocks = fences(text)
     doc = next((b for i, b, _ in blocks if i == "markdown" and b.lstrip().startswith("---")), None)
     chart = next((b for i, b, _ in blocks if i == "yaml" and "type: bar" in b), None)
@@ -56,18 +57,18 @@ def skill():
     for name, t in D.TEMPLATES.items():
         real = [f for f, o in D.FORMATS.items() if o in t]
         if said.get(name) != real: fails.append(f"SKILL.md: template `{name}` is listed with formats {said.get(name)}, the registry gives {real}")
-    lock = open(os.path.join(ROOT, "uv.lock"), encoding="utf-8").read()
+    lock = open(os.path.join(SKILL, "uv.lock"), encoding="utf-8").read()
     for name, ver in re.findall(r"([\w-]+)==([\w.]+)", text):
         m = re.search(rf'name = "{re.escape(name)}"\nversion = "([^"]+)"', lock)
         if not m or m.group(1) != ver: fails.append(f"SKILL.md: pins {name}=={ver}, uv.lock has {m.group(1) if m else 'no such package'}")
-    v = re.search(r'(?m)^\s*version: "([^"]+)"', text); pv = re.search(r'(?m)^version = "([^"]+)"', open(os.path.join(ROOT, "pyproject.toml"), encoding="utf-8").read())
+    v = re.search(r'(?m)^\s*version: "([^"]+)"', text); pv = re.search(r'(?m)^version = "([^"]+)"', open(os.path.join(SKILL, "pyproject.toml"), encoding="utf-8").read())
     if not v or not pv or v.group(1) != pv.group(1): fails.append(f"SKILL.md: version {v.group(1) if v else None}, pyproject.toml {pv.group(1) if pv else None}")
     return fails
 
 
 def licence():
     """the licence an agent, an installer and a reader each see is the one in LICENSE"""
-    read = lambda rel: open(os.path.join(ROOT, rel), encoding="utf-8").read() if os.path.exists(os.path.join(ROOT, rel)) else ""
+    read = lambda rel: open(find(rel), encoding="utf-8").read() if os.path.exists(find(rel)) else ""
     fails = []
     text = read("LICENSE")
     if not text.lstrip().startswith("Apache License\n                           Version 2.0") or "END OF TERMS AND CONDITIONS" not in text: fails.append("LICENSE: not the whole Apache License 2.0")
@@ -77,7 +78,7 @@ def licence():
     # no build backend reads these (a virtual project), so this is their only check
     m = re.search(r"(?m)^license-files = \[(.*)\]$", pyproject)
     globs = re.findall(r'"([^"]+)"', m.group(1)) if m else []
-    if not {"LICENSE", "NOTICE"} <= set(globs) or not all(glob.glob(os.path.join(ROOT, g)) for g in globs): fails.append("pyproject.toml: license-files must name LICENSE and NOTICE, and every pattern match a file")
+    if not {"LICENSE", "NOTICE"} <= set(globs) or not all(glob.glob(os.path.join(SKILL, g)) for g in globs): fails.append("pyproject.toml: license-files must name LICENSE and NOTICE, and every pattern match a file")
     if not re.search(r"(?m)^license: Apache-2.0$", read("SKILL.md").split("\n---", 1)[0]): fails.append("SKILL.md: its frontmatter license is not Apache-2.0")
     section = re.search(r"(?ms)^## Licen[cs]e\n(.*?)(?=^## |\Z)", read("README.md"))
     if not section or "[Apache 2.0](LICENSE)" not in section.group(1): fails.append("README.md: its licence section does not name Apache 2.0, linked to LICENSE")
@@ -111,17 +112,17 @@ def main():
     # the generated reference is current
     with tempfile.TemporaryDirectory() as d:
         out = os.path.join(d, "pages.md")
-        subprocess.run([sys.executable, os.path.join(ROOT, "tools", "gen_reference.py"), out], check=True, capture_output=True)
-        if not filecmp.cmp(out, os.path.join(ROOT, "docs", "pages.md"), shallow=False):
-            fails.append("docs/pages.md is out of date: run uv run python tools/gen_reference.py docs/pages.md")
+        subprocess.run([sys.executable, os.path.join(WORKSHOP, "tools", "gen_reference.py"), out], check=True, capture_output=True)
+        if not filecmp.cmp(out, os.path.join(SKILL, "docs", "pages.md"), shallow=False):
+            fails.append("docs/pages.md is out of date: run tools/gen_reference.py (it writes the skill's docs/pages.md)")
     fails += skill()
     fails += licence()
     # paths the README, the skill and the guides point at
     for doc in ("README.md", "SKILL.md", "docs/authoring.md", "docs/catalogue.md", "docs/design-standard.md", "docs/engine.md", "docs/toolchain.md", "docs/brands.md"):
-        for path in set(re.findall(r"`((?:core|tools|docs|examples|templates|brands|tests)/[\w./-]+)`", open(os.path.join(ROOT, doc), encoding="utf-8").read())):
+        for path in set(re.findall(r"`((?:core|tools|docs|examples|templates|brands|tests)/[\w./-]+)`", open(find(doc), encoding="utf-8").read())):
             path = path.rstrip(".")
             if "<" in path or "*" in path: continue
-            if not os.path.exists(os.path.join(ROOT, path)): fails.append(f"{doc}: mentions `{path}`, which does not exist")
+            if not os.path.exists(find(path)): fails.append(f"{doc}: mentions `{path}`, which does not exist")
     print("\n".join(fails) if fails else f"ok: {n} snippets in the guide, the reference is current, the skill says what the code does, one licence, every path exists")
     return 1 if fails else 0
 
