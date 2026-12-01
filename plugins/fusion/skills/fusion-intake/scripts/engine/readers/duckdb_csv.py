@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["charset-normalizer==3.5.2", "duckdb==2.0.0.dev2610011535"]
+# dependencies = ["charset-normalizer==3.5.2", "duckdb==2.0.1"]
 # ///
 """DuckDB `read_csv` as the second reader of delimited text (C91, twin C78).
 
@@ -11,13 +11,14 @@ UTF it abstains on: its code page is judgment's (ruled, review R15-1). DuckDB's 
 then finds the delimiter, the quote and the escape itself.
 
 What DuckDB does that this reader works around, each measured on the
-pinned preview (tasks 15.1, 15.2):
+pinned preview (tasks 15.1, 15.2) and again on 2.0.1:
 - left to sniff everything, it skips the records before a ragged row
   (`skip` sniffed as 5): `skip=0` and `header=false` are always given;
-- a row longer than the sniffed width is rejected, which would move every
-  row after it up one: a counting pass widens the columns until none is.
-  Each record it rejects costs ~1.3 KB until the scan ends, whatever
-  `rejects_limit` or `memory_limit` say, so the widths start wide;
+- a row longer than the sniffed width fails strict mode, which names its
+  record: a counting pass widens the columns until none does. Told the
+  dialect (`auto_detect=false`), 2.0 keeps no reject table, so the record
+  and its kind come from that error. Each widening rescans, so the widths
+  start wide;
 - a short row is padded with nulls, which are no cells, as an empty field
   is no cell to our reader; padding needs the scan unparallel when a
   quoted field holds a newline;
@@ -37,6 +38,7 @@ the picked delimiter and still finds the quote and the escape itself. Its
 reading says what it was told (`told`)."""
 
 import codecs
+import re
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -64,7 +66,7 @@ _FETCH = 1_000
 # the null string DuckDB is given to find ragged rows: two private-use
 # characters no text holds — a file that does leaves its ragged rows unplaced
 _ABSENT = "\ue000\ue001"
-# the narrowest scan: a row wider than its scan is rejected at a cost
+# the narrowest scan: a row wider than its scan costs a rescan
 _WIDE = 32
 
 
@@ -191,7 +193,32 @@ def _option(value: str) -> str:
     return "" if value == "(empty)" else value
 
 
-def _scan(width: int, rejects: bool, nulls: bool = True) -> str:
+# DuckDB 2.0 stores no rejects when told the dialect (auto_detect=false), so a
+# record is read from strict mode's first error: its line, and why, under the
+# names its reject table used.
+_CSV_ERROR = re.compile(r"CSV Error on Line: (\d+)")
+_COLUMNS = re.compile(r"Expected Number of Columns: (\d+) Found: (\d+)")
+_KINDS = (
+    ("unterminated quote", "UNQUOTED VALUE"),
+    ("invalid unicode", "INVALID UNICODE"),
+    ("maximum line size", "LINE SIZE OVER MAXIMUM"),
+)
+
+
+def _reject(exc: duckdb.Error) -> tuple[int, str] | None:
+    """(record line, kind) of strict mode's CSV error; None for any other."""
+    text = str(exc)
+    if (found := _CSV_ERROR.search(text)) is None:
+        return None
+    if columns := _COLUMNS.search(text):
+        wanted, got = map(int, columns.groups())
+        return int(found[1]), "TOO MANY COLUMNS" if got > wanted else "MISSING COLUMNS"
+    lowered = text.lower()
+    kind = next((k for words, k in _KINDS if words in lowered), "INVALID STATE")
+    return int(found[1]), kind
+
+
+def _scan(width: int, nulls: bool = True) -> str:
     """`nulls`: an empty field reads null, as padding does; otherwise only
     padding does."""
     columns = "{" + ", ".join(f"'c{i}': 'VARCHAR'" for i in range(1, width + 1)) + "}"
@@ -200,7 +227,6 @@ def _scan(width: int, rejects: bool, nulls: bool = True) -> str:
         "quote=$quote, escape=$escape, header=false, skip=0, encoding='utf-8', "
         "null_padding=true, parallel=false, strict_mode=true"
         + ("" if nulls else f", nullstr='{_ABSENT}', allow_quoted_nulls=false")
-        + (", store_rejects=true" if rejects else "")
         + ")"
     )
 
@@ -273,23 +299,23 @@ class _File:
             self.found["told"] = [label(kind, value) for kind, value in given.items()]
 
     def _rejected(self, width: int) -> tuple[int, dict[int, str]]:
-        """(the rows DuckDB returns at `width`, each record it rejects by its
-        number, with why)."""
+        """(the rows DuckDB returns at `width`, the first record it rejects by
+        its number, with why)."""
         con = duckdb.connect()
         try:
-            (count,) = _duckdb(
-                "cannot read it",
-                lambda: con.execute(
-                    f"SELECT count(*) FROM {_scan(width, rejects=True)}", self._params
-                ).fetchone(),
-            )
-            rejected = con.execute(
-                "SELECT line, first(error_type ORDER BY column_idx) "
-                "FROM reject_errors GROUP BY line ORDER BY line"
-            ).fetchall()
+            (count,) = con.execute(
+                f"SELECT count(*) FROM {_scan(width)}", self._params
+            ).fetchone()
+        except duckdb.Error as exc:
+            if (rejected := _reject(exc)) is None:
+                raise Unreadable(
+                    f"unreadable (DuckDB cannot read it: {str(exc).splitlines()[0]})"
+                ) from exc
+            line, kind = rejected
+            return 0, {line: kind}
         finally:
             con.close()
-        return count, dict(rejected)
+        return count, {}
 
     def _widened(self, width: int) -> int:
         """A width, doubled until no row is longer: every other row DuckDB
@@ -323,7 +349,7 @@ class _File:
             result = _duckdb(
                 "cannot read it",
                 lambda: con.execute(
-                    f"SELECT * FROM {_scan(self._width, rejects=False)}", self._params
+                    f"SELECT * FROM {_scan(self._width)}", self._params
                 ),
             )
             row = 0
@@ -361,7 +387,7 @@ class _File:
             result = _duckdb(
                 "cannot read it",
                 lambda: con.execute(
-                    f"SELECT * FROM {_scan(self._width, rejects=False, nulls=False)}",
+                    f"SELECT * FROM {_scan(self._width, nulls=False)}",
                     self._params,
                 ),
             )

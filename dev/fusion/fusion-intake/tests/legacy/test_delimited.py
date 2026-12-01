@@ -791,3 +791,55 @@ class TestReviewBatch16:
             == 2
         )
         assert "its code page waits for judgment first" in capsys.readouterr().err
+
+
+class TestRejectsOnStableDuckDB:
+    """9.1: DuckDB 2.0.x stores no rejects under auto_detect=false; the reader
+    reads them from strict mode's error, through real DuckDB (no stub)."""
+
+    def test_a_long_row_is_widened_past_not_dropped(self, tmp_path):
+        rows = (
+            b"a,b\n"
+            + b"1,2\n" * 300
+            + b"1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20\n"
+        )
+        path = write(tmp_path, "t.csv", rows)
+        with duckdb_csv.open_book(path) as book:
+            assert book._count == 302
+            assert book._width >= 20
+
+    @pytest.mark.parametrize(
+        ("data", "rejected"),
+        [
+            (b'a,b\n1,"x"y\n', (2, "UNQUOTED VALUE")),
+            (b"a,b\n1,2,3\n", (2, "TOO MANY COLUMNS")),
+        ],
+    )
+    def test_strict_modes_error_names_the_record_and_why(
+        self, tmp_path, data, rejected
+    ):
+        """the sniffer drops a quote a value breaks, so the reader meets an
+        unquoted value only by stub: the mapping is held on DuckDB's own error"""
+        import duckdb
+
+        path = write(tmp_path, "t.csv", data)
+        scan = (
+            f"SELECT count(*) FROM read_csv('{path}', auto_detect=false, "
+            "columns={'c1': 'VARCHAR', 'c2': 'VARCHAR'}, delim=',', quote='\"', "
+            "escape='\"', header=false, strict_mode=true)"
+        )
+        with pytest.raises(duckdb.Error) as raised:
+            duckdb.connect().execute(scan).fetchone()
+        assert duckdb_csv._reject(raised.value) == rejected
+
+    def test_an_error_not_about_a_record_is_none(self):
+        import duckdb
+
+        with pytest.raises(duckdb.Error) as raised:
+            duckdb.connect().execute("SELECT * FROM no_such_table")
+        assert duckdb_csv._reject(raised.value) is None
+
+    def test_a_clean_file_reads_whole(self, tmp_path):
+        path = write(tmp_path, "t.csv", b"a,b\n1,2\n3,4\n")
+        with duckdb_csv.open_book(path) as book:
+            assert book._count == 3

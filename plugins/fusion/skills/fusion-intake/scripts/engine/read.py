@@ -4,7 +4,7 @@
 # dependencies = [
 #   "openpyxl>=3.1.0",
 #   "charset-normalizer==3.5.2",
-#   "duckdb==2.0.0.dev2610011535",
+#   "duckdb==2.0.1",
 #   "xlrd==2.0.2",
 #   "python-docx==1.2.0",
 #   "python-pptx==1.0.2",

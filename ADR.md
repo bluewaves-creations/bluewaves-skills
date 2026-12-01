@@ -2,6 +2,20 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — Fusion's engine on stable DuckDB 2.0.1
+Context: the engine kept `duckdb==2.0.0.dev2610011535` (entry below: "every csv fails" on
+2.0.1). Measured at finish: 2.0.1 does keep `reject_errors`, but not when told the dialect —
+under `auto_detect=false`, which duckdb_csv always passes, `store_rejects` is silently
+ignored, and a too-wide row vanished from the count with nothing recorded. Strict mode still
+raises on the first bad record, naming its line and why, identically on both builds.
+Decision: duckdb_csv reads its rejects from that error (line; "Expected Number of Columns:
+X Found: Y" → TOO MANY COLUMNS, "unterminated quote" → UNQUOTED VALUE, …): the reader's
+widening, its abstentions and their wording are unchanged. Pinned to 2.0.1, the latest
+stable (owner: every suite on current versions). Real-DuckDB tests hold the widening and
+the error mapping. The scans no longer pay ~1.3 KB a rejected record.
+Rejected: letting DuckDB sniff (`auto_detect=true`) to get the reject table back (it skips
+the records before a ragged row, task 15.1); staying on a dev build.
+
 ## 2026-12-01 — Batch 7 review: the workshop's gates see what the two roots could hide
 Context: the batch 7 review (fresh eyes) found that splitting Griffe into a skill and a
 workshop let two things pass silently: a shipped guide naming a workshop-only file (the doc
