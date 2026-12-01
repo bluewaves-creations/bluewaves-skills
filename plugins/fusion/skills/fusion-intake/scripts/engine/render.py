@@ -11,7 +11,11 @@ it (`sheets_md.py`), each sheet's form classified from its own structure
 (`classify.py`), a document's blocks as its structural reader read them
 (`document_md.py`). Nothing here writes a document: convert.py does."""
 
+import os
+import shlex
 import subprocess
+import urllib.error
+import urllib.request
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
@@ -23,6 +27,7 @@ from sheets_md import SHEET_SUFFIXES, RecordError, render, sha256, waiting
 __all__ = [
     "DOCUMENT_SUFFIXES",
     "SHEET_SUFFIXES",
+    "Offline",
     "RecordError",
     "document_body",
     "document_fields",
@@ -40,6 +45,49 @@ DOCUMENT_SUFFIXES = frozenset({".docx", ".odt", ".rtf", ".pptx", ".odp"})
 # ---------------------------------------------------------------------------
 # Sheets: workbooks and delimited text, rendered from their readings
 # ---------------------------------------------------------------------------
+
+
+class Offline(RecordError):
+    """The readers' libraries are not installed and their index cannot be
+    reached: the message holds the command to run once online (C13)."""
+
+
+def _reachable(index: str) -> bool:
+    """an answer of any status is a reachable index; no answer is offline"""
+    try:
+        urllib.request.urlopen(index, timeout=10).close()
+    except urllib.error.HTTPError:
+        return True
+    except (urllib.error.URLError, OSError):
+        return False
+    return True
+
+
+def _libraries() -> None:
+    """After a failed read: were the readers' libraries what failed? uv and
+    read.py share exit 2, so uv is asked again on its own; a failure there is
+    offline when the index gives no answer (C13), uv's own reason otherwise."""
+    run = subprocess.run(
+        ["uv", "sync", "--quiet", "--script", str(READ)],
+        capture_output=True,
+        text=True,
+    )
+    if run.returncode == 0:
+        return
+    # uv's own setting, as uv reads it: the index it failed to reach
+    index = (
+        os.environ.get("UV_DEFAULT_INDEX")
+        or os.environ.get("UV_INDEX_URL")
+        or "https://pypi.org/simple"
+    )
+    if not _reachable(index):
+        command = f"uv sync --script {shlex.quote(str(READ))}"
+        raise Offline(
+            f"the readers' libraries are not installed and {index} cannot be "
+            f"reached. Once online, run: {command}"
+        )
+    why = (run.stderr.strip().splitlines() or [f"uv exited {run.returncode}"])[-1]
+    raise RecordError(f"the readers' libraries could not be installed ({why})")
 
 
 def read_record(file_path: Path, out: Path, dialect: Sequence[str] = ()) -> Path:
@@ -63,6 +111,7 @@ def read_record(file_path: Path, out: Path, dialect: Sequence[str] = ()) -> Path
         text=True,
     )
     if run.returncode != 0:
+        _libraries()
         why = (run.stderr.strip().splitlines() or [f"read.py exited {run.returncode}"])[
             -1
         ]

@@ -93,6 +93,9 @@ and deletes the container — the members become the originals, signed
    written: the error lists each candidate as `--dialect "…"`. Show the
    human the file's first lines, ask which reads it, and re-run prepare
    with their pick (repeat `--dialect` if the other one waits next).
+   Exit 3 means the readers' libraries are not installed yet and the
+   network is out: stop, show the human the command it printed, and
+   re-run prepare once they are online.
 4. **Close** (per file): refine the document summary if it's the
    deterministic placeholder, then — admit already moved the original into
    `sources/`, so closing is just the register trail:

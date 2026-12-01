@@ -1235,3 +1235,55 @@ def test_relink_cli(bucket):
         ]
     )
     assert rc == 0
+
+
+# ── offline on first use (factory C13) ───────────────────────────────────────
+
+
+def _first_use(monkeypatch, tmp_path, index: str) -> None:
+    """a machine that never ran the engine: uv's cache empty, its index `index`"""
+    monkeypatch.setenv("UV_CACHE_DIR", str(tmp_path / "uv-cache"))
+    monkeypatch.setenv("UV_DEFAULT_INDEX", index)
+    monkeypatch.setenv("UV_NO_CONFIG", "1")
+    monkeypatch.setenv("UV_HTTP_RETRIES", "0")  # a user's uv retries; the test needn't wait
+    monkeypatch.delenv("UV_INDEX_URL", raising=False)
+
+
+def test_offline_on_first_use_prepare_exits_3_with_the_command(
+    bucket, tmp_path, monkeypatch, capsys
+):
+    put_inbox(bucket, "inventory.csv", fx.make_csv)
+    rec = admit(bucket, "inventory.csv")
+    _first_use(monkeypatch, tmp_path, "http://127.0.0.1:9/simple")  # refused
+    code = convert.main(["prepare", "--bucket", str(bucket), "--source", rec["source"]])
+    err = capsys.readouterr().err
+    assert code == 3
+    assert "uv sync --script" in err and str(convert.engine.READ) in err
+
+
+def test_an_index_that_answers_is_no_offline(bucket, tmp_path, monkeypatch, capsys):
+    import http.server
+    import threading
+
+    class Nothing(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_error(404)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Nothing)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        put_inbox(bucket, "inventory.csv", fx.make_csv)
+        rec = admit(bucket, "inventory.csv")
+        _first_use(
+            monkeypatch, tmp_path, f"http://127.0.0.1:{server.server_port}/simple"
+        )
+        code = convert.main(
+            ["prepare", "--bucket", str(bucket), "--source", rec["source"]]
+        )
+    finally:
+        server.shutdown()
+    assert code == 1
+    assert "cannot be reached" not in capsys.readouterr().err

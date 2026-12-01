@@ -604,6 +604,8 @@ def _engine(src: Path, dialect: Sequence[str] = ()) -> tuple[dict, str, str]:
             record = engine.read_record(src, Path(tmp), dialect)
             sheets = src.suffix.lower() in engine.SHEET_SUFFIXES
             pending = engine.waiting(record) if sheets else None
+        except engine.Offline:
+            raise  # its own exit: the command to run once online
         except engine.RecordError as exc:
             raise IntakeError(str(exc)) from exc
         if pending:
@@ -1059,6 +1061,9 @@ def main(argv=None) -> int:
         else:
             cleanup(Path(args.run_dir))
             out = {"cleaned": args.run_dir}
+    except engine.Offline as exc:
+        print(f"intake: {exc}", file=sys.stderr)
+        return 3
     except IntakeError as exc:
         print(f"intake: {exc}", file=sys.stderr)
         return 1
