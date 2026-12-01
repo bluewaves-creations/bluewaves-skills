@@ -1,12 +1,12 @@
 ---
-name: specify
+name: craftsman-specify
 description: >
   Turn intent into frozen, checkable acceptance criteria in SPEC.md. Use when
   a brainstorm brief lands, when the user describes a feature or change to
   build ("add a feature", "build X", "I want it to…", "what should this
-  do", "write the spec"), or when a frozen spec needs a change proposed. Not
-  for choosing a direction (brainstorm), not for batching work into tasks
-  (plan), and not for judging implementations (verify).
+  do", "write the spec"), or when a frozen spec needs a change proposed. Not for
+  direction (craftsman-brainstorm), tasks (craftsman-plan), or judging work
+  (craftsman-verify).
 license: Apache-2.0
 compatibility: Best with official-docs access (MCP servers or docs/) for grounding criteria.
 metadata:
@@ -26,7 +26,7 @@ SPEC.md without approval, and approval freezes it.
    perfect looks like" → criteria candidates; who it serves → context;
    sacrifices → explicit non-goals; risks → edge probes or Deferred
    questions. A direct ask → state the story back in one sentence, get a
-   yes. The direction itself still fuzzy → brainstorm first.
+   yes. The direction itself still fuzzy → craftsman-brainstorm first.
 2. **Ground.** Fetch the official docs per AGENTS.md Documentation for
    every capability the criteria will lean on. No source, no criterion —
    a bound you can't ground (latency, limits, platform behavior) is a
@@ -43,7 +43,7 @@ SPEC.md without approval, and approval freezes it.
    presenting" in `references/criteria-authoring.md`; fix inline.
 6. **Approve & freeze.** Present map + draft + open questions together.
    Human approval freezes the words; commit the frozen spec (one commit).
-   Verify alone ticks the boxes. Announce the handoff: "→ plan", citing
+   Verify alone ticks the boxes. Announce the handoff: "→ craftsman-plan", citing
    the criteria count.
 
 ## After the freeze
@@ -54,7 +54,7 @@ human; no alteration lands in SPEC.md without it. Apply the validated
 text, one commit, no silent merges. REMOVED keeps its ID as a struck
 tombstone — IDs never vanish, so plan references never dangle silently.
 Implementation contradicting the spec → stop, propose, wait. Announce the
-handoff: "→ plan (intake)" — the delta gets seated, not shelved.
+handoff: "→ craftsman-plan (intake)" — the delta gets seated, not shelved.
 
 ## Never
 

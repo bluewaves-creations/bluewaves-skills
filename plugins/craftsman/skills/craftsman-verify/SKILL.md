@@ -1,12 +1,12 @@
 ---
-name: verify
+name: craftsman-verify
 description: >
   Prove a task is done with fresh gate evidence — exit codes, never
   self-assessment. Use when a task's implementation is complete, before any
   claim of done, fixed, or passing, before moving to the next task, or when
   the human says "prove it" or asks "does it work?". Not for writing code
-  (implement), repairing out-of-loop defects (fix), judging
-  quality (review), or closing the boundary (plan re-plan).
+  (craftsman-implement), repairing out-of-loop defects (craftsman-fix), judging
+  quality (craftsman-review), or closing a batch (craftsman-plan).
 license: Apache-2.0
 compatibility: Requires the gate commands declared in AGENTS.md; git for the amend path.
 metadata:
@@ -43,8 +43,8 @@ Freshness rule: output that didn't run after the last change doesn't exist.
    emergent test, or log it under PLAN.md Gaps — never silently.
 6. **Tick** — only now: the C-id's box in SPEC.md, the task's box in
    PLAN.md.
-7. **Route** — on green: every batch task ticked → "→ review", otherwise
-   "→ implement, task N". Budget spent → the human has the floor; no
+7. **Route** — on green: every batch task ticked → "→ craftsman-review", otherwise
+   "→ craftsman-implement, task N". Budget spent → the human has the floor; no
    route.
 
 ## Language

@@ -45,20 +45,20 @@ Green means exit 0, evidence pasted. All gates, end of every task.
 - CI (optional): {environment} — when named, CI red blocks finish even on local green.
 
 ## Flow
-Announce the active skill ("→ implement, task 2.1"). Route by state:
+Announce the active skill ("→ craftsman-implement, task 2.1"). Route by state:
 
 | State | Skill |
 |---|---|
-| New project — no constitution yet (it orchestrates brainstorm) | craftsman-mode |
-| Significant pivot, or direction unclear / conflicting goals | brainstorm |
-| Work described, no acceptance criteria | specify |
-| Spec approved, or batch boundary passed | plan |
-| Next task open in PLAN.md | implement |
-| Task code complete | verify |
-| Defect — broken, crashing, regressed, outside the task loop | fix |
-| Maintenance — dep/toolchain/CVE update (actively exploited → fix) | plan |
-| Batch tasks all verified | review |
-| Every criterion ticked, last batch reviewed | finish |
+| New project — no constitution yet | craftsman-init |
+| Significant pivot, or direction unclear / conflicting goals | craftsman-brainstorm |
+| Work described, no acceptance criteria | craftsman-specify |
+| Spec approved, or batch boundary passed | craftsman-plan |
+| Next task open in PLAN.md | craftsman-implement |
+| Task code complete | craftsman-verify |
+| Defect — broken, crashing, regressed, outside the task loop | craftsman-fix |
+| Maintenance — dep/toolchain/CVE update (actively exploited → craftsman-fix) | craftsman-plan |
+| Batch tasks all verified | craftsman-review |
+| Every criterion ticked, last batch reviewed | craftsman-finish |
 
 Fresh session: read SPEC.md, PLAN.md (State section + current batch),
 ADR.md, `git log -5` — then route by state. Uncommitted changes → an

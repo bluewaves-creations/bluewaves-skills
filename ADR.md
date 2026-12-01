@@ -2,6 +2,23 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — Craftsman 3.0.0: the craftsman-* names, inside the 2000-token budget
+Context: factory C1 names the nine skills `craftsman-<role>` (craftsman-mode becomes
+craftsman-init) so they read as one family in a flat `~/.agents/skills`; C12 keeps
+Craftsman's always-on budget (constitution template + skill listing) ≤ 2000 tokens.
+Decision: every name, routing arrow (`→ craftsman-plan`), Flow-table cell and description
+cross-reference carries the prefix. The prefix cost 145 tokens (1911 → 2056 on o200k), paid
+back by tightening the descriptions' "Not for…" lists to their nouns and dropping one
+parenthetical from the template's Flow table; no route or trigger changed meaning. Measured
+by dev/craftsman/budget.py: the template plus each skill's "name: description", as the
+harness lists them, on o200k and cl100k: 1981 / 1988. (Craftsman recorded 1971 / 1984 on
+its own tree with the same counting; full frontmatter would be 2382, not what loads.)
+plugin.json 3.0.0: projects whose constitution routes to bare names must re-run
+craftsman-init (refresh). check.sh now checks plugins/craftsman (LICENSE and NOTICE inside
+the plugin, C11) in place of the retired mirror.
+Rejected: bare names in descriptions (they would name skills that no longer exist);
+raising the budget.
+
 ## 2026-12-01 — Craftsman moves in from bluewaves-creations/craftsman
 Context: Craftsman lived in its own repo (the folder craftsman-2), with a committed plugin
 mirror (craftsman-plugin/skills, for Xcode import) and scripts/install.sh. The

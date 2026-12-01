@@ -1,11 +1,11 @@
 ---
-name: implement
+name: craftsman-implement
 description: >
   Execute one planned task to production grade — docs-grounded TDD that
   turns its C-id green. Use when a task is open in PLAN.md ("implement",
   "continue", "next task", "task 2.1"), after plan hands off, or when
-  resuming mid-batch. Not for batching (plan), proving done (verify),
-  judging the batch (review), or changing criteria (specify).
+  resuming mid-batch. Not for batching (craftsman-plan), proof (craftsman-verify),
+  judgment (craftsman-review), or criteria (craftsman-specify).
 license: Apache-2.0
 compatibility: Best with official-docs access (MCP servers or docs/); requires git.
 metadata:
@@ -27,7 +27,7 @@ enough for now". Production grade is the only grade.
    neighbors consume exactly those names.
 2. **Red** — write the failing test that expresses the done-line; run it;
    watch it fail for the right reason. Target already green → the plan is
-   stale: stop, "→ plan".
+   stale: stop, "→ craftsman-plan".
 3. **Green** — the minimum that passes. Resist scope; the next task
    exists. A new dependency? Vet it first: `references/clean-code.md`.
 4. **Still red? Root cause, never patches.** Read the error, form one
@@ -45,15 +45,15 @@ enough for now". Production grade is the only grade.
    Each reshaping lands in its own commit, e.g.
    refactor(search): extract scoring, delete legacy ranker [C3]
 
-8. Announce: "→ verify".
+8. Announce: "→ craftsman-verify".
 
 ## Discovery routes — never absorb, always route
 
 | Found mid-task | Route |
 |---|---|
 | Spec contradicts reality | stop → propose via specify, human rules |
-| Architecture blocks the task | stop → "→ plan"; never hack around it |
-| A bug blocks this task | stop → "→ fix"; resume the task after green |
+| Architecture blocks the task | stop → "→ craftsman-plan"; never hack around it |
+| A bug blocks this task | stop → "→ craftsman-fix"; resume the task after green |
 | A regression this task caused | yours — root-cause now (budget 2, verify's class) |
 | Pre-existing unrelated bug | log to PLAN.md Gaps; no drive-by fixes |
 

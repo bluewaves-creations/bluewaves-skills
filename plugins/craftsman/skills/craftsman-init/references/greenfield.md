@@ -58,7 +58,7 @@ immediately.
    evidence.
 
 7. **First commit.** `chore: bring project under craftsman`, listing the
-   created files. Announce the handoff: "→ specify".
+   created files. Announce the handoff: "→ craftsman-specify".
 
 ## Never
 - Fill a section the human didn't answer.

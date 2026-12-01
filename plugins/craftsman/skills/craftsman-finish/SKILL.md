@@ -1,11 +1,11 @@
 ---
-name: finish
+name: craftsman-finish
 description: >
   Close out a completed batch series as one finished, delivered piece of
   work. Use when every criterion in SPEC.md is ticked and the last batch
-  review is closed ("finish", "wrap up", "ship it", "are we done?"). Not
-  for closing a batch (review → plan), not for proving a task (verify),
-  and never while an in-scope criterion is unticked.
+  review is closed ("finish", "wrap up", "ship it", "are we done?"). Not for
+  closing a batch (craftsman-plan) or proving a task (craftsman-verify); never
+  while an in-scope criterion is unticked.
 license: Apache-2.0
 compatibility: Requires the gate commands from AGENTS.md and git.
 metadata:
@@ -29,7 +29,7 @@ live.
 ## Method
 
 1. **Gaps triage** — every PLAN.md Gaps entry disposed, none silent:
-   fix now (implement → verify loop), defer (ADR.md entry with the
+   fix now (implement → craftsman-verify loop), defer (ADR.md entry with the
    reason), or the human accepts it as-is.
 2. **Full QA** — every gate, full scope, fresh, on the final tree — and
    a Gates-named CI environment green too (push the branch to trigger it
@@ -38,7 +38,7 @@ live.
    re-confirmed. Budget spent → stop, report.
 3. **Improvement pass** — offer an extended review (advisory). Accepted
    findings become one final improvement batch (plan adds it), returning
-   here through the normal implement → verify → review → plan loop.
+   here through the normal implement → craftsman-verify → craftsman-review → craftsman-plan loop.
 4. **Consolidate ADR.md** — propose merges of related entries, compress
    tried-and-failed history to terse lines — never delete it. Stale
    detection: a decision the code has moved past → "confirm or

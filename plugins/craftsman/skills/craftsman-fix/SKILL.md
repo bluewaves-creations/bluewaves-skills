@@ -1,12 +1,12 @@
 ---
-name: fix
+name: craftsman-fix
 description: >
   Diagnose and repair a defect at its root cause — never the symptom.
   Use when something is broken outside the current task loop: "fix this bug",
   "it crashes", "tests are failing", "why does X happen", a regression
-  surfaces outside any task loop, or implement hands off a blocking bug.
-  Not for a task's own red test (implement), verify's in-loop red gates,
-  new behavior (specify), or improvement without a defect (review).
+  surfaces, or a blocking bug is handed off. Not for a task's own red
+  (craftsman-implement, craftsman-verify), new behavior (craftsman-specify), or
+  improvement without a defect (craftsman-review).
 license: Apache-2.0
 compatibility: Requires the gate commands from AGENTS.md and git.
 metadata:
@@ -57,7 +57,7 @@ rules, separate `refactor(scope)` commit; if it breaks, it reverts alone
 
 | Entered from | After green |
 |---|---|
-| implement's blocked-by-bug route | resume "→ implement, task N" |
+| implement's blocked-by-bug route | resume "→ craftsman-implement, task N" |
 | mid-batch discovery | resume the interrupted skill's announce |
 | finish QA or review finding | resume the caller's loop |
 | standalone report | report; revealed spec holes → Gaps or specify |

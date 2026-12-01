@@ -1,13 +1,11 @@
 ---
-name: craftsman-mode
+name: craftsman-init
 description: >
   Initialize the Craftsman flow in a project or refresh its constitution —
   greenfield or brownfield, any stack: web, native apps, data, CLI. Use when
-  the user says "init craftsman",
-  "set up craftsman", "craftsman mode", "adopt / bring this codebase under
-  craftsman", or when Craftsman work starts and AGENTS.md is missing or
-  stale. Not for feature work in an initialized project (route by the Flow
-  table in AGENTS.md) and not for writing acceptance criteria (specify).
+  the user says "init craftsman", "adopt craftsman", or when Craftsman
+  work starts and AGENTS.md is missing or stale. Not for feature work (route
+  by the Flow table) or criteria (craftsman-specify).
 license: Apache-2.0
 compatibility: Requires git and a harness that always loads AGENTS.md or CLAUDE.md.
 metadata:
@@ -40,7 +38,7 @@ diff is applied and committed.
   invented one.
 - **Brainstorm on ambiguity.** If any constitution slot (Vision, Stack,
   Constraint) cannot be filled without guessing, or answers conflict, invoke
-  the brainstorm skill, converge, then resume here at the unfilled slot.
+  craftsman-brainstorm, converge, then resume here at the unfilled slot.
   This rule is the single source for the handoff — the references defer to it.
 - **Confirm before writing.** List every file you will create or modify and
   get a yes. Not a git repo → offer `git init` first; the ledgers need git.

@@ -48,7 +48,7 @@ explicit — then it is a normal Craftsman project.
 
 7. **First commit** — on a branch if the tree is shared:
    `chore: bring codebase under craftsman`. Announce the handoff:
-   "→ specify" for the first change the human wants.
+   "→ craftsman-specify" for the first change the human wants.
 
 ## Never
 - Change code or fix bugs while observing — record, don't touch.

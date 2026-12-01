@@ -1,12 +1,12 @@
 ---
-name: review
+name: craftsman-review
 description: >
   Judge whether the work is good — architecture, design, code quality —
   after verify proved it works. Use when a batch's tasks are all verified
   (systematic batch review), or when the human asks for a review, critique,
   or feedback ("review this", "is this good", extended architecture /
-  security / performance passes). Not for proving correctness (verify),
-  fixing outside the loop (implement), or re-planning (plan).
+  security / performance passes). Not for proof (craftsman-verify),
+  task fixes (craftsman-implement), or re-planning (craftsman-plan).
 license: Apache-2.0
 compatibility: Benefits from a subagent-capable harness for fresh-context review; requires git.
 metadata:
@@ -46,13 +46,13 @@ or a human-named scope → extended (advisory, no code). Unsure → ask.
    human decides. Any finding unclear → clarify before fixing *any*;
    findings interrelate. Wrong finding → push back with reasoning.
 4. **Improvement loop** — fixes follow implement's rules (fix/refactor
-   commits) → verify (fresh evidence) → re-review the fix diff only;
-   verify's "→ review" inside the loop resumes here — step 1's full
+   commits) → craftsman-verify (fresh evidence) → re-review the fix diff only;
+   verify's "→ craftsman-review" inside the loop resumes here — step 1's full
    dispatch happens once per batch. Loop until no critical or important
    findings remain; minors: fix now or log to PLAN.md Gaps with the
    reason inline — never silently dropped.
 5. **Report** — strengths, findings with outcomes, what went to Gaps.
-   Then "→ plan" (re-plan) closes the boundary.
+   Then "→ craftsman-plan" (re-plan) closes the boundary.
 
 ## Extended review — on demand, advisory, never a gate
 

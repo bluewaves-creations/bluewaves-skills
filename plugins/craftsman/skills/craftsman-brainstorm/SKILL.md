@@ -1,12 +1,12 @@
 ---
-name: brainstorm
+name: craftsman-brainstorm
 description: >
   Open a creative design space and converge on a bold, feasible direction.
   Use when a project begins, when a significant pivot is on the table, when
-  work turns complex, fuzzy, or ambiguous (conflicting goals, no clear
+  work turns fuzzy or ambiguous (conflicting goals, no clear
   direction), or when the user asks to brainstorm, explore ideas, or "think
-  different". Not for routine work under an approved spec (plan) and not for
-  writing acceptance criteria (specify).
+  different". Not for planned work (craftsman-plan) or
+  criteria (craftsman-specify).
 license: Apache-2.0
 compatibility: Best with official-docs access (MCP servers or docs/) for feasibility grounding.
 metadata:
@@ -51,10 +51,10 @@ independent subsystems → decompose first, brainstorm the first piece.
 
 | Context | Exit |
 |---|---|
-| Project inception (from craftsman-mode) | Vision approved → resume craftsman-mode |
-| New feature, or feature-level pivot | brief → "→ specify" |
-| Significant pivot — the Vision moves | human approves new Vision → craftsman-mode refresh → "→ specify" |
-| Mid-flight execution fog or spec contradiction | human rules on the spec → "→ plan" |
+| Project inception (from craftsman-init) | Vision approved → resume craftsman-init |
+| New feature, or feature-level pivot | brief → "→ craftsman-specify" |
+| Significant pivot — the Vision moves | human approves new Vision → craftsman-init refresh → "→ craftsman-specify" |
+| Mid-flight execution fog or spec contradiction | human rules on the spec → "→ craftsman-plan" |
 
 ## Never
 - Judge while diverging, or keep diverging while converging.
