@@ -81,7 +81,11 @@ def licence():
     if not {"LICENSE", "NOTICE"} <= set(globs) or not all(glob.glob(os.path.join(SKILL, g)) for g in globs): fails.append("pyproject.toml: license-files must name LICENSE and NOTICE, and every pattern match a file")
     if not re.search(r"(?m)^license: Apache-2.0$", read("SKILL.md").split("\n---", 1)[0]): fails.append("SKILL.md: its frontmatter license is not Apache-2.0")
     section = re.search(r"(?ms)^## Licen[cs]e\n(.*?)(?=^## |\Z)", read("README.md"))
-    if not section or "[Apache 2.0](LICENSE)" not in section.group(1): fails.append("README.md: its licence section does not name Apache 2.0, linked to LICENSE")
+    # the workshop README sits beside the skill, not in it: its links must reach the skill's own LICENSE and NOTICE
+    links = dict(re.findall(r"\[([^\]]+)\]\(([^)\s]+)\)", section.group(1))) if section else {}
+    target = lambda label: os.path.normpath(os.path.join(WORKSHOP, links.get(label, "?")))
+    if target("Apache 2.0") != os.path.join(SKILL, "LICENSE"): fails.append("README.md: its licence section does not name Apache 2.0, linked to the skill's LICENSE")
+    if target("NOTICE") != os.path.join(SKILL, "NOTICE"): fails.append("README.md: its licence section does not link the skill's NOTICE")
     return fails
 
 

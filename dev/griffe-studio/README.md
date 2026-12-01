@@ -83,4 +83,4 @@ uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python
 
 ## Licence
 
-[Apache 2.0](LICENSE) © 2026 Bluewaves. Redistributions carry the [NOTICE](NOTICE). The fonts of the neutral brand keep their own licence, the SIL Open Font License (`brands/neutral/fonts/`).
+[Apache 2.0](../../plugins/griffe-studio/skills/griffe-studio/LICENSE) © 2026 Bluewaves. Redistributions carry the [NOTICE](../../plugins/griffe-studio/skills/griffe-studio/NOTICE). The fonts of the neutral brand keep their own licence, the SIL Open Font License (`brands/neutral/fonts/`).
