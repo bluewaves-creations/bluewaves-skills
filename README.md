@@ -1,5 +1,9 @@
 # Bluewaves Skills
 
+[![Gates](https://github.com/bluewaves-creations/skills/actions/workflows/gates.yml/badge.svg)](https://github.com/bluewaves-creations/skills/actions/workflows/gates.yml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
+[![craftsman version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluewaves-creations%2Fskills%2Fmain%2Fplugins%2Fcraftsman%2F.claude-plugin%2Fplugin.json&query=%24.version&label=craftsman&color=0B3D91)](plugins/craftsman) [![fusion version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluewaves-creations%2Fskills%2Fmain%2Fplugins%2Ffusion%2F.claude-plugin%2Fplugin.json&query=%24.version&label=fusion&color=0B3D91)](plugins/fusion) [![griffe-studio version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluewaves-creations%2Fskills%2Fmain%2Fplugins%2Fgriffe-studio%2F.claude-plugin%2Fplugin.json&query=%24.version&label=griffe-studio&color=0B3D91)](plugins/griffe-studio)
+[![Claude Code plugin marketplace](https://img.shields.io/badge/Claude_Code-plugin_marketplace-D97757?logo=claude&logoColor=white)](https://code.claude.com/docs/en/plugin-marketplaces) [![Agent Skills](https://img.shields.io/badge/Agent_Skills-open_standard-111827)](https://agentskills.io) [![npx skills](https://img.shields.io/badge/npx_skills-add-000000?logo=vercel&logoColor=white)](https://github.com/vercel-labs/skills)
+
 > Bluewaves' open skill suites, for Claude Code and every agent that reads Agent Skills.
 > Craftsman, Fusion and Griffe Studio.
 
