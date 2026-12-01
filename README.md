@@ -26,7 +26,7 @@ Apache 2.0 ([LICENSE](LICENSE)). Each plugin carries its own LICENSE and NOTICE.
 
 ```sh
 npx skills add bluewaves-creations/skills                    # pick skills interactively
-npx skills add bluewaves-creations/skills -s craftsman-plan -g
+npx skills add bluewaves-creations/skills -s craftsman-init craftsman-brainstorm craftsman-specify craftsman-plan craftsman-implement craftsman-verify craftsman-review craftsman-fix craftsman-finish -g
 npx skills add bluewaves-creations/skills -s fusion-intake fusion-librarian fusion-planner fusion-analyst -g
 npx skills add bluewaves-creations/skills -s griffe-studio -g
 ```
