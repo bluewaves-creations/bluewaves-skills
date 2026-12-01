@@ -4,7 +4,7 @@
 # ///
 """A flowing document read twice (C56 docx row, task 21.2): our own
 WordprocessingML reader and python-docx each read every block alone, in
-reading order; convert.py renders the library document from our reading."""
+reading order; render.py renders the library document from our reading."""
 
 import hashlib
 import json
@@ -16,11 +16,11 @@ from pathlib import Path
 import pytest
 
 import read
-from document_md import decided, render
-from sheets_md import RecordError
+from document_md import render
 from readers import Unreadable, ooxml_docx, python_docx_reader
 
-SCRIPTS = Path(__file__).parent.parent / "scripts"
+SCRIPTS = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
+              / "scripts" / "engine")
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 STRICT_W = "http://purl.oclc.org/ooxml/wordprocessingml/main"
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -287,7 +287,7 @@ class TestPythonDocx:
 
 def _read(path: Path, out: Path, *extra: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(SCRIPTS / "read.py"), "--input", str(path),
-                           "--out", str(out), "--policy", "local-only", *extra],
+                           "--out", str(out), *extra],
                           capture_output=True, text=True, encoding="utf-8")
 
 
@@ -318,20 +318,13 @@ class TestRead:
         assert run.returncode == 1
         assert "unreadable" in run.stderr
 
-    def test_no_third_reader_for_a_document(self, make, tmp_path):
-        regions = tmp_path / "r.json"
-        regions.write_text("[]", encoding="utf-8")
-        run = _read(make(PLAIN), tmp_path / "out.jsonl", "--regions", str(regions))
-        assert run.returncode == 2
-        assert "no third reader for a document" in run.stderr
-
 
 # --- rendering ----------------------------------------------------------------
 
 def _record(path: Path, regions: list[dict], reader: str = "own WordprocessingML") -> Path:
     meta = {"reader": reader, "engine": "e", "version": "1",
             "lineage": "ooxml-docx" if reader.startswith("own") else "python-docx"}
-    lines = [{"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-only",
+    lines = [{"schema": "fusion.readings/1", "space": "page-unit-tl",
               "source": {"path": "note.docx", "sha256": "0" * 64}},
              {"id": "d1", "kind": "document", "readings": [meta | {"regions": regions}]},
              {"units": 1}]
@@ -382,21 +375,21 @@ class TestRender:
 
     def test_a_document_nobody_read_is_its_marker_alone(self, tmp_path):
         path = tmp_path / "r.jsonl"
-        lines = [{"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-only",
+        lines = [{"schema": "fusion.readings/1", "space": "page-unit-tl",
                   "source": {"path": "note.docx", "sha256": "0" * 64}},
                  {"id": "d1", "kind": "document", "readings": []}, {"units": 1}]
         path.write_text("".join(json.dumps(x) + "\n" for x in lines), encoding="utf-8")
         assert render(path) == "<!-- document 1 -->\n"
 
 
-# --- convert.py ---------------------------------------------------------------
+# --- render.py ----------------------------------------------------------------
 
 def test_convert_renders_a_docx_from_its_readings(make, tmp_path):
     source = make(PLAIN)
     readings = tmp_path / "note.readings.jsonl"
     assert _read(source, readings).returncode == 0
     out = tmp_path / "out"
-    run = subprocess.run([sys.executable, str(SCRIPTS / "convert.py"), "--input", str(source),
+    run = subprocess.run([sys.executable, str(SCRIPTS / "render.py"), "--input", str(source),
                           "--readings", str(readings), "--output", str(out),
                           "--project-root", str(tmp_path), "--no-report"],
                          capture_output=True, text=True, encoding="utf-8",
@@ -456,130 +449,7 @@ class TestEscapedAsMarkdownReadsIt:
         assert render(record) == f"<!-- document 1 -->\n\n{shown}\n"
 
 
-# --- a verdict rendered over its stretch (R21-3) ----------------------------------
-
-OURS = {"reader": "own WordprocessingML", "engine": "ooxml-docx", "version": "1",
-        "lineage": "ooxml-docx"}
-THEIRS = {"reader": "python-docx", "engine": "python-docx", "version": "1.2.0",
-          "lineage": "python-docx"}
-
-
-def _two(path: Path, ours: list[dict], theirs: list[dict]) -> Path:
-    lines = [{"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-only",
-              "source": {"path": "note.docx", "sha256": "0" * 64}},
-             {"id": "d1", "kind": "document",
-              "readings": [OURS | {"regions": ours}, THEIRS | {"regions": theirs}]},
-             {"units": 1}]
-    path.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines),
-                    encoding="utf-8")
-    return path
-
-
-def _verified(path: Path, *judged: dict) -> Path:
-    path.write_text(json.dumps({"schema": "shaping.verification/1", "document": "note.md",
-                                "source": {"path": "note.docx", "sha256": "0" * 64},
-                                "units": [{"id": "d1", "kind": "document",
-                                           "judged": list(judged)}]}), encoding="utf-8")
-    return path
-
-
-def _judged(ref, reader, blocks, before=None, overruled=False):
-    return {"ref": ref, "verdict": reader, "value": "", "by": "human", "who": "Ada",
-            "overruled": overruled, "blocks": blocks, **({"before": before} if before else {})}
-
-
-class TestRenderedVerdicts:
-    def test_a_verdict_for_the_other_reader_renders_its_blocks_over_the_stretch(self, tmp_path):
-        record = _two(tmp_path / "r.jsonl",
-                      _blocks(("1", "heading 1", "Bilan"), ("2", "paragraph", "Total  €"),
-                              ("3", "paragraph", "Fin")),
-                      _blocks(("b1", "heading 1", "Bilan"), ("b2", "paragraph", "Total 12 €"),
-                              ("b3", "paragraph", "Fin")))
-        verified = _verified(tmp_path / "v.json", _judged(
-            "2", "python-docx", {"own WordprocessingML": ["2"], "python-docx": ["b2"]}))
-        decisions = decided(record, verified)
-        assert decisions == [{"unit": "d1", "place": "2", "reader": "python-docx"}]
-        # the shown reading keeps its role, the picked reader gives the text
-        assert render(record, verified) == ("<!-- document 1 -->\n\n# Bilan\n\nTotal 12 €\n\n"
-                                            "Fin\n")
-
-    def test_a_stretch_the_shown_reader_never_read_is_put_where_it_stands(self, tmp_path):
-        record = _two(tmp_path / "r.jsonl",
-                      _blocks(("1", "paragraph", "Un"), ("2", "paragraph", "Trois")),
-                      _blocks(("b1", "paragraph", "Un"), ("b2", "paragraph", "Deux 2"),
-                              ("b3", "paragraph", "Trois")))
-        verified = _verified(tmp_path / "v.json", _judged(
-            "+b2", "python-docx", {"own WordprocessingML": [], "python-docx": ["b2"]},
-            {"own WordprocessingML": "2"}))
-        assert render(record, verified) == "<!-- document 1 -->\n\nUn\n\nDeux 2\n\nTrois\n"
-
-    def test_a_stretch_cut_apart_renders_the_picked_blocks_whole(self, tmp_path):
-        record = _two(tmp_path / "r.jsonl",
-                      _blocks(("1", "paragraph", "Un 1 deux 3")),
-                      _blocks(("b1", "list 1", "Un 1"), ("b2", "list 1", "deux 2")))
-        verified = _verified(tmp_path / "v.json", _judged(
-            "1", "python-docx", {"own WordprocessingML": ["1"], "python-docx": ["b1", "b2"]}))
-        assert render(record, verified) == "<!-- document 1 -->\n\n- Un 1\n- deux 2\n"
-
-    def test_a_verdict_for_the_shown_reader_or_overruled_changes_nothing(self, tmp_path):
-        record = _two(tmp_path / "r.jsonl", _blocks(("1", "paragraph", "Total 12 €")),
-                      _blocks(("b1", "paragraph", "Total  €")))
-        span = {"own WordprocessingML": ["1"], "python-docx": ["b1"]}
-        verified = _verified(tmp_path / "v.json", _judged("1", "own WordprocessingML", span),
-                             _judged("1", "python-docx", span, overruled=True))
-        assert decided(record, verified) == []
-        assert render(record, verified) == render(record)
-
-    def test_a_verdict_naming_a_block_the_readings_lack_is_refused(self, tmp_path):
-        record = _two(tmp_path / "r.jsonl", _blocks(("1", "paragraph", "Un")),
-                      _blocks(("b1", "paragraph", "Un 1")))
-        verified = _verified(tmp_path / "v.json", _judged(
-            "1", "python-docx", {"own WordprocessingML": ["1"], "python-docx": ["b9"]}))
-        with pytest.raises(RecordError, match="b9"):
-            render(record, verified)
-
-
-def test_convert_names_the_reading_shown_and_the_decisions_rendered(make, tmp_path):
-    source = make(p(runs='<w:r><w:t xml:space="preserve">Ventes </w:t></w:r>'
-                    '<w:ins w:id="1" w:author="a"><w:r><w:t>12 550</w:t></w:r></w:ins>'))
-    readings = tmp_path / "note.readings.jsonl"
-    assert _read(source, readings).returncode == 0
-    sha = json.loads(readings.read_text(encoding="utf-8").splitlines()[0])["source"]["sha256"]
-    verified = tmp_path / "note.json"
-    verified.write_text(json.dumps({"schema": "shaping.verification/1", "document": "note.md",
-                                    "source": {"path": "note.docx", "sha256": sha},
-                                    "units": [{"id": "d1", "kind": "document", "judged": [
-                                        _judged("1", "python-docx",
-                                                {"own WordprocessingML": ["1"],
-                                                 "python-docx": ["b1"]})]}]}), encoding="utf-8")
-    out = tmp_path / "out"
-    run = subprocess.run([sys.executable, str(SCRIPTS / "convert.py"), "--input", str(source),
-                          "--readings", str(readings), "--verification", str(verified),
-                          "--output", str(out), "--project-root", str(tmp_path), "--no-report"],
-                         capture_output=True, text=True, encoding="utf-8")
-    assert run.returncode == 0, run.stdout + run.stderr
-    text = (out / "note.md").read_text(encoding="utf-8")
-    assert "rendered_from: own WordprocessingML\n" in text
-    assert "decided:\n- unit: d1\n  place: '1'\n  reader: python-docx\n" in text
-    assert text.endswith("<!-- document 1 -->\n\nVentes\n")
-
-
 class TestReviewBatch21b:
-    def test_a_cell_decided_for_the_other_reader_stays_in_its_table(self, tmp_path):
-        # R21b-2: the picked cell kept its reader's table locator and cut the table in three
-        record = _two(tmp_path / "r.jsonl",
-                      _blocks(("t2.r1c1", "cell r1c1", "Région"), ("t2.r1c2", "cell r1c2", "Ventes"),
-                              ("t2.r2c1", "cell r2c1", "Nord"), ("t2.r3c1", "cell r3c1", "Sud"),
-                              ("t2.r3c2", "cell r3c2", "5 350")),
-                      _blocks(("b2.r1c1", "cell r1c1", "Région"), ("b2.r1c2", "cell r1c2", "Ventes"),
-                              ("b2.r2c1", "cell r2c1", "Nord"), ("b2.r2c2", "cell r2c2", "7 200"),
-                              ("b2.r3c1", "cell r3c1", "Sud"), ("b2.r3c2", "cell r3c2", "5 350")))
-        verified = _verified(tmp_path / "v.json", _judged(
-            "+b2.r2c2", "python-docx", {"own WordprocessingML": [], "python-docx": ["b2.r2c2"]},
-            {"own WordprocessingML": "t2.r3c1"}))
-        assert render(record, verified) == (
-            "<!-- document 1 -->\n\n| Région | Ventes |\n| --- | --- |\n| Nord | 7 200 |\n"
-            "| Sud | 5 350 |\n")
 
     def test_an_image_stays_text_in_a_heading_and_a_cell(self, tmp_path):
         # R21b-7
@@ -599,17 +469,3 @@ class TestReviewBatch21b:
             python_docx_reader.read(make(PLAIN))
 
 
-class TestReviewBatch21c:
-    def test_a_picked_cell_never_takes_a_place_the_body_shows(self, tmp_path):
-        # R21c-1: striprtf numbers cells as they come, pandoc keeps spans — the
-        # picked r2c3 was pandoc's `57 %`, and the table kept one of the two
-        record = _two(tmp_path / "r.jsonl",
-                      _blocks(("t1.r1c1", "cell r1c1", "Région"), ("t1.r1c3", "cell r1c3", "Part"),
-                              ("t1.r2c1", "cell r2c1", "Nord"), ("t1.r2c3", "cell r2c3", "57 %")),
-                      _blocks(("b1.r1c1", "cell r1c1", "Région"), ("b1.r1c2", "cell r1c2", "Part"),
-                              ("b1.r2c1", "cell r2c1", "Nord"), ("b1.r2c2", "cell r2c2", "57 %"),
-                              ("b1.r2c3", "cell r2c3", "7 200")))
-        verified = _verified(tmp_path / "v.json", _judged(
-            "+b1.r2c3", "python-docx", {"own WordprocessingML": [], "python-docx": ["b1.r2c3"]}))
-        body = render(record, verified)
-        assert "57 %" in body and "7 200" in body

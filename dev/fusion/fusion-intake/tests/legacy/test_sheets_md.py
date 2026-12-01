@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+SCRIPTS_DIR = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
+              / "scripts" / "engine")
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import sheets_md  # noqa: E402
@@ -30,7 +31,7 @@ def _cell(ref, kind, text, formula=None):
 
 def _write(tmp_path, units, *, count=None, source=b"x"):
     path = tmp_path / "book.readings.jsonl"
-    head = {"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-preferred",
+    head = {"schema": "fusion.readings/1", "space": "page-unit-tl",
             "source": {"path": "book.xlsx", "sha256": hashlib.sha256(source).hexdigest()}}
     lines = [head, *units, {"units": len(units) if count is None else count}]
     path.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines),
@@ -244,7 +245,7 @@ class TestRecord:
     def test_another_schema_is_refused(self, tmp_path):
         path = tmp_path / "r.jsonl"
         path.write_text('{"schema": "other"}\n{"units": 0}\n', encoding="utf-8")
-        with pytest.raises(sheets_md.RecordError, match="shaping.readings/1"):
+        with pytest.raises(sheets_md.RecordError, match="fusion.readings/1"):
             "".join(sheets_md.render(path))
 
     def test_a_record_of_pages_is_refused(self, tmp_path):

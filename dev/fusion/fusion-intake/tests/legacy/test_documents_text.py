@@ -277,7 +277,7 @@ def test_an_rtf_renders_from_pandoc_where_it_read(tmp_path):
             "regions": [{"ref": "1", "role": "paragraph", "text": "• Un"}]}
     shaped = {"reader": "pandoc", "engine": "pandoc", "version": "3.12", "lineage": "pandoc",
               "regions": [{"ref": "b1", "role": "list 1", "text": "Un"}]}
-    lines = [{"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-only",
+    lines = [{"schema": "fusion.readings/1", "space": "page-unit-tl",
               "source": {"path": "note.rtf", "sha256": "0" * 64}},
              {"id": "d1", "kind": "document", "readings": [flat, shaped]}, {"units": 1}]
     record.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines),

@@ -6,14 +6,14 @@
 engine/version/lineage, and boxes regions in the one declared space."""
 
 import hashlib
-import json
 import sys
 from pathlib import Path
 
 import pymupdf
 import pytest
 
-SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+SCRIPTS_DIR = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
+              / "scripts" / "engine")
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import read  # noqa: E402
@@ -114,9 +114,8 @@ class TestReadingsRecord:
         code, _ = self._run(["--input", str(two_page_pdf), "--out", str(out)], capsys)
         assert code == 0
         rec = read.load_record(out)
-        assert rec["schema"] == "shaping.readings/1"
+        assert rec["schema"] == "fusion.readings/1"
         assert rec["space"] == "page-unit-tl"
-        assert rec["policy"] == "local-preferred"
         assert rec["source"]["path"] == str(two_page_pdf)
         assert len(rec["source"]["sha256"]) == 64
         assert [u["id"] for u in rec["units"]] == ["p1", "p2"]
@@ -144,10 +143,6 @@ class TestReadingsRecord:
         rec = read.load_record(out)
         assert all([r["lineage"] for r in u["readings"]] == ["pdf-text"] for u in rec["units"])
 
-    def test_policy_is_recorded(self, two_page_pdf, tmp_path, capsys):
-        out = tmp_path / "r.json"
-        self._run(["--input", str(two_page_pdf), "--out", str(out), "--policy", "local-only"], capsys)
-        assert read.load_record(out)["policy"] == "local-only"
 
     def test_a_type_without_a_reader_is_refused_by_name(self, tmp_path, capsys):
         src = tmp_path / "interview.m4a"

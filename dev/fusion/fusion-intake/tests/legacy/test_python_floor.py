@@ -17,7 +17,8 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS = sorted((Path(__file__).parent.parent / "scripts").rglob("*.py"))
+SCRIPTS = sorted(((Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
+              / "scripts" / "engine")).rglob("*.py"))
 _FLOOR = re.compile(r'^# requires-python = ">=3\.(\d+)"', re.MULTILINE)
 
 

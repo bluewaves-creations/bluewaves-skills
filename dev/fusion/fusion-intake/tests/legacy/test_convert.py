@@ -8,8 +8,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
-from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -24,10 +22,11 @@ def front_matter(content: str) -> dict:
     return yaml.safe_load(content.split("---\n")[1])
 
 # Add the converter scripts directory to path
-SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+SCRIPTS_DIR = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
+              / "scripts" / "engine")
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-from convert import (
+from render import (  # noqa: E402
     sanitize_filename,
     infer_source_category,
     classify_type,
@@ -178,7 +177,7 @@ class TestEndToEndCSV:
 def _record(source: Path, units: list[dict]) -> list[str]:
     import hashlib
     import json
-    head = {"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-preferred",
+    head = {"schema": "fusion.readings/1", "space": "page-unit-tl",
             "source": {"path": source.name, "sha256": hashlib.sha256(source.read_bytes()).hexdigest()}}
     return [json.dumps(x) + "\n" for x in [head, *units, {"units": len(units)}]]
 
@@ -189,7 +188,7 @@ class TestGivenReadings:
          "regions": [{"ref": "A1", "type": "e", "text": "#REF!"}]}]}
 
     def test_the_record_given_is_rendered_and_never_read_again(self, tmp_project, monkeypatch):
-        import convert
+        import render as convert
         src = tmp_project / "sources" / "data" / "given.xlsx"
         src.write_bytes(b"not even a workbook")
         record = tmp_project / "given.readings.jsonl"
@@ -246,7 +245,7 @@ class TestGivenReadings:
         record = tmp_project / "given.readings.jsonl"
         record.write_text("".join(_record(src, [self.UNIT])))
         src.write_bytes(b"two")
-        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "convert.py"),
+        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "render.py"),
                               "--input", str(src), "--readings", str(record),
                               "--output", str(tmp_project / "out"), "--no-report"],
                              capture_output=True, text=True)
@@ -256,7 +255,7 @@ class TestGivenReadings:
         # R16-12: "Successful: 0" with exit 0 was a green run that converted nothing
         src = tmp_project / "sources" / "data" / "memo.docx"
         src.write_bytes(b"PK")
-        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "convert.py"),
+        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "render.py"),
                               "--input", str(src), "--output", str(tmp_project / "out"),
                               "--no-report"], capture_output=True, text=True)
         assert run.returncode == 1, run.stdout
@@ -278,7 +277,7 @@ class TestGivenReadings:
         src.write_bytes(b"one")
         record = tmp_project / "given.readings.jsonl"
         record.write_text("".join(_record(src, [self.UNIT])))
-        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "convert.py"),
+        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "render.py"),
                               "--input", str(src), "--readings", str(record),
                               "--output", str(tmp_project / "out"), "--no-report"],
                              capture_output=True, text=True,
@@ -313,36 +312,6 @@ class TestClassification:
         assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
         return (out / "book.md").read_text()
 
-    def test_each_sheet_records_its_form_and_signals(self, tmp_project):
-        notes = {"id": "s2", "kind": "sheet", "name": "Notes", "readings": [
-            OWN | {"regions": [{"ref": "A1", "type": "s", "text": "Brouillon"}]}]}
-        doc = self._convert(tmp_project, [
-            {"id": "s1", "kind": "sheet", "name": "Commandes", "readings": [OWN | {"regions": _orders()}]},
-            notes])
-        assert front_matter(doc)["classification"] == [
-            {"sheet": 1, "form": "dataset",
-             "signals": ["one header row", "uniform columns", "unique IDs: A"]},
-            {"sheet": 2, "form": "knowledge",
-             "signals": ["one header row", "uniform columns", "no unique IDs"]}]
-        # the dataset's section names its file, and shows none of its cells
-        assert ("<!-- sheet 1 -->\n\n## Commandes\n\nStored as a dataset: "
-                "`_data/book-commandes.parquet`, its cell annex "
-                "`_data/book-commandes.annex.parquet` beside it.\n\n<!-- sheet 2 -->") in doc
-        assert "CMD-0002" not in doc
-        assert "| 1 | Brouillon |" in doc
-
-    def test_a_dataset_read_in_row_blocks_keeps_a_marker_per_block(self, tmp_project):
-        # `shaping verify` stamps each block's status on its own marker (16.2)
-        doc = self._convert(tmp_project, [
-            {"id": "s1r1", "kind": "sheet", "name": "Commandes", "rows": [1, 1000],
-             "readings": [OWN | {"regions": _orders(range(2, 1001))}]},
-            {"id": "s1r1001", "kind": "sheet", "name": "Commandes", "rows": [1001, 2000],
-             "readings": [OWN | {"regions": _orders(range(1001, 1201))[2:]}]}])
-        assert front_matter(doc)["classification"][0]["form"] == "dataset"
-        assert doc.endswith("<!-- sheet 1 rows 1–1000 -->\n\n## Commandes\n\nStored as a dataset: "
-                            "`_data/book-commandes.parquet`, its cell annex "
-                            "`_data/book-commandes.annex.parquet` beside it.\n\n"
-                            "<!-- sheet 1 rows 1001–2000 -->\n")
 
     def test_an_ambiguous_sheet_is_shown_whole_until_judged(self, tmp_project):
         cells = _orders() + [{"ref": "B52", "type": "n", "text": "1", "formula": "=SUM(B2:B51)"}]
@@ -365,53 +334,8 @@ class TestScriptHeader:
         # inline-metadata block fails at TOML parse time, before any
         # conversion. --help exercises exactly that startup path.
         result = subprocess.run(
-            ["uv", "run", str(SCRIPTS_DIR / "convert.py"), "--help"],
+            ["uv", "run", str(SCRIPTS_DIR / "render.py"), "--help"],
             capture_output=True, text=True)
         assert result.returncode == 0, result.stderr
 
 
-class TestDryRun:
-    def test_dry_run_no_output(self, tmp_project):
-        import openpyxl
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.append(["test"])
-
-        xlsx_path = tmp_project / "sources" / "data" / "test.xlsx"
-        wb.save(xlsx_path)
-
-        from convert import build_reprocess_plan
-        plan = build_reprocess_plan(tmp_project)
-        assert len(plan) > 0
-
-        # Verify dry run doesn't create files
-        output_dir = tmp_project / "library" / "data"
-        existing_files = list(output_dir.glob("*.md"))
-
-        from convert import run_reprocess
-        run_reprocess(tmp_project, dry_run=True)
-
-        new_files = list(output_dir.glob("*.md"))
-        assert len(new_files) == len(existing_files)
-
-
-class TestReprocessRouting:
-    def test_generic_routing(self, tmp_project):
-        import openpyxl
-        # Create source in a category directory
-        cat_dir = tmp_project / "sources" / "invoices"
-        cat_dir.mkdir(parents=True)
-        (tmp_project / "library" / "invoices").mkdir(parents=True)
-
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.append(["Amount", "Vendor"])
-        ws.append([100, "Acme"])
-        wb.save(cat_dir / "test-invoice.xlsx")
-
-        from convert import build_reprocess_plan
-        plan = build_reprocess_plan(tmp_project)
-
-        invoice_entries = [e for e in plan if e['source_category'] == 'invoice']
-        assert len(invoice_entries) == 1
-        assert "invoices" in str(invoice_entries[0]['output_dir'])

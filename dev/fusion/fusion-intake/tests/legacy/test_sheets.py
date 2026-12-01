@@ -17,7 +17,8 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+SCRIPTS_DIR = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
+              / "scripts" / "engine")
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import read  # noqa: E402
@@ -356,7 +357,7 @@ def test_the_record_says_the_date_system_on_every_reading(tmp_path):
     rows = "".join(f'<row r="{r}"><c r="A{r}" s="5"><v>{r}</v></c></row>' for r in range(1, 1200))
     xlsx = workbook(tmp_path / "mac.xlsx", {"S": rows, "T": ""}, date1904=True)
     out = tmp_path / "mac.readings.jsonl"
-    assert read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"]) == 0
+    assert read.main(["--input", str(xlsx), "--out", str(out)]) == 0
     units = read.load_record(out)["units"]
     assert [u["id"] for u in units] == ["s1r1", "s1r1001", "s2"]
     assert all(r["date1904"] is True for u in units for r in u["readings"])
@@ -398,7 +399,7 @@ def test_a_cell_without_a_reference_takes_the_next_column(tmp_path):
 def test_read_writes_a_sheet_per_unit_read_by_both(tmp_path):
     xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76, "Notes": ""})
     out = tmp_path / "budget.readings.json"
-    assert read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"]) == 0
+    assert read.main(["--input", str(xlsx), "--out", str(out)]) == 0
     record = read.load_record(out)
     assert [(u["id"], u["kind"], u["name"]) for u in record["units"]] == [
         ("s1", "sheet", "Data"), ("s2", "sheet", "Notes")]
@@ -420,7 +421,7 @@ def test_a_workbook_that_is_no_zip_is_unreadable(tmp_path, capsys, content):
     xlsx = tmp_path / "bad.xlsx"
     xlsx.write_bytes(content)
     out = tmp_path / "bad.json"
-    assert read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"]) == 1
+    assert read.main(["--input", str(xlsx), "--out", str(out)]) == 1
     assert "unreadable" in capsys.readouterr().err
     assert not out.exists()
 
@@ -429,8 +430,7 @@ def test_a_zip_with_no_workbook_is_unreadable(tmp_path, capsys):
     xlsx = tmp_path / "empty.xlsx"
     with zipfile.ZipFile(xlsx, "w") as z:
         z.writestr("hello.txt", "hi")
-    assert read.main(["--input", str(xlsx), "--out", str(tmp_path / "o.json"),
-                      "--policy", "local-only"]) == 1
+    assert read.main(["--input", str(xlsx), "--out", str(tmp_path / "o.json")]) == 1
     assert "unreadable" in capsys.readouterr().err
 
 
@@ -465,7 +465,7 @@ def test_a_strict_workbook_is_read_by_ours_while_openpyxl_abstains(tmp_path, cap
     with pytest.raises(readers.Unreadable, match="openpyxl found no sheet"):
         openpyxl_reader.read(xlsx)
     out = tmp_path / "strict.json"
-    assert read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"]) == 0
+    assert read.main(["--input", str(xlsx), "--out", str(out)]) == 0
     assert "openpyxl abstains" in capsys.readouterr().err
     unit = read.load_record(out)["units"][0]
     assert [r["reader"] for r in unit["readings"]] == ["own SpreadsheetML"]
@@ -475,15 +475,6 @@ def test_a_workbook_listing_no_sheet_is_unreadable(tmp_path):
     xlsx = workbook(tmp_path / "none.xlsx", {})
     with pytest.raises(readers.Unreadable, match="lists no sheet"):
         sheetml.read(xlsx)
-
-
-def test_regions_are_refused_for_a_workbook(tmp_path, capsys):
-    xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76})
-    regions = tmp_path / "d.json"
-    regions.write_text("[]", encoding="utf-8")
-    assert read.main(["--input", str(xlsx), "--out", str(tmp_path / "o.json"),
-                      "--policy", "local-only", "--regions", str(regions)]) == 2
-    assert "no third reader for a workbook" in capsys.readouterr().err
 
 
 def test_a_text_starting_with_an_equals_sign_is_text(tmp_path):
@@ -508,7 +499,6 @@ def test_a_time_in_a_1904_workbook_is_a_time(tmp_path):
     rows = '<row r="1"><c r="A1" s="3"><v>0.6041666666666666</v></c></row>'
     for reading in both(workbook(tmp_path / "t.xlsx", {"S": rows}, date1904=True)):
         assert cells_of(first(reading))["A1"]["text"] == "14:30"
-
 
 
 def _rewrite(xlsx: Path, part: str, change) -> Path:
@@ -545,7 +535,7 @@ def _numbers(rows) -> str:
 
 def _read(tmp_path, xlsx) -> tuple[int, dict | None]:
     out = tmp_path / "w.readings.jsonl"
-    code = read.main(["--input", str(xlsx), "--out", str(out), "--policy", "local-only"])
+    code = read.main(["--input", str(xlsx), "--out", str(out)])
     return code, read.load_record(out) if out.exists() else None
 
 
@@ -575,7 +565,7 @@ def test_the_record_is_json_lines_one_unit_per_line(tmp_path):
     xlsx = workbook(tmp_path / "big.xlsx", {"S": _numbers(range(1, 1_002))})
     _read(tmp_path, xlsx)
     head, *units, end = (tmp_path / "w.readings.jsonl").read_text(encoding="utf-8").split("\n")[:-1]
-    assert set(json.loads(head)) == {"schema", "space", "policy", "source"}
+    assert set(json.loads(head)) == {"schema", "space", "source"}
     assert [json.loads(u)["id"] for u in units] == ["s1r1", "s1r1001"]
     # the last line counts the units: a record cut between two is never a shorter one
     assert json.loads(end) == {"units": 2}
@@ -767,7 +757,6 @@ def test_openpyxl_abstains_when_its_sheet_parser_moved(tmp_path, monkeypatch, ca
     assert code == 0
     assert "openpyxl abstains" in capsys.readouterr().err
     assert {r["reader"] for u in record["units"] for r in u["readings"]} == {"own SpreadsheetML"}
-
 
 
 # --- batch-14 review --------------------------------------------------------------

@@ -16,7 +16,8 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+SCRIPTS_DIR = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
+              / "scripts" / "engine")
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import read  # noqa: E402
@@ -272,7 +273,7 @@ class TestRecord:
         out = tmp_path / "t.readings.jsonl"
         assert read.main(["--input", str(path), "--out", str(out)]) == 0
         head = json.loads(out.read_text(encoding="utf-8").splitlines()[0])
-        assert head["schema"] == "shaping.readings/1"
+        assert head["schema"] == "fusion.readings/1"
 
 
 def shape(reader, path: Path) -> dict:

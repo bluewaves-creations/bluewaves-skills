@@ -11,7 +11,7 @@ striprtf ends each table cell with `|` and each row with a line break, so
 a line ending on `|` is a row: its fields are its cells, numbered on the
 row as they come (striprtf keeps no span). A literal `|` closing a
 paragraph would read as a row: the blocks it makes still hold the same
-words and numbers, and the notary compares those, never the cut. A list's
+words and numbers, and those are what count, never the cut. A list's
 bullet stays in its item's text, as striprtf prints it. Roles are never
 compared; pandoc's are rendered when it read the file."""
 

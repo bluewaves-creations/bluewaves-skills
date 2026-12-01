@@ -3,7 +3,7 @@
 # dependencies = []
 # ///
 """A cell's value as both sheet readers write it — one canonical text per
-value, so the notary compares cells exactly (C76, twin C89).
+value, so two readings of a cell compare exactly (C76, twin C89).
 
 The readers stay independent: each finds the cell's value in the file its
 own way, and only this last step, from a Python value to its text, is
@@ -16,8 +16,7 @@ says what the cell's number format shows, when it is no plain number."""
 import re
 from typing import NamedTuple
 
-# a value's text is the content's canonical form (content.py), which the
-# dataset writer prints with too: kept there, stdlib alone, and re-exported
+# a value's canonical text lives in content.py (stdlib alone), re-exported here
 from content import number as number
 from content import shown as shown
 from content import spans as spans

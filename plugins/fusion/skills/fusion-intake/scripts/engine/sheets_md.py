@@ -8,8 +8,8 @@ Lines), never from a library's display of the file (C89–C92, twins C76–C79).
 The record is the only input: each cell is the text the first reader wrote
 for it — the value as the file stores it — and a formula sits beside it,
 taken from the first reader that reads formulas (xlrd does not; LibreOffice
-does). Rendering never reconciles: `shaping verify` compares the readers
-and stamps each `<!-- sheet N -->` marker with what they agreed on.
+does). Rendering never reconciles: each sheet opens on a `<!-- sheet N -->`
+marker, so a reader of the document can find it again in the record.
 
 What a sheet hides, merges or holds ragged is said in the table itself, so
 an agent reading the document sees it without the record. A sheet waiting
@@ -22,12 +22,11 @@ rows — so no sheet is ever held whole, however many blocks it spans."""
 import hashlib
 import json
 import re
-import unicodedata
 from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
 
-SCHEMA = "shaping.readings/1"
+SCHEMA = "fusion.readings/1"
 # every source a sheet record can be of: read.py's SHEETS family
 SHEET_SUFFIXES = frozenset({".xlsx", ".xlsm", ".xls", ".csv", ".tsv"})
 
@@ -204,62 +203,11 @@ def check_source(record: Path, source: Path) -> None:
         raise RecordError(f"{record.name} reads another source than {source.name}")
 
 
-def _slug(name: str) -> str:
-    folded = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
-
-
 def is_delimited(path: Path) -> bool:
     """Read by a delimited file's reader — ours or DuckDB, which reads nothing
-    else (R17b-2) — whatever the file's suffix (a `.txt` of tab text, 18.4).
-    `shaping verify` settles `locales` only from ours."""
+    else (R17b-2) — whatever the file's suffix (a `.txt` of tab text, 18.4)."""
     return any(r.get("engine") in ("delimited", "duckdb")
                for unit in _units(path) for r in unit.get("readings") or [])
-
-
-def dataset_names(path: Path, stem: str) -> dict[int, str]:
-    """Each sheet's dataset file name, `stem` the document's: told apart over
-    every sheet of the workbook — never over those one call writes, so a name
-    never depends on the call (R17-3); a delimited file's is `stem` alone."""
-    sheets: dict[int, str] = {}
-    for unit in _units(path):
-        sheets.setdefault(unit["_sheet"], unit.get("name", ""))
-    if is_delimited(path):
-        return {n: stem for n in sheets}
-    slugs = {n: _slug(name) or f"sheet-{n}" for n, name in sheets.items()}
-    taken = list(slugs.values())
-    names = {n: f"{stem}-{s}" + (f"-{n}" if taken.count(s) > 1 else "") for n, s in slugs.items()}
-    # a numbered name may still meet a neighbour's own (`Parts` 1 and `Parts 1`):
-    # numbered again until no two sheets share a file (R19-2)
-    while len(set(names.values())) < len(names):
-        seen: dict[str, int] = {}
-        for n in sorted(names):
-            if names[n] in seen:
-                names[n] = f"{names[n]}-{n}"
-            seen.setdefault(names[n], n)
-    return names
-
-
-# a marker as `shaping verify` finds one: a line of its own, stamped or bare
-_MARKER_LINE = re.compile(r" {0,3}<!-- sheet (\d+)( rows \d+–\d+)?(?: · [^\n]*?)? -->[ \t]*")
-
-
-def section_sizes(document: Path) -> dict[int, int]:
-    """Each sheet's section of a document, in UTF-8 bytes: from its first
-    marker to the next sheet's, every marker counted bare, so a stamp never
-    moves a sheet past the ceiling (shaping-rooms C91). The notary measures
-    alike (its `verify/ceiling.py`); both are held to one vector."""
-    sizes: dict[int, int] = {}
-    current = None
-    with document.open(encoding="utf-8", newline="") as lines:
-        for line in lines:
-            body = line.rstrip("\r\n")
-            if m := _MARKER_LINE.fullmatch(body):
-                current = int(m[1])
-                line = f"<!-- sheet {m[1]}{m[2] or ''} -->" + line[len(body):]
-            if current is not None:
-                sizes[current] = sizes.get(current, 0) + len(line.encode("utf-8"))
-    return sizes
 
 
 class _Sheet(NamedTuple):
@@ -294,7 +242,7 @@ def _unit_rows(unit: dict) -> _Rows:
     """Every row of one unit holding a cell, or something said of the row.
     Values are the first reader's; a formula comes from the first reader
     that reads formulas, beside a cell the first reader holds — a cell
-    only the other reader holds is the notary's to dispute, never shown."""
+    only the other reader holds is never shown."""
     readings = unit.get("readings") or []
     if not readings or readings[0].get("candidates"):
         return _Rows([], {}, {}, {})
@@ -406,25 +354,16 @@ def _body(unit: dict, sheet: _Sheet, sweep: _Sweep, blocked: bool) -> Iterator[s
         yield _line(values)
 
 
-def render(path: Path, datasets: dict[int, str] | None = None,
-           notes: dict[int, str] | None = None) -> Iterator[str]:
+def render(path: Path) -> Iterator[str]:
     """The document's sheet sections, one chunk at a time. Each sheet opens
     on its `<!-- sheet N -->` marker; a sheet read in row blocks opens each
-    block on its own, `<!-- sheet N rows 1001–2000 -->`, so each carries
-    its own block's status. A sheet in `datasets` (number → its file's name)
-    names its dataset and its annex and shows no cell: its cells are the
-    dataset's, and the notary still stamps each of its markers. `notes` says
-    why one is stored so (C91: over the ceiling)."""
-    datasets, notes = datasets or {}, notes or {}
+    block on its own, `<!-- sheet N rows 1001–2000 -->`."""
     plans = _plan(path)
     current, sweep = None, _Sweep(())
     for unit in _units(path):
         n = unit["_sheet"]
         rows = unit.get("rows")
         marker = f"<!-- sheet {n}" + (f" rows {rows[0]}–{rows[1]}" if rows else "") + " -->\n\n"
-        if n in datasets and n == current:
-            yield "\n" + marker.rstrip("\n") + "\n"
-            continue
         if n != current:
             yield ("" if current is None else "\n") + marker + f"## {text(unit.get('name', ''))}\n\n"
             first = (unit.get("readings") or [{}])[0]
@@ -434,12 +373,6 @@ def render(path: Path, datasets: dict[int, str] | None = None,
             if first.get("default_rows") == "hidden":
                 yield "Rows hidden by default: a row the sheet does not list is hidden.\n\n"
             yield from _picked(first)
-            if n in datasets:
-                current = n
-                why = f" — {notes[n]}" if n in notes else ""
-                yield (f"Stored as a dataset: `_data/{datasets[n]}.parquet`, its cell annex "
-                       f"`_data/{datasets[n]}.annex.parquet` beside it{why}.\n")
-                continue
             if past := [c for c in plans[n].hidden_columns if c > plans[n].width]:
                 yield f"Hidden columns past the table: {_runs(past)}.\n\n"
             current, sweep = n, _Sweep(plans[n].merges)

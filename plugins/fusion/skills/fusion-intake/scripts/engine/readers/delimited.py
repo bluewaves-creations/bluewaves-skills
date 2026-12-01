@@ -9,8 +9,8 @@ agree.
 
 A delimited file is a workbook of one sheet named after the file: row 1 is
 its first record, header or not, and every field is a text cell kept
-exactly — nothing trimmed, nothing typed (a column's type is the dataset's
-business, under the locale C67 settles). An empty field is no cell.
+exactly — nothing trimmed, nothing typed (a column's type is for whoever
+reads the table, under its locale). An empty field is no cell.
 
 A blank line is no row in a file of several columns, as DuckDB reads it;
 in a file of one column it is an empty value, so a row.

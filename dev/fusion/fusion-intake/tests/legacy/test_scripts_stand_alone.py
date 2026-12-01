@@ -13,13 +13,13 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS = Path(__file__).parent.parent / "scripts"
+SCRIPTS = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
+              / "scripts" / "engine")
 
 
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv runs the scripts")
-@pytest.mark.parametrize("script", ["write_dataset.py", "write_card.py", "content.py",
-                                    "sheets_md.py", "classify.py", "document_md.py", "read.py",
-                                    "judge.py", "convert.py", "prepare.py"])
+@pytest.mark.parametrize("script", ["content.py", "sheets_md.py", "classify.py",
+                                    "document_md.py", "read.py", "render.py"])
 def test_a_script_imports_on_its_own_dependencies(script):
     run = subprocess.run(["uv", "run", "--quiet", "--no-project", "--script", str(SCRIPTS / script),
                           "--help"], capture_output=True, text=True, encoding="utf-8", timeout=600)

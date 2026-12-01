@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+SCRIPTS_DIR = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
+              / "scripts" / "engine")
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import classify  # noqa: E402
@@ -31,7 +32,7 @@ def _cell(ref, kind, text, formula=None):
 
 def _write(tmp_path, units):
     path = tmp_path / "book.readings.jsonl"
-    head = {"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-preferred",
+    head = {"schema": "fusion.readings/1", "space": "page-unit-tl",
             "source": {"path": "book.xlsx", "sha256": hashlib.sha256(b"x").hexdigest()}}
     lines = [head, *units, {"units": len(units)}]
     path.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines),
@@ -259,7 +260,7 @@ class TestSignals:
         assert "unique IDs: A" in _classify(tmp_path, _sheet(cells))[1].signals
 
     def test_computed_values_are_no_key(self, tmp_path):
-        cells = [_cell("A1", "s", "n")] + [_cell(f"A{r}", "n", str(r), f"=ROW()")
+        cells = [_cell("A1", "s", "n")] + [_cell(f"A{r}", "n", str(r), "=ROW()")
                                            for r in range(2, 22)]
         assert "no unique IDs" in _classify(tmp_path, _sheet(cells))[1].signals
 
@@ -484,7 +485,7 @@ class TestReviewBatch18:
         cells = _orders() + [_cell("F1", "s", "x"), _cell("F2", "n", "1", "=E2*Taux"),
                              _cell("G1", "s", "y")]
         cells += [_cell(f"G{r}", "b", "TRUE", f"=IF(TRUE,ROUND(E{r},2),FALSE)") for r in range(2, 52)]
-        cells += [_cell(f"H{r}", "n", "1", f"=SUM(A:A)+COUNT(2:2)+Tableau1[Montant]") for r in range(2, 4)]
+        cells += [_cell(f"H{r}", "n", "1", "=SUM(A:A)+COUNT(2:2)+Tableau1[Montant]") for r in range(2, 4)]
         cells += [_cell("H1", "s", "z")]
         assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
 

@@ -2,6 +2,50 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — fusion-intake's engine: doc-converter's conversion, carried; its room service, not
+Context: doc-converter v9.1.3 (skillsboutique 68fb738) was the house's best converter:
+independent readers per format, a readings record, and renderers proven by 1,225 tests. It
+was also the Shaping Room's front half: the `shaping verify` notary, model judges and a
+room policy, the Qwen reader (M5 or OpenRouter) and its second estimate, DuckDB datasets
+and their cards, the room's gate and `prepare.py` filing, and extractor plug-ins. The
+factory (ADR "Fusion's engine") gives Fusion the conversion only; the room becomes its
+own service.
+Decision: `fusion-intake/scripts/engine/` holds, with their history: every reader but Qwen,
+`read.py`, `sheets_md.py`, `document_md.py`, `classify.py`, `content.py` (the canonical cell
+text, its digest left out) and `render.py` (was `convert.py`). The record's schema is
+`fusion.readings/1`, with no `policy`. Every sheet renders whole as its table, its form and
+signals kept in the front matter. `read.py` takes no `--policy` or `--regions`; `render.py`
+no routing, reprocess, extractor, verification, ceiling, `--type` or `--dry-run`.
+The legacy suite runs from `dev/fusion/fusion-intake/tests/legacy/` (`tests/run.sh`), its
+assertions as written, adapted only for: the engine's path; `convert` → `render`;
+`shaping.readings/1` → `fusion.readings/1` (tests and the classify fixtures); `--policy`
+arguments and the record's `policy` field gone (one header-keys assertion and one
+`rec["policy"]` line follow); the stand-alone list naming the engine's scripts.
+Not carried, test modules: test_ceiling, test_extractors, test_files_complete,
+test_forms_decided, test_gate, test_judge, test_judge_documents, test_judge_forms,
+test_judge_sheets, test_prepare (its conversion cases return in task 6.4), test_qwen_reader,
+test_room_policy, test_second_estimate, test_write_card, test_write_dataset; the fixtures
+fixtures_content and fixtures_gate.
+Not carried, cases of carried modules (with their helpers): test_documents
+TestRenderedVerdicts, TestReviewBatch21c, test_convert_names_the_reading_shown_and_the_decisions_rendered,
+TestReviewBatch21b.test_a_cell_decided_for_the_other_reader_stays_in_its_table,
+TestRead.test_no_third_reader_for_a_document; test_presentations
+TestRender.test_a_decision_names_its_slide, TestRead.test_no_third_reader_for_a_presentation;
+test_images TestJudge, TestFrames.{test_every_frame_of_a_tiff_is_a_unit_read_by_two_readers,
+test_a_single_image_is_one_frame, test_a_frame_is_one_figure_as_a_scanned_page_is},
+TestUpright.test_a_rotated_jpg_is_shown_upright, TestPixels.{test_transparency_is_shown_on_white,
+test_a_large_photo_is_shown_to_a_model_at_a_bounded_size}, TestRefusals.{test_a_tiff_turned_any_other_way_is_read,
+test_a_third_reading_of_an_image_is_refused_by_name, test_a_unit_named_with_a_superscript_is_refused_not_crashed},
+TestHeic.test_heic_reads_through_pillow_heif; test_readers
+TestReadingsRecord.test_policy_is_recorded; test_sheets test_regions_are_refused_for_a_workbook;
+test_convert TestClassification.{test_each_sheet_records_its_form_and_signals,
+test_a_dataset_read_in_row_blocks_keeps_a_marker_per_block}, TestDryRun, TestReprocessRouting.
+Each is a notary verdict, a model reader or judge, a policy, a re-read, a dataset store,
+or room routing.
+Result: 629 legacy tests pass against the engine, beside fusion-intake's own 87.
+Rejected: carrying the room service (a notary and model endpoints inside a skill); rewriting
+the readers for Fusion (loses the proven bar); keeping the room's schema name.
+
 ## 2026-12-01 — The fusion CLI installs from the plugin's release tag, and installs no skills
 Context: Fusion 1.4.3 shipped install.sh/install.ps1, a PyPI package, and `fusion setup` /
 `fusion update`, which copied skills bundled in the wheel into every agent's folder. Here

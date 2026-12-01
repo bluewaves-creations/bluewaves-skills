@@ -6,7 +6,7 @@
 one flowing unit, `sl1`, `sl2`…, its blocks read in order and its speaker
 notes after them — a pptx by our own PresentationML reader and python-pptx,
 an odp by our own ODF reader and LibreOffice (written again as pptx, read
-by python-pptx); convert.py renders one marker per slide."""
+by python-pptx); render.py renders one marker per slide."""
 
 import json
 import shutil
@@ -18,10 +18,11 @@ from pathlib import Path
 import pytest
 
 import read
-from document_md import decided, render
+from document_md import render
 from readers import Unreadable, odf_text, ooxml_pptx, python_pptx_reader
 
-SCRIPTS = Path(__file__).parent.parent / "scripts"
+SCRIPTS = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
+              / "scripts" / "engine")
 P = "http://schemas.openxmlformats.org/presentationml/2006/main"
 A = "http://schemas.openxmlformats.org/drawingml/2006/main"
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -240,7 +241,7 @@ class TestPythonPptx:
 
 def _read(path: Path, out: Path, *extra: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(SCRIPTS / "read.py"), "--input", str(path),
-                           "--out", str(out), "--policy", "local-only", *extra],
+                           "--out", str(out), *extra],
                           capture_output=True, text=True, encoding="utf-8")
 
 
@@ -279,13 +280,6 @@ class TestRead:
         run = _read(make([], {}), tmp_path / "out.jsonl")
         assert run.returncode == 1
         assert "no slide to read" in run.stderr
-
-    def test_no_third_reader_for_a_presentation(self, make, tmp_path):
-        regions = tmp_path / "r.json"
-        regions.write_text("[]", encoding="utf-8")
-        run = _read(make(), tmp_path / "out.jsonl", "--regions", str(regions))
-        assert run.returncode == 2
-        assert "no third reader for a presentation" in run.stderr
 
 
 # --- odp ----------------------------------------------------------------------
@@ -419,7 +413,7 @@ THEIRS = {"reader": "python-pptx", "engine": "python-pptx", "version": "1.0.2",
 
 
 def _slides(path: Path, *slides: tuple[list[dict], list[dict]]) -> Path:
-    lines = [{"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-only",
+    lines = [{"schema": "fusion.readings/1", "space": "page-unit-tl",
               "source": {"path": "comite-q3.pptx", "sha256": "0" * 64}},
              *({"id": f"sl{n}", "kind": "slide",
                 "readings": [OURS | {"regions": ours}, THEIRS | {"regions": theirs}]}
@@ -449,34 +443,15 @@ class TestRender:
             "<!-- slide 2 -->\n\n# Ventes\n\n- Nord : 7 200 €\n- Sud : 5 350 €\n\n"
             "> Rappeler la hausse\\\n> de 4,9 %.\n>\n> Puis le budget.\n")
 
-    def test_a_decision_names_its_slide(self, tmp_path):
-        theirs = [b | {"ref": f"b{b['ref']}"} if not b["ref"].startswith("n") else b
-                  for b in SOLD]
-        theirs[2] = theirs[2] | {"text": "Sud : 5 850 €"}
-        record = _slides(tmp_path / "r.jsonl", (TITLE, TITLE), (SOLD, theirs))
-        verified = tmp_path / "v.json"
-        verified.write_text(json.dumps({
-            "schema": "shaping.verification/1", "document": "comite-q3.md",
-            "source": {"path": "comite-q3.pptx", "sha256": "0" * 64},
-            "units": [{"id": "sl1", "kind": "slide", "judged": []},
-                      {"id": "sl2", "kind": "slide", "judged": [{
-                          "ref": "3", "verdict": "python-pptx", "value": "", "by": "human",
-                          "who": "Ada", "overruled": False,
-                          "blocks": {"own PresentationML": ["3"], "python-pptx": ["b3"]}}]}]}),
-            encoding="utf-8")
-        assert decided(record, verified) == [{"unit": "sl2", "place": "3",
-                                              "reader": "python-pptx"}]
-        assert "- Sud : 5 850 €\n" in render(record, verified)
 
-
-# --- convert.py ---------------------------------------------------------------
+# --- render.py ----------------------------------------------------------------
 
 def test_convert_renders_a_pptx_from_its_readings(make, tmp_path):
     source = make()
     readings = tmp_path / "comite-q3.readings.jsonl"
     assert _read(source, readings).returncode == 0
     out = tmp_path / "out"
-    run = subprocess.run([sys.executable, str(SCRIPTS / "convert.py"), "--input", str(source),
+    run = subprocess.run([sys.executable, str(SCRIPTS / "render.py"), "--input", str(source),
                           "--readings", str(readings), "--output", str(out),
                           "--project-root", str(tmp_path), "--no-report"],
                          capture_output=True, text=True, encoding="utf-8",

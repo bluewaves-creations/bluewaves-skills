@@ -18,14 +18,12 @@
 # ///
 """Read a source with every independent reader available — no reconciling.
 
-Writes one readings record (`shaping.readings/1`), as JSON Lines — a header,
-then one unit per line — for the notary (`shaping verify`) to align,
-reconcile and stamp. Each available reader
-reads every unit alone; a unit no reader could read is still listed, with
-no readings, so nothing goes silently missing.
+Writes one readings record (`fusion.readings/1`), as JSON Lines — a header,
+then one unit per line — that the renderers turn into a document. Each
+available reader reads every unit alone; a unit no reader could read is
+still listed, with no readings, so nothing goes silently missing.
 
-    uv run <doc-converter>/scripts/read.py --input rapport.pdf --out rapport.readings.jsonl \
-        [--policy local-only|local-preferred|cloud-ok] [--regions disagreements.json]
+    uv run engine/read.py --input rapport.pdf --out rapport.readings.jsonl
 
 A PDF's units are its pages (`p1`…); an image's are its frames (`f1`…),
 read by the pixels' readers alone; a workbook's are its sheets (`s1`…, each
@@ -37,19 +35,14 @@ python-docx, an odt by our own ODF reader and pandoc, an rtf by striprtf and
 pandoc — pandoc where it is installed. A pptx or an odp is one unit per
 slide (`sl1`…), its blocks then its speaker notes: a pptx read by our own
 PresentationML reader and python-pptx, an odp by our own ODF reader and
-LibreOffice (written again as pptx) where it is installed. A csv or tsv is a workbook of one sheet, read by our own
-decoder and sniffer and by DuckDB `read_csv`; a legacy `.xls` is read by
-xlrd and by LibreOffice (written again as xlsx, read by our reader).
-
-`--regions` takes what `shaping verify --json` printed (the object or its
-`disagreements` array) and re-reads only those stretches, with the third
-reader (Qwen) alone. A `locale` judgment is skipped: another reader would
-print the same `1,234`. An image has no third reader: Qwen is one of its two.
+LibreOffice (written again as pptx) where it is installed. A csv or tsv is a
+workbook of one sheet, read by our own decoder and sniffer and by DuckDB
+`read_csv`; a legacy `.xls` is read by xlrd and by LibreOffice (written
+again as xlsx, read by our reader).
 
 Exit: 0 written · 1 the source could not be read (unreadable, encrypted,
 too large to read) · 2 no reader for its type or its decoder (HEIC without
-pillow-heif), a broken roles.yaml or --regions file, or no third reader to
-re-read with.
+pillow-heif), or a pick (`--dialect`) that does not apply.
 """
 
 import argparse
@@ -66,15 +59,11 @@ import pymupdf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import estimates as second_estimates  # noqa: E402
-import judges  # noqa: E402
-from models import POLICIES, PolicyError, policy_for  # noqa: E402
 from readers import (  # noqa: E402
     DELIMITED,
     DOCUMENTS,
     DPI,
     LEGACY_WORKBOOKS,
-    PAGES,
     PRESENTATIONS,
     SHEETS,
     SPACE,
@@ -97,14 +86,13 @@ from readers import (  # noqa: E402
     python_docx_reader,
     python_pptx_reader,
     striprtf_reader,
-    qwen,
     sheetml,
     textlayer,
     xlrd_reader,
 )
 from readers.cells import Shape, written  # noqa: E402
 
-SCHEMA = "shaping.readings/1"
+SCHEMA = "fusion.readings/1"
 
 
 def sha256(path: Path) -> str:
@@ -117,9 +105,6 @@ def sha256(path: Path) -> str:
 
 class Refused(Exception):
     """The run cannot start as asked; the message says why."""
-
-
-Requests = dict[int, list[list[float] | None]]
 
 
 def page_count(path: Path) -> int:
@@ -136,15 +121,14 @@ def units_of(path: Path) -> tuple[Family, int]:
     if fam is None:
         raise Refused("no reader for this type")
     if fam is SHEETS:
-        # its units are sheets, read by read_sheets and judged by judge_sheets
+        # its units are sheets, read by read_sheets
         raise Refused("a workbook has no pages or frames to count: its units are its sheets")
     return fam, (page_count(path) if fam.text_layer else frame_count(path))
 
 
 # a sheet past this many rows is read in blocks of it: a 320k × 10 sheet
-# then reads within 0.2 GB and verifies within 0.2 GB, where 10,000-row
-# blocks cost the notary 0.67 GB — macOS keeps each block's large buffers
-# resident (ADR "Row blocks of 1,000", task 14.3)
+# then reads within 0.2 GB, where larger blocks cost several times more —
+# macOS keeps each block's large buffers resident (measured, doc-converter 14.3)
 BLOCK = 1_000
 _MAX_ROW = 1_048_576
 
@@ -371,89 +355,18 @@ def frame_count(path: Path) -> int:
         return len(source)
 
 
-def read_source(path: Path, policy: str, requests: Requests | None) -> list[dict]:
+def read_source(path: Path) -> list[dict]:
     """Every unit of a PDF (pages) or an image (frames), read by each reader."""
     fam, count = units_of(path)
-    if requests is not None:
-        if requests and not qwen.endpoints(policy):
-            raise Refused(f"no third reader available under {policy} (see roles.yaml)")
-        third = qwen.read(path, policy, requests)
-        if requests and not third:
-            # configured, yet nothing read: an empty record would pass for an answer
-            raise Refused(f"no third reader answered under {policy}")
-        return [{"id": f"{fam.prefix}{n}", "kind": fam.kind,
-                 "readings": [third[n]] if n in third else []}
-                for n in sorted(requests) if n <= count]
     # an image has no text layer: its readers are the pixels' own
     per_reader = [textlayer.read_pdf(path)] if fam.text_layer else []
     if apple_vision.available():
         per_reader.append(apple_vision.read(path))
-    per_model: list[dict[int, dict]] = []
-    if qwen.endpoints(policy):
-        # checked before any page is sent: a bad entry found after the night's
-        # passes would cost every reading (review R12-8)
-        seconds = judges.judges(policy)
-        # one tally: an M5 the transcription found down is not asked again for estimates
-        strikes: dict[str, int] = {}
-        per_reader.append(qwen.read(path, policy, strikes=strikes))
-        first = qwen.estimate(path, policy, strikes)
-        per_model = [first, second_estimates.second(path, policy, first, seconds)]
     return [
         {"id": f"{fam.prefix}{n}", "kind": fam.kind,
          "readings": [r[n] for r in per_reader if n in r]}
-        # estimates beside the readings, never among them: no reader prints one (C95)
-        | ({"estimates": found} if (found := [e[n] for e in per_model if n in e]) else {})
         for n in range(1, count + 1)
     ]
-
-
-def _box(raw: object, flag: str) -> list[float] | None:
-    if raw is None:
-        return None
-    if (not isinstance(raw, list) or len(raw) != 4
-            or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in raw)):
-        raise Refused(f"{flag}: a bbox is not four numbers")
-    x0, y0, x1, y1 = raw
-    if not (0 <= x0 <= x1 <= 1 and 0 <= y0 <= y1 <= 1):
-        raise Refused(f"{flag}: bbox {raw} is outside {SPACE} corners")
-    return [float(v) for v in raw]
-
-
-def load_disagreements(path: Path, count: int, flag: str = "--regions",
-                       fam: Family = PAGES) -> list[tuple[int, dict]]:
-    """(unit number, entry) for each disagreement `shaping verify --json`
-    printed (the object or its `disagreements` array), its bbox checked.
-    `fam`: the source's units, pages or frames."""
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise Refused(f"{flag} {path.name}: unreadable ({exc.__class__.__name__})") from exc
-    if isinstance(raw, dict) and isinstance(raw.get("disagreements"), list):
-        raw = raw["disagreements"]
-    if not isinstance(raw, list):
-        raise Refused(f"{flag} {path.name}: not a list of disagreements")
-    found = []
-    for entry in raw:
-        unit = entry.get("unit") if isinstance(entry, dict) else None
-        # ASCII digits only: `²` is a digit to isdigit(), and int() refuses it
-        page = (int(unit[1:]) if isinstance(unit, str) and unit[:1] == fam.prefix
-                and unit[1:].isascii() and unit[1:].isdigit() else 0)
-        if not 1 <= page <= count:
-            raise Refused(f"{flag} {path.name}: {unit!r} is no {fam.kind} "
-                          "of this source")
-        found.append((page, entry | {"bbox": _box(entry.get("bbox"), flag)}))
-    return found
-
-
-def load_requests(path: Path, count: int) -> Requests:
-    """The stretches to re-read per page, from `shaping verify --json`."""
-    requests: Requests = {}
-    for page, entry in load_disagreements(path, count):
-        # a locale judgment needs no other reader, and a re-read that cannot
-        # be placed on the page settles nothing: neither is sent
-        if entry.get("kind") != "locale" and entry["bbox"] is not None:
-            requests.setdefault(page, []).append(entry["bbox"])
-    return requests
 
 
 def write_record(out: Path, header: dict, units: Iterable[dict]) -> None:
@@ -502,8 +415,8 @@ def write_sheets(out: Path, header: dict, path: Path, chosen: tuple[str, ...] = 
 
 
 def load_record(path: Path) -> dict:
-    """A record whole, header and units — for tools and tests; the notary
-    reads it a unit at a time."""
+    """A record whole, header and units — for tools and tests; the renderers
+    read it a unit at a time."""
     head, *units, end, _ = path.read_bytes().split(b"\n")
     found = [json.loads(u) for u in units]
     if json.loads(end) != {"units": len(found)}:
@@ -522,14 +435,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--input", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--policy", choices=POLICIES,
-                    help="default: the room's (shaping-room.yaml), else local-preferred; "
-                         "never looser than the room's")
-    ap.add_argument("--regions", type=Path,
-                    help="re-read only these stretches (`shaping verify --json` output)")
     ap.add_argument("--dialect", action="append", default=[],
                     help="read a delimited file under the delimiter or code page a person "
-                         "picked (`shaping verify --decide`): \"delimiter ';'\" or "
+                         "picked: \"delimiter ';'\" or "
                          "\"encoding cp1252\"; repeatable")
     args = ap.parse_args(argv)
 
@@ -538,30 +446,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"read.py: {args.input.name}: no reader for this type", file=sys.stderr)
         return 2
     try:
-        args.policy = policy_for(args.input, args.policy)
         if args.dialect and args.input.suffix.lower() not in DELIMITED:
             raise Refused("--dialect is for delimited text: a workbook says how it is read")
-        if args.regions is not None and fam in (DOCUMENTS, PRESENTATIONS):
-            what = "document" if fam is DOCUMENTS else "presentation"
-            raise Refused(f"no third reader for a {what}: its two readers read every block "
-                          "(a judge settles their disagreements)")
-        if args.regions is not None and fam is SHEETS:
-            raise Refused("no third reader for a workbook: its two readers read every cell "
-                          "(a judge settles their disagreements)")
-        if args.regions is not None and not fam.text_layer:
-            raise Refused("no third reader for an image: Apple OCR and Qwen are already its two "
-                          "readers (a judge settles its disagreements)")
-        requests = (None if args.regions is None
-                    else load_requests(args.regions, page_count(args.input)))
-        header = {"schema": SCHEMA, "space": SPACE, "policy": args.policy,
+        header = {"schema": SCHEMA, "space": SPACE,
                   "source": {"path": str(args.input), "sha256": sha256(args.input)}}
         if fam is SHEETS:
             write_sheets(args.out, header, args.input, tuple(args.dialect))
         elif fam in (DOCUMENTS, PRESENTATIONS):
             write_record(args.out, header, read_document(args.input))
         else:
-            write_record(args.out, header, read_source(args.input, args.policy, requests))
-    except (Refused, NeedsLibrary, PolicyError, qwen.RolesError) as exc:
+            write_record(args.out, header, read_source(args.input))
+    except (Refused, NeedsLibrary) as exc:
         print(f"read.py: {args.input.name}: {exc}", file=sys.stderr)
         return 2
     except Unreadable as exc:

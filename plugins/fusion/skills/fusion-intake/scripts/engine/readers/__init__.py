@@ -6,13 +6,12 @@
 
 A reading is `{"reader", "engine", "version", "lineage", "regions"}`; every
 region is `{"bbox", "text"}` with `bbox` in SPACE. Readers never compare
-each other: deciding agreement is the notary's (`shaping verify`), so a
-reader that sees nothing abstains rather than emitting an empty reading.
-Two settings of one engine share a lineage — the notary counts lineages,
-not readings.
+each other, so a reader that sees nothing abstains rather than emitting an
+empty reading. Two settings of one engine share a lineage: independence is
+counted in lineages, not readings.
 
-The pixel readers (Apple OCR, Qwen), the second estimator and the judge
-see a source through `open_source`: its units as pictures, numbered from 1.
+The pixel reader (Apple OCR) sees a source through `open_source`: its units
+as pictures, numbered from 1.
 """
 
 import ast
@@ -80,8 +79,7 @@ def figures(page: pymupdf.Page) -> list[list[float]]:
 
 class Family(NamedTuple):
     """What a source's units are: their id prefix and kind, and whether a
-    text layer reads them beside the pixels — only then is Qwen a third
-    reader that can settle a dispute by re-reading it."""
+    text layer reads them beside the pixels."""
 
     prefix: str
     kind: str
@@ -166,14 +164,14 @@ class NotAPick(Unreadable):
 
 
 def label(kind: str, value: str) -> str:
-    """A pick as the notary names its candidate: `delimiter ';'`, `encoding
+    """A pick as a candidate is named: `delimiter ';'`, `encoding
     cp1252` — one spelling, however the pick was written (R16-4)."""
     return f"delimiter {value!r}" if kind == "delimiter" else f"encoding {value}"
 
 
 def picks(labels) -> dict[str, str]:
-    """`delimiter ';'` and `encoding cp1252` — the labels the notary shows
-    candidates under — as {"delimiter": ";", "encoding": "cp1252"}."""
+    """`delimiter ';'` and `encoding cp1252` — the labels candidates are
+    shown under — as {"delimiter": ";", "encoding": "cp1252"}."""
     found: dict[str, str] = {}
     for label in labels:
         kind, _, name = label.partition(" ")

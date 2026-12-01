@@ -1,3 +1,3 @@
-{"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-preferred", "source": {"path": "waiting.xlsx", "sha256": "80cfa3e7f28dde4df64436b652230aff28d7779116d1369c21ef2bbf37261d71"}}
+{"schema": "fusion.readings/1", "space": "page-unit-tl", "source": {"path": "waiting.xlsx", "sha256": "80cfa3e7f28dde4df64436b652230aff28d7779116d1369c21ef2bbf37261d71"}}
 {"id": "s1", "kind": "sheet", "name": "tie.csv", "readings": [{"reader": "own delimited", "engine": "delimited", "version": "1", "lineage": "delimited", "candidates": [{"delimiter": ","}, {"delimiter": ";"}], "regions": []}]}
 {"units": 1}

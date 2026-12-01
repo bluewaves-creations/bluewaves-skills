@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 """A flowing document's library body, rendered from its readings record
-(task 21.2): the marker `shaping verify` stamps, then every block our own
+(task 21.2): a marker per unit, then every block our own
 reader read, in order — headings, paragraphs, list items, and each table
 on its grid (GFM). The reading rendered is the one that reads structure:
 ours of a docx or an odt, pandoc's of an rtf (striprtf's is flat text); the
@@ -14,11 +14,8 @@ What a block holds is text, never markup: a paragraph opening on `#`, `-`
 or `1.`, a `<` or a `&`, stays the characters it is. A line break inside a
 paragraph is a hard break; a line's spaces around it are layout, dropped.
 
-Given the notary's record (`--verification`), each stretch a verdict
-decided for the reader not rendered shows that reader's blocks (R21-3): in
-place of the stretch, or where it stands when the rendered reader read
-nothing there. `rendered_from` and `decided` name, in the front matter,
-what the body shows, for `shaping verify` to hold to its verdicts."""
+`rendered_from` names, in the front matter, the reader whose reading the
+body shows."""
 
 import json
 import re
@@ -157,100 +154,15 @@ def rendered_from(record: Path) -> str | None:
     return shown["reader"] if shown is not None else None
 
 
-def _verdicts(record: Path, verification: Path | None) -> dict[str, list[dict]]:
-    """Each unit's verdicts that decide a stretch for the reader not shown,
-    from the notary's record of this very source."""
-    if verification is None:
-        return {}
-    try:
-        verified = json.loads(verification.read_text(encoding="utf-8"))
-        with record.open(encoding="utf-8") as lines:
-            source = json.loads(next(lines))["source"]["sha256"]
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError,
-            StopIteration) as exc:
-        raise RecordError(f"{verification.name}: no verification record") from exc
-    if not isinstance(verified, dict) or verified.get("schema") != "shaping.verification/1":
-        raise RecordError(f"{verification.name}: no verification record")
-    if (verified.get("source") or {}).get("sha256") != source:
-        raise RecordError(f"{verification.name} verifies another source than {record.name} reads")
-    shown = {u["id"]: (_shown(u) or {}).get("reader") for u in _units(record)}
-    out: dict[str, list[dict]] = {}
-    for unit in verified.get("units") or []:
-        for v in unit.get("judged") or [] if isinstance(unit, dict) else []:
-            if (isinstance(v, dict) and v.get("verdict") is not None and not v.get("overruled")
-                    and v.get("kind", "reading") == "reading" and isinstance(v.get("ref"), str)
-                    and v["verdict"] != shown.get(unit.get("id"))):
-                out.setdefault(unit["id"], []).append(v)
-    return out
-
-
-def decided(record: Path, verification: Path | None) -> list[dict]:
-    """What the body renders over its shown reading: each stretch's unit
-    and place, and the reader whose blocks it shows there."""
-    return [{"unit": unit, "place": v["ref"], "reader": v["verdict"]}
-            for unit, found in _verdicts(record, verification).items() for v in found]
-
-
-def _over(unit: dict, shown: dict, verdicts: list[dict]) -> list[dict]:
-    """The shown reading's blocks, each decided stretch's in the picked
-    reader's blocks: as many, they keep the shown blocks' roles."""
-    regions = list(shown["regions"])
-    index = {r["ref"]: i for i, r in enumerate(regions)}
-    by_reader = {r["reader"]: {x["ref"]: x for x in r["regions"]}
-                 for r in unit.get("readings") or []}
-    changes = []
-    for v in verdicts:
-        blocks = v.get("blocks") or {}
-        theirs = by_reader.get(v["verdict"], {})
-        try:
-            picked = [theirs[ref] for ref in blocks.get(v["verdict"], [])]
-            span = [index[ref] for ref in blocks.get(shown["reader"], [])]
-            before = (v.get("before") or {}).get(shown["reader"])
-            at = min(span) if span else index[before] if before is not None else len(regions)
-        except KeyError as exc:
-            raise RecordError(f"the verdict at {v['ref']} names block {exc.args[0]}, which "
-                              "the readings do not hold") from exc
-        new = ([regions[i] | {"text": x["text"]} for i, x in zip(sorted(span), picked, strict=True)]
-               if len(span) == len(picked) else _placed(regions, at, span, picked))
-        changes.append((at, len(span), new))
-    # from the last stretch to the first: each splice leaves the others' places
-    for at, length, new in sorted(changes, key=lambda c: c[0], reverse=True):
-        regions[at:at + length] = new
-    return regions
-
-
-def _placed(regions: list[dict], at: int, span: list[int], picked: list[dict]) -> list[dict]:
-    """A picked reader's cells, in the table they land in: under the shown
-    table's locator, each on its own place on the grid — under their
-    reader's locator the renderer would cut the table around them (R21b-2).
-    Readers number a row apart where one keeps a span the other does not:
-    a picked cell never takes a place the body shows, so where one would,
-    the picked cells keep a table of their own (R21c-1)."""
-    near = [regions[i] for i in (at, at - 1) if 0 <= i < len(regions)
-            and _CELL.fullmatch(regions[i]["role"])]
-    places = [_CELL.fullmatch(b["role"]) for b in picked]
-    if not near or not any(places):
-        return picked
-    table = near[0]["ref"].split(".")[0]
-    taken = {(int(m[1]), int(m[2])) for i, r in enumerate(regions)
-             if i not in span and r["ref"].split(".")[0] == table
-             and (m := _CELL.fullmatch(r["role"]))}
-    if any(m is not None and (int(m[1]), int(m[2])) in taken for m in places):
-        return picked
-    return [b | {"ref": f"{table}.r{m[1]}c{m[2]}"} if m is not None else b
-            for b, m in zip(picked, places, strict=True)]
-
-
-def render(record: Path, verification: Path | None = None) -> str:
+def render(record: Path) -> str:
     """The body of the document `record` reads: one marker per unit, then
-    its blocks, with each verdict the notary's record holds rendered."""
-    verdicts = _verdicts(record, verification)
+    its blocks."""
     out = []
     for unit in _units(record):
         word, prefix = _MARKERS[unit["kind"]]
         number = unit["id"].removeprefix(prefix)
         shown = _shown(unit)
-        regions = _over(unit, shown, verdicts.get(unit["id"], [])) if shown is not None else []
+        regions = shown["regions"] if shown is not None else []
         body = _rendered(regions, unit["kind"] == "slide")
         out.append(f"<!-- {word} {number} -->\n" + (f"\n{body}\n" if body else ""))
     return "\n".join(out)

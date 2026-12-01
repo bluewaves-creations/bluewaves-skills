@@ -47,7 +47,7 @@ def orders(n=30, top=1, left="A"):
 
 
 def record(name, units):
-    head = {"schema": "shaping.readings/1", "space": "page-unit-tl", "policy": "local-preferred",
+    head = {"schema": "fusion.readings/1", "space": "page-unit-tl",
             "source": {"path": f"{name}.xlsx", "sha256": hashlib.sha256(name.encode()).hexdigest()}}
     lines = [head, *units, {"units": len(units)}]
     (HERE / f"{name}.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines),
