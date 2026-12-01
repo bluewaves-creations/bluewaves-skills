@@ -11,10 +11,11 @@ it (`sheets_md.py`), each sheet's form classified from its own structure
 (`classify.py`), a document's blocks as its structural reader read them
 (`document_md.py`). Nothing here writes a document: convert.py does."""
 
-import os
+import re
 import shlex
 import subprocess
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Iterator, Sequence
 from pathlib import Path
@@ -52,21 +53,32 @@ class Offline(RecordError):
     reached: the message holds the command to run once online (C13)."""
 
 
-def _reachable(index: str) -> bool:
+# uv names the URL it could not fetch, as its own settings resolved it (env, uv.toml, mirror)
+_FETCH = re.compile(r"Failed to fetch: (\S+)")
+
+
+def _bare(url: str) -> str:
+    """the URL without any user:password@ (uv drops it too; it must not reach a log)"""
+    parts = urllib.parse.urlsplit(url)
+    return urllib.parse.urlunsplit(parts._replace(netloc=parts.hostname or ""))
+
+
+def _reachable(url: str) -> bool:
     """an answer of any status is a reachable index; no answer is offline"""
     try:
-        urllib.request.urlopen(index, timeout=10).close()
+        urllib.request.urlopen(url, timeout=10).close()
     except urllib.error.HTTPError:
         return True
-    except (urllib.error.URLError, OSError):
+    except (urllib.error.URLError, OSError, ValueError):
         return False
     return True
 
 
 def _libraries() -> None:
     """After a failed read: were the readers' libraries what failed? uv and
-    read.py share exit 2, so uv is asked again on its own; a failure there is
-    offline when the index gives no answer (C13), uv's own reason otherwise."""
+    read.py share exit 2, so uv is asked again on its own. Offline (C13) is
+    uv failing to fetch a URL that gives no answer; any other failure is uv's
+    own reason."""
     run = subprocess.run(
         ["uv", "sync", "--quiet", "--script", str(READ)],
         capture_output=True,
@@ -75,19 +87,15 @@ def _libraries() -> None:
     )
     if run.returncode == 0:
         return
-    # uv's own setting, as uv reads it: the index it failed to reach
-    index = (
-        os.environ.get("UV_DEFAULT_INDEX")
-        or os.environ.get("UV_INDEX_URL")
-        or "https://pypi.org/simple"
-    )
-    if not _reachable(index):
+    fetched = _FETCH.search(run.stderr)
+    if fetched and not _reachable(_bare(fetched[1])):
+        index = urllib.parse.urlsplit(fetched[1]).hostname
         command = f"uv sync --script {shlex.quote(str(READ))}"
         raise Offline(
             f"the readers' libraries are not installed and {index} cannot be "
             f"reached. Once online, run: {command}"
         )
-    why = (run.stderr.strip().splitlines() or [f"uv exited {run.returncode}"])[-1]
+    why = (run.stderr.strip().splitlines() or [f"uv exited {run.returncode}"])[0]
     raise RecordError(f"the readers' libraries could not be installed ({why})")
 
 

@@ -71,7 +71,7 @@ def _inlines(items: list) -> Iterator[str]:
             "SmallCaps",
         ):
             yield from _inlines(c)
-        elif kind in ("Span", "Cite") or kind == "Link":
+        elif kind in ("Span", "Cite", "Link"):
             yield from _inlines(c[1])
         elif kind == "Quoted":
             opening, closing = _QUOTES.get(c[0]["t"], ('"', '"'))

@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = [
 #   "PyYAML>=6.0",
-#   "pymupdf>=1.24.0",
+#   "pymupdf>=1.28.2,<2",  # 2.x: fewer wheels, an ML runtime never called (ADR)
 #   "pillow>=10.0.0",
 # ]
 # ///

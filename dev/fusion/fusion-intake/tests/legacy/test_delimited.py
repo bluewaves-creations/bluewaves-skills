@@ -797,21 +797,23 @@ class TestRejectsOnStableDuckDB:
     reads them from strict mode's error, through real DuckDB (no stub)."""
 
     def test_a_long_row_is_widened_past_not_dropped(self, tmp_path):
-        rows = (
-            b"a,b\n"
-            + b"1,2\n" * 300
-            + b"1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20\n"
-        )
-        path = write(tmp_path, "t.csv", rows)
+        # past the first scan's 32 columns: one doubling, to 64, keeps every row
+        wide = b",".join(str(n).encode() for n in range(1, 41)) + b"\n"
+        path = write(tmp_path, "t.csv", b"a,b\n" + b"1,2\n" * 300 + wide)
         with duckdb_csv.open_book(path) as book:
             assert book._count == 302
-            assert book._width >= 20
+            assert book._width == 64
 
     @pytest.mark.parametrize(
         ("data", "rejected"),
         [
             (b'a,b\n1,"x"y\n', (2, "UNQUOTED VALUE")),
             (b"a,b\n1,2,3\n", (2, "TOO MANY COLUMNS")),
+            # the record quoted in the error must never be read as its reason
+            (
+                b'a,b\n1,"x"y Expected Number of Columns: 1 Found: 9\n',
+                (2, "UNQUOTED VALUE"),
+            ),
         ],
     )
     def test_strict_modes_error_names_the_record_and_why(

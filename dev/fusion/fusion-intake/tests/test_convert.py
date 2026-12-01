@@ -1288,3 +1288,15 @@ def test_an_index_that_answers_is_no_offline(bucket, tmp_path, monkeypatch, caps
         server.shutdown()
     assert code == 1
     assert "cannot be reached" not in capsys.readouterr().err
+
+
+def test_a_credentialed_index_offline_exits_3_without_its_secret(
+    bucket, tmp_path, monkeypatch, capsys
+):
+    put_inbox(bucket, "inventory.csv", fx.make_csv)
+    rec = admit(bucket, "inventory.csv")
+    _first_use(monkeypatch, tmp_path, "https://user:s3cret@127.0.0.1:9/simple")
+    code = convert.main(["prepare", "--bucket", str(bucket), "--source", rec["source"]])
+    err = capsys.readouterr().err
+    assert code == 3
+    assert "s3cret" not in err and "Traceback" not in err

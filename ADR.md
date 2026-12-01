@@ -20,6 +20,13 @@ Kept: Griffe's `pymupdf<2`. 2.2 has no wheel for Intel macOS, musl Linux, 32-bit
 Windows, and requires onnxruntime, numpy, networkx and pymupdf4llm, none of which Griffe
 calls. Griffe stays on 1.28.2, the newest 1.x; it moves when 2.x ships those wheels without
 the runtime. Fusion releases 1.5.2 (engine and CLI changes) with its tag, on the owner's go.
+Amended (batch 9 review): Fusion's intake also caps `pymupdf>=1.28.2,<2`, for Griffe's
+reasons — uncapped, Python 3.12–3.14 resolved 2.2 with onnxruntime while every gate (3.15)
+ran 1.28.2. ruff's RUF100 had deleted the catch-alls' reasons with their unused noqa: they
+are back as plain comments. The offline probe reads the URL uv itself failed to fetch (so
+uv.toml, mirrors and proxies count) without its credentials, and a malformed index URL is
+exit 1, not a traceback. `_reject` reads DuckDB's reason line only: the record quoted
+above it no longer passes for a reason.
 
 ## 2026-12-01 — Fusion's engine on stable DuckDB 2.0.1
 Context: the engine kept `duckdb==2.0.0.dev2610011535` (entry below: "every csv fails" on

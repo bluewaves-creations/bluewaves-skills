@@ -135,7 +135,7 @@ def _codec(path: Path) -> tuple[str, str]:
     """(the encoding found, the codec that decodes it, its mark dropped)."""
     try:
         best = charset_normalizer.from_bytes(_sample(path), cp_isolation=_UTF).best()
-    except Exception as exc:
+    except Exception as exc:  # any failure inside charset-normalizer is the file's
         raise Unreadable(f"unreadable (charset-normalizer: {exc})") from exc
     if best is None:
         raise Unreadable(f"unreadable ({_JUDGED})")
@@ -210,10 +210,14 @@ def _reject(exc: duckdb.Error) -> tuple[int, str] | None:
     text = str(exc)
     if (found := _CSV_ERROR.search(text)) is None:
         return None
-    if columns := _COLUMNS.search(text):
+    # the reason is the last line before "Possible fixes:": the record quoted
+    # above it (any number of lines) is the file's text, never read as a reason
+    head = text.split("\nPossible fixes:", 1)[0]
+    reason = next((ln for ln in reversed(head.splitlines()) if ln.strip()), "")
+    if columns := _COLUMNS.fullmatch(reason.strip()):
         wanted, got = map(int, columns.groups())
         return int(found[1]), "TOO MANY COLUMNS" if got > wanted else "MISSING COLUMNS"
-    lowered = text.lower()
+    lowered = reason.lower()
     kind = next((k for words, k in _KINDS if words in lowered), "INVALID STATE")
     return int(found[1]), kind
 

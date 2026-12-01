@@ -84,7 +84,7 @@ def _guarded(rows: Iterator) -> Iterator:
             row = next(rows)
         except StopIteration:
             return
-        except Exception as exc:
+        except Exception as exc:  # any failure inside openpyxl is the file's
             raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
         yield row
 
@@ -92,7 +92,7 @@ def _guarded(rows: Iterator) -> Iterator:
 def _open(path: Path, data_only: bool):
     try:
         return openpyxl.load_workbook(path, read_only=True, data_only=data_only)
-    except Exception as exc:
+    except Exception as exc:  # any failure inside openpyxl is the file's
         raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
 
 
@@ -199,7 +199,7 @@ class _Book:
             )
             # parsed into the parser's own `sheet_format` when the sheet has one
             zero = getattr(getattr(parser, "sheet_format", None), "zeroHeight", None)
-        except Exception as exc:
+        except Exception as exc:  # any failure inside openpyxl is the file's
             raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
         merged = []
         for ref in refs:

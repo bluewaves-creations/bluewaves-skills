@@ -51,7 +51,7 @@ class _Book:
             self._book = xlrd.open_workbook(
                 str(path), formatting_info=True, on_demand=True
             )
-        except Exception as exc:
+        except Exception as exc:  # any failure inside xlrd is the file's
             if "encrypted" in str(exc).lower():
                 raise Unreadable("encrypted") from exc
             raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
@@ -64,7 +64,7 @@ class _Book:
     def _sheet(self, name: str):
         try:
             return self._book.sheet_by_name(name)
-        except Exception as exc:
+        except Exception as exc:  # any failure inside xlrd is the file's
             raise Unreadable(
                 f"unreadable (sheet {name!r}: {exc.__class__.__name__}: {exc})"
             ) from exc

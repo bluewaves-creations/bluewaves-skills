@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["openpyxl>=3.1.0", "pymupdf>=1.24.0", "pillow>=10.0.0"]
+# dependencies = ["openpyxl>=3.1.0", "pymupdf>=1.28.2,<2", "pillow>=10.0.0"]
 # ///
 """Generate real legacy-format fixtures for the intake tests. Imported by
 the test modules; also runnable standalone to eyeball the artifacts."""

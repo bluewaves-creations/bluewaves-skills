@@ -11,7 +11,7 @@ Office files are left to the agents that do them well. Good: every page
 passes its gates, and a house's own brand never leaves the house.
 
 ## Stack
-- Python ≥ 3.11 under uv (`uv.lock` pins all; the workshop and CI on `.python-version`, 3.14); Typst 0.15.2 as a wheel, no system libraries.
+- Python ≥ 3.11 under uv (`uv.lock` pins all; the workshop and CI on `.python-version`, 3.15); Typst 0.15.2 as a wheel, no system libraries.
 - PyMuPDF < 2, Pillow, fontTools, PyYAML, markdown-it-py (+ mdit-py-plugins).
 - The skill: Agent Skills standard; `plugins/griffe-studio/skills/griffe-studio/` is the product and ships whole.
   This workshop is `dev/griffe-studio/`; `tools/where.py` names both, a path in these docs is in one or the other.

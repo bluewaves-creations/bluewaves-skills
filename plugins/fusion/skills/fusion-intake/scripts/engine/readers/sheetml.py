@@ -339,14 +339,14 @@ def _broken(exc: Exception, name: str) -> Unreadable:
 def _part(z: zipfile.ZipFile, name: str) -> bytes:
     try:
         return z.read(name)
-    except Exception as exc:
+    except Exception as exc:  # see the guards' note above
         raise _broken(exc, name) from exc
 
 
 def _xml(data: bytes, name: str) -> ET.Element:
     try:
         return ET.fromstring(data)
-    except Exception as exc:
+    except Exception as exc:  # see the guards' note above
         raise _broken(exc, name) from exc
 
 
@@ -386,7 +386,7 @@ def _iterparse(z: zipfile.ZipFile, name: str, events: tuple[str, ...]):
     try:
         with z.open(name) as source:
             yield from ET.iterparse(source, events=events)
-    except Exception as exc:
+    except Exception as exc:  # see the guards' note above
         raise _broken(exc, name) from exc
 
 
@@ -405,7 +405,7 @@ class _Workbook:
     def __init__(self, path: Path) -> None:
         try:
             self.zip = zipfile.ZipFile(path)
-        except Exception as exc:
+        except Exception as exc:  # see the guards' note above
             raise _broken(exc, path.name) from exc
         try:
             self._open()
