@@ -1,0 +1,33 @@
+# OS and editors
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Node and Cloudflare Workers
+node_modules/
+.wrangler/
+
+# Build output
+dist/
+build/
+
+# Local env files: secrets never reach git
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Claude Code: personal settings stay local
+.claude/settings.local.json
