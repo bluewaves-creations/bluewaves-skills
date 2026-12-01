@@ -7,7 +7,7 @@
 # Shared by every fusion skill: byte-identical copies, kept so by the factory's drift gate.
 set -euo pipefail
 
-VERSION="1.5.1" # the plugin's version: released together, as tag fusion-v<VERSION>
+VERSION="1.5.2" # the plugin's version: released together, as tag fusion-v<VERSION>
 SOURCE="git+https://github.com/bluewaves-creations/skills@fusion-v$VERSION#subdirectory=cli/fusion"
 here="$(cd "$(dirname "$0")" && pwd)"
 
