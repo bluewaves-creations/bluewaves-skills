@@ -12,13 +12,13 @@ it (`sheets_md.py`), each sheet's form classified from its own structure
 (`document_md.py`). Nothing here writes a document: convert.py does."""
 
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from classify import classify
 from document_md import render as render_document
 from document_md import rendered_from
-from sheets_md import SHEET_SUFFIXES, RecordError, render, sha256
+from sheets_md import SHEET_SUFFIXES, RecordError, render, sha256, waiting
 
 __all__ = [
     "DOCUMENT_SUFFIXES",
@@ -29,6 +29,7 @@ __all__ = [
     "read_record",
     "sheet_fields",
     "sheets_body",
+    "waiting",
 ]
 
 READ = Path(__file__).with_name("read.py")
@@ -41,8 +42,10 @@ DOCUMENT_SUFFIXES = frozenset({".docx", ".odt", ".rtf", ".pptx", ".odp"})
 # ---------------------------------------------------------------------------
 
 
-def read_record(file_path: Path, out: Path) -> Path:
-    """`file_path` read by `read.py` into a readings record under `out`."""
+def read_record(file_path: Path, out: Path, dialect: Sequence[str] = ()) -> Path:
+    """`file_path` read by `read.py` into a readings record under `out`; a
+    delimited file under the delimiter or code page a person picked
+    (`dialect`, as `read.py --dialect` takes it)."""
     record = out / f"{file_path.name}.readings.jsonl"
     run = subprocess.run(
         [
@@ -54,6 +57,7 @@ def read_record(file_path: Path, out: Path) -> Path:
             str(file_path),
             "--out",
             str(record),
+            *(arg for pick in dialect for arg in ("--dialect", pick)),
         ],
         capture_output=True,
         text=True,

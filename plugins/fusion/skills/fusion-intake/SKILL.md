@@ -2,7 +2,7 @@
 name: fusion-intake
 description: "The Fusion intake gate — everything that enters a bucket enters through it, losslessly. Classify what landed in inbox/ (new, updated, duplicate, conflicting), preserve the original in sources/ with its sha256 in the MANIFEST, convert to a faithful summary-first document (xlsx, xls, csv, tsv, docx, odt, rtf, pptx, odp, pdf, html, legacy office, images, tiff→png, .eml mail, markdown/text exports), propose type and aurora, sign the ledger, clear the inbox. Use when the user says 'process the inbox', 'intake', 'ingest', 'convert this file', or drops files into a Fusion bucket's inbox/. For placement, curation, or restructuring of what is already inside, use fusion-librarian; for deliverables out of the bucket, use fusion-analyst. Applies only inside a Fusion bucket — a directory tree with BUCKET.md and LEDGER.md at its root; if there is no such bucket in play, offer to create one with `fusion new` instead of improvising structure."
 license: Apache-2.0
-compatibility: "Requires the fusion CLI (scripts/ensure-fusion.sh installs it through uv) and uv. Sheets, docx/odt/rtf and pptx/odp convert through scripts/engine, read by two readers; pandoc and LibreOffice add one where installed. LibreOffice is required only for .doc/.ppt/.key/.pages/html: when missing, prepare prints the install command and stops, never installs it. Script deps via PEP 723."
+compatibility: "Requires the fusion CLI (scripts/ensure-fusion.sh installs it through uv) and uv. Sheets, docx/odt/rtf and pptx/odp convert through scripts/engine: xlsx, csv, docx and pptx read by two readers, xls/odt/rtf/odp by one, pandoc or LibreOffice adding the second where installed. LibreOffice is required only for .doc/.ppt/.key/.pages/html: when missing, prepare prints the install command and stops, never installs it. Script deps via PEP 723."
 ---
 
 # fusion-intake — the gate
@@ -80,15 +80,19 @@ and deletes the container — the members become the originals, signed
    immediately, same run: `fusion log noted "<note>" --bucket <root> --as
    <you>`.
 3. **Prepare:**
-   `uv run <skill>/scripts/convert.py prepare --bucket <root> --source <cat>/<name> [--dest …] [--slug …] [--type …] [--aurora …] [--reconcile]`
+   `uv run <skill>/scripts/convert.py prepare --bucket <root> --source <cat>/<name> [--dest …] [--slug …] [--type …] [--aurora …] [--reconcile] [--dialect "…"]`
    Workbooks, csv/tsv, docx/odt/rtf and pptx/odp come back `done: true`:
-   the engine read each twice and rendered it — every cell as the file
+   the engine read each with every reader it has and rendered it — every cell as the file
    stores it, at its row and column; every heading, paragraph, list and
    table; one marker per sheet or slide, speaker notes quoted after their
    slide. Everything else returns a work-dir manifest — load
    `references/convert.md` and reconstruct. `--reconcile` (with the
    existing doc's `--dest`/`--slug`) is the confirmed-update path —
-   prepare refuses an existing destination without it.
+   prepare refuses an existing destination without it. A csv or tsv whose
+   delimiter or code page the readers cannot settle is refused, never
+   written: the error lists each candidate as `--dialect "…"`. Show the
+   human the file's first lines, ask which reads it, and re-run prepare
+   with their pick (repeat `--dialect` if the other one waits next).
 4. **Close** (per file): refine the document summary if it's the
    deterministic placeholder, then — admit already moved the original into
    `sources/`, so closing is just the register trail:

@@ -34,6 +34,7 @@ import sys
 import tempfile
 import uuid
 import zipfile
+from collections.abc import Sequence
 from datetime import date, datetime
 from email import policy
 from email.parser import BytesParser
@@ -151,13 +152,8 @@ def tiff_to_png(src: Path, dest: Path) -> None:
 
 def slugify(name: str) -> str:
     """SPEC §4 filename: lowercase, hyphen-separated, stem <=60 chars."""
-    stem = re.sub(
-        r"\.(xlsx|docx|pptx|csv|pdf|eml|md|txt|png|jpe?g|webp|gif|html?|json|ya?ml)$",
-        "",
-        name,
-        flags=re.IGNORECASE,
-    )
-    stem = stem.lower()
+    # every format prepare takes has a suffix: the stem is the document's name
+    stem = Path(name).stem.lower()
     stem = re.sub(r"[^a-z0-9]+", "-", stem).strip("-")
     stem = re.sub(r"-+", "-", stem)
     return stem[:60].rstrip("-") or "document"
@@ -589,15 +585,27 @@ def _plural(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
-def _engine(src: Path) -> tuple[dict, str, str]:
+def _engine(src: Path, dialect: Sequence[str] = ()) -> tuple[dict, str, str]:
     """(front matter fields, summary, body) of a file the engine reads: read
-    by every reader into a readings record, then rendered from it alone."""
+    by every reader into a readings record, then rendered from it alone. A
+    delimiter or code page the readers could not settle is refused, never
+    written: the document would hold no cell of it."""
     with tempfile.TemporaryDirectory(prefix="fusion-intake-") as tmp:
         try:
-            record = engine.read_record(src, Path(tmp))
+            record = engine.read_record(src, Path(tmp), dialect)
+            sheets = src.suffix.lower() in engine.SHEET_SUFFIXES
+            pending = engine.waiting(record) if sheets else None
         except engine.RecordError as exc:
             raise IntakeError(str(exc)) from exc
-        if src.suffix.lower() in engine.SHEET_SUFFIXES:
+        if pending:
+            kind, picks = pending
+            options = ", ".join(f'--dialect "{pick}"' for pick in picks)
+            raise IntakeError(
+                f"{src.name}: its {kind} waits for a person's pick — show them the "
+                f"file's first lines, ask which reads it, then re-run prepare with "
+                f"it ({options})"
+            )
+        if sheets:
             fields = {"classification": engine.sheet_fields(record)["classification"]}
             body = "".join(engine.sheets_body(record))
             sheets = len(set(re.findall(r"^<!-- sheet (\d+)", body, flags=re.M)))
@@ -670,6 +678,7 @@ def prepare(
     doc_type: str | None = None,
     aurora: str = "library",
     reconcile: bool = False,
+    dialect: Sequence[str] = (),
 ) -> dict:
     root = Path(root)
     src = root / "sources" / source_rel
@@ -690,6 +699,8 @@ def prepare(
         "created": TODAY,
     }
     path = _route(src.suffix)
+    if dialect and path != "extractive":
+        raise IntakeError(f"--dialect is for delimited text (csv, tsv), not {src.name}")
 
     if path == "extractive":
         out = root / out_rel
@@ -700,7 +711,7 @@ def prepare(
             )
         if reconcile and out.exists():
             seed = _merge_reconcile_fm(_read_frontmatter(out), seed)
-        fields, summary, body = _engine(src)
+        fields, summary, body = _engine(src, dialect)
         # what the engine found is this conversion's, never a curated value
         seed = seed | fields
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -964,6 +975,14 @@ def main(argv=None) -> int:
         help="confirmed update: reconcile the existing document "
         "in place instead of refusing the slug collision",
     )
+    p.add_argument(
+        "--dialect",
+        action="append",
+        default=[],
+        help="a delimited file's delimiter or code page, as the person picked "
+        'it from prepare\'s refusal: "delimiter \';\'" or "encoding cp1252"; '
+        "repeatable",
+    )
 
     p = sub.add_parser("link", help="set the MANIFEST library column")
     p.add_argument("--bucket", required=True)
@@ -1019,6 +1038,7 @@ def main(argv=None) -> int:
                 doc_type=args.doc_type,
                 aurora=args.aurora,
                 reconcile=args.reconcile,
+                dialect=args.dialect,
             )
         elif args.cmd == "link":
             out = link(Path(args.bucket), args.source, args.doc)

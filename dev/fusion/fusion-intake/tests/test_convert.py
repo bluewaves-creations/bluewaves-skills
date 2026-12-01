@@ -321,6 +321,54 @@ def test_an_xls_and_a_tsv_read_through_the_engine(bucket):
     )
 
 
+@pytest.mark.parametrize(
+    "name, content, pick",
+    [
+        ("latin.csv", "nom;ville\nCafé;Genève\n".encode("cp1252"), "encoding cp1252"),
+        ("mixed.csv", b"a;b,c\n1;2,3\n", "delimiter ';'"),
+    ],
+)
+def test_a_dialect_waiting_for_a_pick_is_refused_then_read_under_it(
+    bucket, name, content, pick
+):
+    source = _source(bucket, name, lambda p: p.write_bytes(content))
+    with pytest.raises(convert.IntakeError) as refused:
+        convert.prepare(bucket, source)
+    # never a document without its cells: the person picks, prepare re-runs
+    assert f'--dialect "{pick}"' in str(refused.value)
+    assert not (bucket / "library" / "records" / f"{name[:-4]}.md").exists()
+    out = convert.prepare(bucket, source, dialect=[pick])
+    doc = (bucket / out["output_file"]).read_text(encoding="utf-8")
+    assert out["done"] is True
+    assert "Not converted" not in doc
+    if name == "latin.csv":
+        assert "| 2 | Café | Genève |" in doc
+    else:
+        assert "| 2 | 1 | 2,3 |" in doc
+
+
+def test_a_dialect_for_a_workbook_is_refused(bucket):
+    source = _source(bucket, "scores.xlsx", fx.make_xlsx)
+    with pytest.raises(convert.IntakeError, match="delimited text"):
+        convert.prepare(bucket, source, dialect=["delimiter ';'"])
+
+
+@pytest.mark.parametrize(
+    "name, slug",
+    [
+        ("stock.xls", "stock"),
+        ("codes.tsv", "codes"),
+        ("note.odt", "note"),
+        ("deck.odp", "deck"),
+        ("budget.xlsm", "budget"),
+        ("Rapport Annuel.rtf", "rapport-annuel"),
+        ("scan.tiff", "scan"),
+    ],
+)
+def test_every_format_slugs_to_its_stem(name, slug):
+    assert convert.slugify(name) == slug
+
+
 def test_a_docx_is_done_by_script_read_twice(bucket):
     def make(path):
         import docx
@@ -557,7 +605,6 @@ def test_markdown_passthrough(bucket):
     assert out["pages"][0]["needs_vision"] is False
 
 
-@pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice not on PATH")
 def test_docx_is_done_by_the_engine_without_libreoffice(bucket, monkeypatch):
     put_inbox(bucket, "procedure.docx", fx.make_docx)
     rec = admit(bucket, "procedure.docx")

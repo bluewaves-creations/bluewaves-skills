@@ -129,24 +129,19 @@ def _named(candidate: dict) -> str:
     return candidate["encoding"]
 
 
+def _label(candidate: dict) -> str:
+    """A candidate as a person picks it: `read.py --dialect`'s argument."""
+    if "delimiter" in candidate:
+        return f"delimiter {candidate['delimiter']!r}"
+    return f"encoding {candidate['encoding']}"
+
+
 def _picked(reading: dict) -> Iterator[str]:
     """What a person picked that the file was read under (16.4)."""
     for pick in reading.get("chosen", []):
         among = pick["candidates"]
         kind = "delimiter" if "delimiter" in among[0] else "encoding"
-        mine = next(
-            (
-                c
-                for c in among
-                if pick["label"]
-                == (
-                    f"delimiter {c['delimiter']!r}"
-                    if kind == "delimiter"
-                    else f"encoding {c['encoding']}"
-                )
-            ),
-            None,
-        )
+        mine = next((c for c in among if pick["label"] == _label(c)), None)
         if mine is None:
             raise RecordError(f"{pick['label']} is none of its candidates")
         yield (
@@ -164,6 +159,23 @@ def _judgment(reading: dict) -> str:
         return f"Not converted: its delimiter waits for judgment (candidates: {named})."
     named = ", ".join(_named(c) for c in candidates)
     return f"Not converted: its code page waits for judgment (candidates: {named})."
+
+
+def waiting(path: Path) -> tuple[str, list[str]] | None:
+    """The first sheet whose reading waits for a person's pick: what waits
+    ("delimiter" or "code page") and its candidates as `read.py --dialect`
+    takes them; None when every sheet was read."""
+    for unit in _units(path):
+        readings = unit.get("readings") or []
+        if readings and readings[0].get("candidates"):
+            candidates = readings[0]["candidates"]
+            kind = (
+                "delimiter"
+                if all("delimiter" in c for c in candidates)
+                else "code page"
+            )
+            return kind, [_label(c) for c in candidates]
+    return None
 
 
 def _units(path: Path) -> Iterator[dict]:
