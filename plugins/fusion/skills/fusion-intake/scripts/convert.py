@@ -47,7 +47,7 @@ import yaml
 # the engine renders in this process; its readers run in their own (read.py,
 # through uv), each with the dependencies its PEP 723 header names
 sys.path.insert(0, str(Path(__file__).resolve().parent / "engine"))
-import render as engine  # noqa: E402
+import render as engine
 
 AURORAS = (
     "commitments",
@@ -489,6 +489,7 @@ def soffice_to_pdf(src: Path, out_dir: Path) -> Path:
         capture_output=True,
         text=True,
         timeout=300,
+        check=False,
     )
     pdf = out_dir / (src.stem + ".pdf")
     if proc.returncode != 0 or not pdf.exists():
@@ -503,8 +504,10 @@ class _HTMLText(HTMLParser):
     """Text of an HTML mail body: entities decoded (convert_charrefs),
     script/style dropped whole, block tags become line breaks."""
 
-    _SKIP = {"script", "style"}
-    _BREAK = {"p", "br", "div", "tr", "li", "table", "h1", "h2", "h3", "h4", "h5", "h6"}
+    _SKIP = frozenset({"script", "style"})
+    _BREAK = frozenset(
+        {"p", "br", "div", "tr", "li", "table", "h1", "h2", "h3", "h4", "h5", "h6"}
+    )
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -540,7 +543,8 @@ def html_to_text(html: str) -> str:
 
 
 def eml_to_text(path: Path, work_dir: Path):
-    msg = BytesParser(policy=policy.default).parse(open(path, "rb"))
+    with open(path, "rb") as raw:
+        msg = BytesParser(policy=policy.default).parse(raw)
     lines = [f"{h}: {msg[h]}" for h in ("From", "To", "Date", "Subject") if msg[h]]
     body = msg.get_body(preferencelist=("plain", "html"))
     content = body.get_content() if body else ""
@@ -619,14 +623,14 @@ def _engine(src: Path, dialect: Sequence[str] = ()) -> tuple[dict, str, str]:
         if sheets:
             fields = {"classification": engine.sheet_fields(record)["classification"]}
             body = "".join(engine.sheets_body(record))
-            count = len(set(re.findall(r"^<!-- sheet (\d+)", body, flags=re.M)))
+            count = len(set(re.findall(r"^<!-- sheet (\d+)", body, flags=re.MULTILINE)))
             summary = (
                 f"Tabular data converted from {src.name}: {_plural(count, 'sheet')}."
             )
         else:
             fields = {"rendered_from": engine.document_fields(record)["rendered_from"]}
             body = engine.document_body(record)
-            slides = len(re.findall(r"^<!-- slide \d+ -->", body, flags=re.M))
+            slides = len(re.findall(r"^<!-- slide \d+ -->", body, flags=re.MULTILINE))
             summary = (
                 f"Presentation converted from {src.name}: {_plural(slides, 'slide')}."
                 if slides

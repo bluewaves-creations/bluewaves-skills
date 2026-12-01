@@ -16,7 +16,6 @@ import zipfile
 from pathlib import Path
 
 import pytest
-
 import read
 from document_md import render
 from readers import Unreadable, odf_text, ooxml_pptx, python_pptx_reader
@@ -346,6 +345,7 @@ def _read(path: Path, out: Path, *extra: str) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         encoding="utf-8",
+        check=False,
     )
 
 
@@ -672,6 +672,7 @@ def test_convert_renders_a_pptx_from_its_readings(make, tmp_path):
         text=True,
         encoding="utf-8",
         env={"SOURCE_DATE_EPOCH": "1791331200", "PATH": "/usr/bin:/bin"},
+        check=False,
     )
     assert run.returncode == 0, run.stdout + run.stderr
     text = (out / "comite-q3.md").read_text(encoding="utf-8")

@@ -26,7 +26,7 @@ SCRIPTS_DIR = (
 )
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-import sheets_md  # noqa: E402
+import sheets_md
 
 OWN = {
     "reader": "own SpreadsheetML",

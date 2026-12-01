@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · display line breaks (core/balance.py), without a full build.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_balance.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_balance.py
 
 Checks the break chooser on fixed widths, and the units a line may break between: a kept span, a no-break space and
 a tag never split. Exit status 0 when every check passes.

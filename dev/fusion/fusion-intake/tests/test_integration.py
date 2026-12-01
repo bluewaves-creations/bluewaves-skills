@@ -7,11 +7,10 @@ import os
 import subprocess
 from pathlib import Path
 
-import pytest
-
 import convert
 import gate
 import make_fixtures as fx
+import pytest
 
 REPO = Path(__file__).resolve().parents[4]
 CLI = REPO / "cli" / "fusion"
@@ -26,6 +25,7 @@ def fusion(*args, cwd):
         text=True,
         timeout=120,
         env={**os.environ, "FUSION_ACTOR": "claude"},
+        check=False,
     )
 
 

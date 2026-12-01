@@ -28,9 +28,7 @@ def make_xlsx(path: Path):
 
 def make_csv(path: Path):
     path.write_bytes(
-        ("﻿item,qty,price\nJazzmaster 1962,1,12500.50\nPedalboard,1,2300\n").encode(
-            "utf-8"
-        )
+        ("﻿item,qty,price\nJazzmaster 1962,1,12500.50\nPedalboard,1,2300\n").encode()
     )
 
 

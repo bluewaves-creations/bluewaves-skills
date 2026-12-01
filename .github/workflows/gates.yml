@@ -37,7 +37,7 @@ jobs:
           path: skills-factory
           ssh-key: ${{ secrets.FACTORY_DEPLOY_KEY }}
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
@@ -61,7 +61,7 @@ jobs:
           uv run --no-project --with pytest pytest dev/fusion/bootstrap/tests
       - name: Install Claude Code
         run: |
-          curl -fsSL https://claude.ai/install.sh | bash -s 2.1.333
+          curl -fsSL https://claude.ai/install.sh | bash -s 2.1.334
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Plugin
         run: claude plugin validate . --strict
@@ -81,8 +81,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       - name: Griffe suite
-        run: uv run --locked --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_all.py
+        run: uv run --locked --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_all.py
       - name: First build with uv alone
         run: python3 dev/griffe-studio/tools/first_build.py

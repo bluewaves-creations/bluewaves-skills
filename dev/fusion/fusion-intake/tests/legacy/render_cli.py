@@ -25,7 +25,7 @@ import re
 import sys
 import tempfile
 from collections.abc import Iterable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -38,7 +38,7 @@ sys.path.insert(
         / "plugins/fusion/skills/fusion-intake/scripts/engine"
     ),
 )
-from render import (  # noqa: E402
+from render import (
     DOCUMENT_SUFFIXES,
     SHEET_SUFFIXES,
     document_body,
@@ -47,13 +47,13 @@ from render import (  # noqa: E402
     sheet_fields,
     sheets_body,
 )
-from sheets_md import check_source, text  # noqa: E402
+from sheets_md import check_source, text
 
 
 def _today() -> str:
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
     if epoch:
-        return datetime.fromtimestamp(int(epoch), timezone.utc).strftime("%Y-%m-%d")
+        return datetime.fromtimestamp(int(epoch), UTC).strftime("%Y-%m-%d")
     return datetime.now().strftime("%Y-%m-%d")
 
 
@@ -66,7 +66,9 @@ results = {"success": [], "skipped": [], "warnings": [], "errors": []}
 # ---------------------------------------------------------------------------
 
 
-def sanitize_filename(name: str, prefix_file: str = None, prefixes: list = None) -> str:
+def sanitize_filename(
+    name: str, prefix_file: str | None = None, prefixes: list | None = None
+) -> str:
     """Convert name to lowercase hyphenated filename."""
     all_prefixes = []
     if prefix_file and os.path.exists(prefix_file):
@@ -166,8 +168,7 @@ def _write(
                 )
             )
             f.write("---\n\n")
-            for chunk in chunks:
-                f.write(chunk)
+            f.writelines(chunks)
         partial.replace(output_file)
     finally:
         partial.unlink(missing_ok=True)
@@ -178,11 +179,11 @@ def convert_sheets(
     file_path: Path,
     output_dir: Path,
     project_root: Path,
-    source_category: str = None,
-    doc_type: str = None,
-    filename_prefixes: list = None,
-    filename_override: str = None,
-    readings: Path = None,
+    source_category: str | None = None,
+    doc_type: str | None = None,
+    filename_prefixes: list | None = None,
+    filename_override: str | None = None,
+    readings: Path | None = None,
 ) -> bool:
     """A workbook's or a delimited file's document, its sheets rendered from
     `readings` — the record of this very file — or from a record `read.py`
@@ -206,7 +207,7 @@ def convert_sheets(
             )
         results["success"].append(str(output_file))
         return True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — a batch records each file's failure and goes on
         results["errors"].append({"file": str(file_path), "error": str(e)})
         return False
 
@@ -215,11 +216,11 @@ def convert_document(
     file_path: Path,
     output_dir: Path,
     project_root: Path,
-    source_category: str = None,
-    doc_type: str = None,
-    filename_prefixes: list = None,
-    filename_override: str = None,
-    readings: Path = None,
+    source_category: str | None = None,
+    doc_type: str | None = None,
+    filename_prefixes: list | None = None,
+    filename_override: str | None = None,
+    readings: Path | None = None,
 ) -> bool:
     """A flowing document's or a presentation's document, its blocks
     rendered from `readings` — the record of this very file — or from a
@@ -238,7 +239,7 @@ def convert_document(
             )
         results["success"].append(str(output_file))
         return True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — a batch records each file's failure and goes on
         results["errors"].append({"file": str(file_path), "error": str(e)})
         return False
 

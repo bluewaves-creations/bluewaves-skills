@@ -1,7 +1,7 @@
 """Bluewaves — Griffe Studio · one command, one scoreboard.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py ["what changed"] [--jigs] [--accept]
-    GRIFFE_BRANDS=/path/to/brands GRIFFE_BRAND=name uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py ["what changed"] [--jigs] [--accept]
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/check.py ["what changed"] [--jigs] [--accept]
+    GRIFFE_BRANDS=/path/to/brands GRIFFE_BRAND=name uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/check.py ["what changed"] [--jigs] [--accept]
 
 Builds every example and both page libraries in every format, runs the audit and the measured criteria on each PDF, reads back what
 the pages themselves reported (content taller than its place), and prints one line per PDF. Every run is appended to

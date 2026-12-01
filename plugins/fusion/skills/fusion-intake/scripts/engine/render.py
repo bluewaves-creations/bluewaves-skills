@@ -71,6 +71,7 @@ def _libraries() -> None:
         ["uv", "sync", "--quiet", "--script", str(READ)],
         capture_output=True,
         text=True,
+        check=False,
     )
     if run.returncode == 0:
         return
@@ -109,6 +110,7 @@ def read_record(file_path: Path, out: Path, dialect: Sequence[str] = ()) -> Path
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     if run.returncode != 0:
         _libraries()

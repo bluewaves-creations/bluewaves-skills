@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the measured criteria never get worse.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_measures.py [--update]
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_measures.py [--update]
 
 Reads every example and library PDF already built (tools/build_all.sh), measures it (core/measure.py) and compares
 each document's count of misses per criterion with tests/measures.json. A count that rises fails the test and lists

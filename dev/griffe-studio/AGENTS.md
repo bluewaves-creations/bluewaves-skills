@@ -51,7 +51,7 @@ if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys
 
 ## Gates
 Green means exit 0, evidence pasted. All gates, end of every task.
-From the repo root, in the skill's locked env (`uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14`):
+From the repo root, in the skill's locked env (`uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15`):
 - Test: `<env> python dev/griffe-studio/tools/test_all.py` — every suite (`--quick` mid-task only)
 - Package: `<env> python dev/griffe-studio/tools/package.py` ·
   `uvx --from skills-ref==0.1.1 agentskills validate dev/griffe-studio/dist/griffe-studio`

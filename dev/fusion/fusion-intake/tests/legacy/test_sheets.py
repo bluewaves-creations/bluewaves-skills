@@ -14,6 +14,7 @@ import json
 import sys
 import zipfile
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 
@@ -28,9 +29,9 @@ SCRIPTS_DIR = (
 )
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-import read  # noqa: E402
-import readers  # noqa: E402
-from readers import cells, openpyxl_reader, sheetml  # noqa: E402
+import read
+import readers
+from readers import cells, openpyxl_reader, sheetml
 
 MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -250,8 +251,10 @@ def test_strings_shared_inline_rich_and_phonetic(tmp_path):
     strings = [
         "<t>Métropole</t>",
         # rich runs join; the phonetic guide is not part of the text
-        '<r><t>Total </t></r><r><rPr><b/></rPr><t xml:space="preserve">net </t></r>'
-        '<rPh sb="0" eb="1"><t>ソウ</t></rPh>',
+        (
+            '<r><t>Total </t></r><r><rPr><b/></rPr><t xml:space="preserve">net </t></r>'
+            '<rPh sb="0" eb="1"><t>ソウ</t></rPh>'
+        ),
         "<t>  spaced  </t>",
     ]
     rows = (
@@ -801,7 +804,7 @@ def test_a_reader_lacking_a_block_reads_it_empty(tmp_path):
     reading of it, never an absence that would leave it single reader."""
 
     class Book:
-        names = ["S"]
+        names: ClassVar[list[str]] = ["S"]
 
         def __init__(self, rows):
             self._rows = rows

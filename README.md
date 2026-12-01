@@ -147,7 +147,7 @@ uv run dev/craftsman/budget.py     # always-on tokens, o200k and cl100k, ≤ 200
 bash dev/fusion/fusion-intake/tests/run.sh   # intake, and doc-converter's legacy suite on the engine
 uv run --no-project --with pytest --with pyyaml pytest dev/fusion/fusion-librarian/tests
 uv run --no-project --with pytest pytest dev/fusion/bootstrap/tests   # the CLI from a tag, sealed HOME
-uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_all.py
+uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_all.py
 python3 dev/griffe-studio/tools/first_build.py   # the installed plugin builds a PDF with uv alone, sealed HOME
 ```
 

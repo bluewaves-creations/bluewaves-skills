@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · do the tools see a fault that is there?
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_faults.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_faults.py
 
 A measuring tool that passes a page it cannot read is worse than no tool (the measure tool once read a display face
 it could not resolve as faultless). This test plants one known fault at a time in two clean pages

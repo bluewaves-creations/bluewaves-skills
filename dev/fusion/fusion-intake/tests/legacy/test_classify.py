@@ -25,7 +25,7 @@ SCRIPTS_DIR = (
 )
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-import classify  # noqa: E402
+import classify
 
 OWN = {
     "reader": "own SpreadsheetML",
@@ -733,7 +733,7 @@ class TestTables:
         )
 
     def test_a_blank_row_inside_a_table_is_one_table(self, tmp_path):
-        cells = [c for c in self._table(1, 1) if not c["ref"][1:] == "6"]
+        cells = [c for c in self._table(1, 1) if c["ref"][1:] != "6"]
         assert _classify(tmp_path, _sheet(cells))[1].form == "dataset"
 
     def test_a_note_under_a_table_is_no_second_table(self, tmp_path):

@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the workshop's fixtures.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/jigs.py [ladder] [lines] [flow] [--formats=a4,pocket] [--list] [--sheets]
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/jigs.py [ladder] [lines] [flow] [--formats=a4,pocket] [--list] [--sheets]
 
 A fixture holds one kind of work in place, so the same check is made the same way every time. Each one here was
 built from a fault that came back across the review rounds. Together they ask of the templates what an example

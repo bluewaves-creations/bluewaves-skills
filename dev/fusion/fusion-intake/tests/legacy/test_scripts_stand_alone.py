@@ -51,5 +51,6 @@ def test_a_script_imports_on_its_own_dependencies(script):
         text=True,
         encoding="utf-8",
         timeout=600,
+        check=False,
     )
     assert "ModuleNotFoundError" not in run.stderr, run.stderr

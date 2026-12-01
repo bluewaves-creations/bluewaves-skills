@@ -1,5 +1,4 @@
 import pytest
-
 from fusion import views
 from fusion.ledger import Entry
 

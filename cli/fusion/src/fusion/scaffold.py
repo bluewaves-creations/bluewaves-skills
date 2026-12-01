@@ -121,6 +121,7 @@ def new_bucket(
                 text=True,
                 timeout=30,
                 env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+                check=False,
             )
             if result.returncode != 0:
                 warnings.append(f"{' '.join(cmd)}: {result.stderr.strip() or 'failed'}")

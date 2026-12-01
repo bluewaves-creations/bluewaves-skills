@@ -42,7 +42,11 @@ def available() -> bool:
 
 def _version() -> str:
     run = subprocess.run(
-        ["pandoc", "--version"], capture_output=True, text=True, encoding="utf-8"
+        ["pandoc", "--version"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
     )
     words = run.stdout.split()
     return words[1] if len(words) > 1 and words[0] == "pandoc" else "unknown"
@@ -67,9 +71,7 @@ def _inlines(items: list) -> Iterator[str]:
             "SmallCaps",
         ):
             yield from _inlines(c)
-        elif kind in ("Span", "Cite"):
-            yield from _inlines(c[1])
-        elif kind == "Link":
+        elif kind in ("Span", "Cite") or kind == "Link":
             yield from _inlines(c[1])
         elif kind == "Quoted":
             opening, closing = _QUOTES.get(c[0]["t"], ('"', '"'))
@@ -176,6 +178,7 @@ def read(path: Path) -> dict:
             text=True,
             encoding="utf-8",
             timeout=_TIMEOUT,
+            check=False,
         )
     except subprocess.TimeoutExpired as exc:
         raise Unreadable(f"too large to read (pandoc ran past {_TIMEOUT} s)") from exc

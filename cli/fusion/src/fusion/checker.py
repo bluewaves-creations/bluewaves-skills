@@ -250,6 +250,7 @@ def _tracked_files(root: Path) -> list[str] | None:
             cwd=root,
             capture_output=True,
             timeout=30,
+            check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

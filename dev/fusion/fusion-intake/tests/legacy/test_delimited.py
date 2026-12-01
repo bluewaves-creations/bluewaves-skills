@@ -27,10 +27,10 @@ SCRIPTS_DIR = (
 )
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-import read  # noqa: E402
-import readers  # noqa: E402
-from readers import Unreadable, delimited, duckdb_csv  # noqa: E402
-from readers.cells import written  # noqa: E402
+import read
+import readers
+from readers import Unreadable, delimited, duckdb_csv
+from readers.cells import written
 
 READERS = (delimited, duckdb_csv)
 MARKET = (
@@ -741,9 +741,8 @@ class TestPicked:
         self, tmp_path, data, pick, why
     ):
         path = write(tmp_path, "t.csv", data)
-        with pytest.raises(Unreadable, match=why):
-            with delimited.open_book(path, (pick,)):
-                pass
+        with pytest.raises(Unreadable, match=why), delimited.open_book(path, (pick,)):
+            pass
 
     def test_a_workbook_takes_no_dialect(self, tmp_path, capsys):
         from test_sheets import C76, workbook

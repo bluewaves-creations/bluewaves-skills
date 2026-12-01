@@ -4,9 +4,8 @@ import json
 import random
 from pathlib import Path
 
-from conftest import drop, seed_source
-
 import gate
+from conftest import drop, seed_source
 
 _VOCAB = [
     "alpha",

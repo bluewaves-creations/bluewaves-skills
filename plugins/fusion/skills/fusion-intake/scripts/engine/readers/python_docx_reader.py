@@ -23,11 +23,11 @@ from pathlib import Path
 
 import docx
 from docx.document import Document
-from lxml import etree
 from docx.opc.exceptions import PackageNotFoundError
 from docx.oxml.ns import qn
 from docx.table import Table
 from docx.text.paragraph import Paragraph
+from lxml import etree
 
 from readers import Unreadable
 

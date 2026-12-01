@@ -2,6 +2,25 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — Every suite on current versions; pymupdf 2 waits on its wheels
+Context: the owner, at the factory's finish: every suite on the most recent versions.
+Behind here: CPython 3.14 (3.15.2 stable), cli/fusion's dev tools (ruff 0.15.22, mypy 2.3,
+pytest 9.1), the engine's charset-normalizer 3.5.2 and striprtf 0.0.33, Griffe's lock
+(fonttools, pyyaml, markdown-it-py, mdit-py-plugins 0.6.1), setup-uv v10.4.0, Claude Code
+2.1.333.
+Decision: all moved, every suite the bar: Python 3.15 (`.python-version`, every
+`--python`), ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, the engine pins in pairs, Griffe's lock
+upgraded (its pip fallback in SKILL.md follows) with its fixtures never worse, CI on setup-uv
+v10.4.1 and Claude Code 2.1.334. ruff 0.17 widened its default rules: 62 findings fixed —
+`check=False` made explicit on 23 `subprocess.run` calls (each reads its return code), an
+`open` without `with` closed in eml_to_text, `cells`' re-exports declared in `__all__`, the
+deliberate catch-alls kept with their reason. ruff 0.17 also formats code in Markdown: the
+dated plans and specs under dev/fusion/docs are excluded, records of their day.
+Kept: Griffe's `pymupdf<2`. 2.2 has no wheel for Intel macOS, musl Linux, 32-bit or ARM
+Windows, and requires onnxruntime, numpy, networkx and pymupdf4llm, none of which Griffe
+calls. Griffe stays on 1.28.2, the newest 1.x; it moves when 2.x ships those wheels without
+the runtime. Fusion releases 1.5.2 (engine and CLI changes) with its tag, on the owner's go.
+
 ## 2026-12-01 — Fusion's engine on stable DuckDB 2.0.1
 Context: the engine kept `duckdb==2.0.0.dev2610011535` (entry below: "every csv fails" on
 2.0.1). Measured at finish: 2.0.1 does keep `reject_errors`, but not when told the dialect —

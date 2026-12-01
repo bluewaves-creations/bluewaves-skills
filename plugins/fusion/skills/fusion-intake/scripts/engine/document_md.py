@@ -22,7 +22,8 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from sheets_md import RecordError, text as cell_text
+from sheets_md import RecordError
+from sheets_md import text as cell_text
 
 # the readers whose structure is rendered, first to last
 STRUCTURAL = (

@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["charset-normalizer==3.5.2", "duckdb==2.0.1"]
+# dependencies = ["charset-normalizer==3.5.3", "duckdb==2.0.1"]
 # ///
 """DuckDB `read_csv` as the second reader of delimited text (C91, twin C78).
 
@@ -135,7 +135,7 @@ def _codec(path: Path) -> tuple[str, str]:
     """(the encoding found, the codec that decodes it, its mark dropped)."""
     try:
         best = charset_normalizer.from_bytes(_sample(path), cp_isolation=_UTF).best()
-    except Exception as exc:  # noqa: BLE001 — any failure inside charset-normalizer is the file's
+    except Exception as exc:
         raise Unreadable(f"unreadable (charset-normalizer: {exc})") from exc
     if best is None:
         raise Unreadable(f"unreadable ({_JUDGED})")

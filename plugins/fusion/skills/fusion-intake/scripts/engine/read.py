@@ -3,12 +3,12 @@
 # requires-python = ">=3.11"
 # dependencies = [
 #   "openpyxl>=3.1.0",
-#   "charset-normalizer==3.5.2",
+#   "charset-normalizer==3.5.3",
 #   "duckdb==2.0.1",
 #   "xlrd==2.0.2",
 #   "python-docx==1.2.0",
 #   "python-pptx==1.0.2",
-#   "striprtf==0.0.33",
+#   "striprtf==0.0.35",
 # ]
 # ///
 """Read a source with every independent reader available — no reconciling.
@@ -50,7 +50,7 @@ from typing import Protocol
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from readers import (  # noqa: E402
+from readers import (
     DELIMITED,
     DOCUMENTS,
     LEGACY_WORKBOOKS,
@@ -70,11 +70,11 @@ from readers import (  # noqa: E402
     pandoc,
     python_docx_reader,
     python_pptx_reader,
-    striprtf_reader,
     sheetml,
+    striprtf_reader,
     xlrd_reader,
 )
-from readers.cells import Shape, written  # noqa: E402
+from readers.cells import Shape, written
 
 SCHEMA = "fusion.readings/1"
 

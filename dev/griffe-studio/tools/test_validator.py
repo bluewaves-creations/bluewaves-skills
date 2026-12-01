@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · validator corpus: every common mistake gets a precise message, a line and a fix.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_validator.py [-v]
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_validator.py [-v]
 
 Cases live in tests/validator/cases.yaml. For each, the first issue must contain the expected message and fix,
 every issue must point at a line and carry a fix, and a case marked ok must pass. The validator is the agent's

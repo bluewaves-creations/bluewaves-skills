@@ -10,7 +10,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from fusion import __version__
 from fusion.cli import main
 
@@ -50,5 +49,6 @@ def test_the_wheel_carries_no_skills(tmp_path: Path) -> None:
         [sys.executable, "-m", "zipfile", "-l", str(wheel)],
         capture_output=True,
         text=True,
+        check=False,
     ).stdout
     assert "_skills" not in names and "SKILL.md" not in names

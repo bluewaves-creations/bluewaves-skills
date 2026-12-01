@@ -2,7 +2,6 @@ import json
 import shutil
 
 import pytest
-
 from fusion.cli import main
 
 

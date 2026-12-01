@@ -1,3 +1,5 @@
 # One style across the repo: governs cli/, plugins/ and dev/ alike through ruff's per-file
 # upward config discovery. Python 3.11 is the oldest any of them supports.
 target-version = "py311"
+# Dated plans and specs are records of their day: never rewritten, by hand or by format.
+extend-exclude = ["dev/fusion/docs/plans", "dev/fusion/docs/specs"]

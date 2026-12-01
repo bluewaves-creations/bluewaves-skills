@@ -3,7 +3,7 @@
 1. Every page has at least one worked example in core/examples.yaml, and every variant is shown.
 2. Every example passes the validator in each orientation its page supports.
 3. Every example document passes; the broken example fails with exactly the expected issues.
-Run: uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_registry.py
+Run: uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_registry.py
 """
 import os, sys, yaml
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing

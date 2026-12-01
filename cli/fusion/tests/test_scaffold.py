@@ -2,7 +2,6 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-
 from fusion import hub, ledger
 from fusion.checker import check
 from fusion.scaffold import ScaffoldError, new_bucket
@@ -14,7 +13,7 @@ def tmp_hub(tmp_path, monkeypatch):
 
 
 def test_new_bucket_is_conformant(tmp_path):
-    root, warnings = new_bucket(
+    root, _warnings = new_bucket(
         tmp_path / "studio",
         kind="studio",
         description="Music and gear.",
@@ -70,9 +69,11 @@ def test_new_bucket_refuses_taken_name(tmp_path):
 HOSTILE_DESCRIPTIONS = [
     "Music: gear, #1 priority — 100% real",
     # sentence-length prose crosses PyYAML's default 80-column wrap width
-    "A long description of my studio bucket: microphones, preamps, "
-    "compressors, cables, and everything else that lives in the racks "
-    "upstairs, plus the tape machines.",
+    (
+        "A long description of my studio bucket: microphones, preamps, "
+        "compressors, cables, and everything else that lives in the racks "
+        "upstairs, plus the tape machines."
+    ),
     "first line\nsecond line",
 ]
 

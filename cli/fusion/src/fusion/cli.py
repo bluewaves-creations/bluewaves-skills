@@ -12,7 +12,6 @@ from typing import Any
 
 from . import __version__, bucket, checker, hub, indexer, ledger, scaffold, views
 
-
 # ── plumbing ─────────────────────────────────────────────────────────────
 
 
@@ -285,8 +284,10 @@ def cmd_today(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
     lines = [
-        f"Today across {len(t['buckets'])} bucket"
-        f"{'s' if len(t['buckets']) != 1 else ''}"
+        (
+            f"Today across {len(t['buckets'])} bucket"
+            f"{'s' if len(t['buckets']) != 1 else ''}"
+        )
     ]
     for aurora, items in t["groups"].items():
         lines.append(f"  {aurora}:")
@@ -490,7 +491,7 @@ def main(argv: list[str] | None = None) -> int:
         return exit_code
     except SystemExit:
         raise
-    except Exception as exc:  # the notary reports surprises, never crashes bare
+    except Exception as exc:  # noqa: BLE001 — the notary reports surprises, never crashes bare
         return _fail(
             f"unexpected: {type(exc).__name__}: {exc}", getattr(args, "json", False)
         )

@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the skill, packaged: what an agent needs, and nothing of the workshop.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/package.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/package.py
                                               # dev/griffe-studio/dist/griffe-studio/ and its .zip, <version> named
 
 The plugin's skill folder is the skill's source: SKILL.md at its root, the engine in core/ and templates/, the neutral

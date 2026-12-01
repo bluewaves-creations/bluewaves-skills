@@ -3,12 +3,10 @@ in between (docs/dogfood/frictions.md row 7, today's two live sweeps)."""
 
 import json
 
+import link_repair as lr
 import pytest
 import yaml
-from conftest import seed_source, write_doc  # noqa: F401 (fixture import)
-
-import link_repair as lr
-
+from conftest import seed_source, write_doc
 
 # ── scan ─────────────────────────────────────────────────────────────────
 

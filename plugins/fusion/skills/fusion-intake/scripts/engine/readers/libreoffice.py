@@ -64,6 +64,7 @@ def convert(path: Path, out: Path, to: str) -> Path:
             capture_output=True,
             text=True,
             timeout=_TIMEOUT,
+            check=False,
         )
     except subprocess.TimeoutExpired as exc:
         raise Unreadable(f"unreadable (LibreOffice took over {_TIMEOUT} s)") from exc

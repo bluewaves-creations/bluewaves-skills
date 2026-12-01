@@ -27,10 +27,10 @@ SCRIPTS_DIR = (
 )
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-import read  # noqa: E402
-import readers  # noqa: E402
-from readers import Unreadable, libreoffice_xls, xlrd_reader  # noqa: E402
-from readers.cells import written  # noqa: E402
+import read
+import readers
+from readers import Unreadable, libreoffice_xls, xlrd_reader
+from readers.cells import written
 
 xlwt = pytest.importorskip("xlwt")
 
@@ -469,6 +469,7 @@ def test_rows_hidden_by_default_and_collapsed_groups_read_alike(tmp_path):
     # 16.2: an xls says it hides rows by default in DEFAULTROWHEIGHT (fDyZero),
     # which xlrd reads from the file and LibreOffice carries into its xlsx
     import subprocess
+
     from test_sheets import _hiding
 
     subprocess.run(

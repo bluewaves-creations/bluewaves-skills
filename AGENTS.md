@@ -43,7 +43,7 @@ Green means exit 0, evidence pasted. All gates, end of every task.
   `uv run --no-project --with pytest --with pyyaml pytest dev/fusion/fusion-librarian/tests` ·
   `uv run --no-project --with pytest pytest dev/fusion/bootstrap/tests`
 - Fusion lint (ruff pinned by cli/fusion): `uv run --project cli/fusion --group dev ruff check plugins/fusion dev/fusion` · same with `ruff format --check`
-- Griffe: `uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_all.py` ·
+- Griffe: `uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_all.py` ·
   `python3 dev/griffe-studio/tools/first_build.py` (sealed HOME, uv alone, network)
 - Factory: `uv run --project ../skills-factory factory check bluewaves-skills`
 - CI: `.github/workflows/gates.yml` runs all of the above on each push to main and each PR

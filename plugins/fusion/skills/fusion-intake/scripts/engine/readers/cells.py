@@ -17,9 +17,21 @@ import re
 from typing import NamedTuple
 
 # a value's canonical text lives in content.py (stdlib alone), re-exported here
-from content import number as number
-from content import shown as shown
-from content import spans as spans
+from content import number, shown, spans
+
+__all__ = [
+    "STATES",
+    "BrokenText",
+    "Shape",
+    "letters",
+    "levels",
+    "number",
+    "region",
+    "shown",
+    "spans",
+    "unescape",
+    "written",
+]
 
 # ST_Xstring (ECMA-376 §22.9.2.19): a character XML cannot carry is written
 # `_xHHHH_`, and `_x005F_` escapes the `_` of a literal `_xHHHH_`

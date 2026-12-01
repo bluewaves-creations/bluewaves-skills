@@ -50,6 +50,7 @@ The record is read twice, a sheet never held whole: once for where each
 header ends and what formulas name, once for its columns. Stdlib only."""
 
 import hashlib
+import itertools
 import re
 from array import array
 from collections.abc import Iterator
@@ -243,7 +244,7 @@ def _years(cells: list[tuple[int, dict]], delimited: bool, headed: set[int]) -> 
     ):
         return False
     years = [int(c["text"]) for _, c in sorted(found, key=lambda x: x[0])]
-    return all(b == a + 1 for a, b in zip(years, years[1:]))
+    return all(b == a + 1 for a, b in itertools.pairwise(years))
 
 
 def _shown(items: list[str]) -> str:
@@ -309,7 +310,7 @@ class _Column:
             return False
         # a rising sequence is told apart already
         seen = sorted(self.hashes)
-        return all(a != b for a, b in zip(seen, seen[1:]))
+        return all(a != b for a, b in itertools.pairwise(seen))
 
 
 class _Reading:

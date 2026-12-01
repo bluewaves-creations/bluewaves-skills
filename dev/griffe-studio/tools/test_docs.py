@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the docs are tests: what an agent copies from them must work.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_docs.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_docs.py
 
 - Every document and block in docs/authoring.md passes the validator as written (template order aside, since
   the guide shows fragments).

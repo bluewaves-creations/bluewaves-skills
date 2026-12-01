@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · a brand of one's own: found outside Griffe, and obeyed.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_brands.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_brands.py
 
 Makes a brand in a temporary folder (the neutral faces, another accent, a logo, no photographs, no dark pages, no
 accent pages, the headline's point in the accent) and a document beside it, both outside Griffe, and asks:

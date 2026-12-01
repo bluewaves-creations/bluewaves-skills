@@ -152,6 +152,7 @@ def git_history(path: Path, cwd: Path, limit: int = 10) -> list:
             capture_output=True,
             text=True,
             timeout=30,
+            check=False,
         )
     except (OSError, subprocess.SubprocessError):
         return []

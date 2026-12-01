@@ -70,10 +70,10 @@ Their counts are kept in `tests/jigs/baseline.json` and may only fall. Their fin
 cause usually shows on many pages, and it is fixed once.
 
     # from the repository's root, in the skill's own environment
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py "what changed"          # every example, about twenty seconds
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py "what changed" --jigs   # and the fixtures, about four minutes
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/jigs.py ladder --list --sheets   # one fixture, every finding, contact sheets
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py "what changed" --accept # take the current layout as the accepted one
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/check.py "what changed"          # every example, about twenty seconds
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/check.py "what changed" --jigs   # and the fixtures, about four minutes
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/jigs.py ladder --list --sheets   # one fixture, every finding, contact sheets
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/check.py "what changed" --accept # take the current layout as the accepted one
 
 Each run of the scoreboard also names the pages that moved since the accepted layout (`tests/accepted.json`), so a
 change to a template shows where it landed before any eye is asked.

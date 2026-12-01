@@ -1,9 +1,7 @@
 from pathlib import Path
 
 import pytest
-
 from fusion import bucket, hub, manifest
-
 
 HUB_TEXT = """# Fusion Hub
 

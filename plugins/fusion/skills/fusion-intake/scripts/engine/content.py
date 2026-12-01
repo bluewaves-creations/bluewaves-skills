@@ -13,7 +13,6 @@ import datetime as dt
 import math
 from collections.abc import Callable, Iterable
 
-
 # a float holds every integer up to here exactly: beyond it, `int()` would
 # print digits the file never stored
 _EXACT = 2**53

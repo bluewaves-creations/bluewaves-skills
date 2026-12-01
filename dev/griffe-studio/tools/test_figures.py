@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · charts and diagrams at their limits, in every format and slot.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_figures.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_figures.py
 
 Every chart type and diagram form is drawn at its smallest and largest accepted size, with the longest labels
 the validators allow, in every format and every slot (column, full, half, exhibit). No label may be clipped by

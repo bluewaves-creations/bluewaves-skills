@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the package: what leaves the house holds the neutral brand alone.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_package.py
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_package.py
 
 The plugin's skill folder ships whole (Claude Code and the Vercel CLI install it as committed), so every file git holds
 in it is one package.KEEP names: nothing of the workshop lands there. A house's own brand is kept outside Griffe

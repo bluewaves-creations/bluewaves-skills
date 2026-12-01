@@ -5,12 +5,11 @@ import shutil
 import subprocess
 import zipfile
 
+import convert
+import make_fixtures as fx
 import pytest
 import yaml
 from conftest import seed_source
-
-import convert
-import make_fixtures as fx
 
 
 def admit(root, name, category="records", actor="claude"):
@@ -1245,7 +1244,9 @@ def _first_use(monkeypatch, tmp_path, index: str) -> None:
     monkeypatch.setenv("UV_CACHE_DIR", str(tmp_path / "uv-cache"))
     monkeypatch.setenv("UV_DEFAULT_INDEX", index)
     monkeypatch.setenv("UV_NO_CONFIG", "1")
-    monkeypatch.setenv("UV_HTTP_RETRIES", "0")  # a user's uv retries; the test needn't wait
+    monkeypatch.setenv(
+        "UV_HTTP_RETRIES", "0"
+    )  # a user's uv retries; the test needn't wait
     monkeypatch.delenv("UV_INDEX_URL", raising=False)
 
 

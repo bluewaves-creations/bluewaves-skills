@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["striprtf==0.0.33"]
+# dependencies = ["striprtf==0.0.35"]
 # ///
 """striprtf as an rtf's first reader (ADR 2026-10-04, readers per family):
 the text striprtf reads, decoded by the file's own code page (`\\ansicpg`),
@@ -32,7 +32,7 @@ READER = {
 
 # a control word and its delimiting space; a control symbol; a group; a char
 _TOKEN = re.compile(
-    r"\\([a-zA-Z]+)(-?[0-9]+)? ?|\\'[0-9a-fA-F]{2}|\\.|[{}]|[^\\{}]+", re.S
+    r"\\([a-zA-Z]+)(-?[0-9]+)? ?|\\'[0-9a-fA-F]{2}|\\.|[{}]|[^\\{}]+", re.DOTALL
 )
 
 

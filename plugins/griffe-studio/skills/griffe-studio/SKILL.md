@@ -14,7 +14,7 @@ compatibility: >-
   system libraries. Runs locally or in a sandbox on macOS and Linux. Evaluated with Claude Code 2.1 and Claude
   Opus 5.5, Sonnet 5.5 and Haiku 5.5 (dev/griffe-studio/evals/MATRIX.md in bluewaves-creations/skills); other harnesses are untested.
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   syntax: "1"
 ---
 
@@ -172,7 +172,7 @@ To make a brand (colours, typefaces, logo, what it allows), read `docs/brands.md
 
   ```bash
   python3 -m venv .venv
-  .venv/bin/pip install typst==0.15.2 pymupdf==1.28.2 pillow==13.0.0 fonttools==4.68.0 pyyaml==6.0.3 markdown-it-py==4.2.0 mdit-py-plugins==0.6.1
+  .venv/bin/pip install typst==0.15.2 pymupdf==1.28.2 pillow==13.0.0 fonttools==4.69.1 pyyaml==6.0.4 markdown-it-py==4.3.0 mdit-py-plugins==0.7.0
   .venv/bin/python core/build.py <folder>/document.md
   ```
 

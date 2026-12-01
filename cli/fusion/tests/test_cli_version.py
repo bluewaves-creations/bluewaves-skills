@@ -1,5 +1,4 @@
 import pytest
-
 from fusion import __version__
 from fusion.cli import main
 

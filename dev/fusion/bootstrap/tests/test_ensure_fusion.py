@@ -6,8 +6,8 @@ repo tagged like a release. Nothing reaches GitHub, and no real install is touch
 """
 
 import json
-import re
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -82,7 +82,12 @@ def sandbox(tmp: Path, target: Path) -> dict[str, str]:
 
 def ensure(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["bash", str(ENSURE)], env=env, capture_output=True, text=True, timeout=600
+        ["bash", str(ENSURE)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=600,
+        check=False,
     )
 
 
@@ -116,12 +121,15 @@ def test_with_only_uv_it_installs_the_plugins_version(
     assert fusion == str(tmp_path / "bin" / "fusion")
     assert (
         subprocess.run(
-            [fusion, "--version"], capture_output=True, text=True
+            [fusion, "--version"], capture_output=True, text=True, check=False
         ).stdout.strip()
         == f"fusion {VERSION}"
     )
     for gone in ("setup", "update"):
-        assert subprocess.run([fusion, gone], capture_output=True).returncode == 2
+        assert (
+            subprocess.run([fusion, gone], capture_output=True, check=False).returncode
+            == 2
+        )
 
     again = ensure(env)
     assert again.returncode == 0 and again.stdout.strip() == fusion

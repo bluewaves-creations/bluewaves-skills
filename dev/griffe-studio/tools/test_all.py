@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · every test, in order, with one verdict.
 
-    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_all.py [--quick]
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_all.py [--quick]
 
 --quick skips the two slow suites (building every example, and the limits test).
 Exit status 0 only when every suite passes.

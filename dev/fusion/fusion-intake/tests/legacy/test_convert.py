@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 import yaml
@@ -36,14 +37,13 @@ SCRIPTS_DIR = (
 )
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-from render_cli import (  # noqa: E402
-    sanitize_filename,
-    infer_source_category,
+from render_cli import (
     classify_type,
     convert_sheets,
+    infer_source_category,
     results,
+    sanitize_filename,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -213,7 +213,7 @@ def _record(source: Path, units: list[dict]) -> list[str]:
 
 
 class TestGivenReadings:
-    UNIT = {
+    UNIT: ClassVar[dict] = {
         "id": "s1",
         "kind": "sheet",
         "name": "S",
@@ -310,6 +310,7 @@ class TestGivenReadings:
             ],
             capture_output=True,
             text=True,
+            check=False,
         )
         assert run.returncode == 1, run.stdout
 
@@ -331,6 +332,7 @@ class TestGivenReadings:
             ],
             capture_output=True,
             text=True,
+            check=False,
         )
         assert run.returncode == 1, run.stdout
 
@@ -370,6 +372,7 @@ class TestGivenReadings:
             capture_output=True,
             text=True,
             env=os.environ | {"SOURCE_DATE_EPOCH": "1791244800"},
+            check=False,
         )
         assert run.returncode == 0, run.stderr
         meta = front_matter((tmp_project / "out" / "given.md").read_text())
@@ -458,5 +461,6 @@ class TestScriptHeader:
             ["uv", "run", str(LEGACY / "render_cli.py"), "--help"],
             capture_output=True,
             text=True,
+            check=False,
         )
         assert result.returncode == 0, result.stderr

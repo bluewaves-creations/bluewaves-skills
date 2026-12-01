@@ -71,12 +71,12 @@ uv run python core/build.py report/document.md --brands my-brands
 
 ## The workshop
 
-From the repository's root, in the skill's own locked environment (Python 3.14, as `.python-version` here says):
+From the repository's root, in the skill's own locked environment (Python 3.15, as `.python-version` here says):
 
 ```
-uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_all.py   # every test suite (--quick skips the slow ones)
-uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/check.py "what changed" --jigs   # the scoreboard and the fixtures
-uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/package.py   # the skill, packaged
+uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_all.py   # every test suite (--quick skips the slow ones)
+uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/check.py "what changed" --jigs   # the scoreboard and the fixtures
+uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/package.py   # the skill, packaged
 ```
 
 `docs/toolchain.md` explains the parts and the fixtures; `docs/design-standard.md` the bar every page is held to.

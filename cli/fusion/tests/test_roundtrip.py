@@ -3,7 +3,6 @@
 import json
 
 import pytest
-
 from fusion.cli import main
 from fusion.ledger import VERBS
 

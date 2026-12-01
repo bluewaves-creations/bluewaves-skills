@@ -11,7 +11,6 @@ import zipfile
 from pathlib import Path
 
 import pytest
-
 import read
 from document_md import render
 from readers import Unreadable, odf_text, pandoc, striprtf_reader

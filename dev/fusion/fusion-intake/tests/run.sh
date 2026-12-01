@@ -17,7 +17,7 @@ SCRIPTS=../../../../plugins/fusion/skills/fusion-intake/scripts
 
 # every `dependencies` entry of every PEP 723 header under the given folders
 script_deps() {
-  uv run --no-project --python 3.14 python - "$@" <<'PY'
+  uv run --no-project --python 3.15 python - "$@" <<'PY'
 import re
 import sys
 import tomllib
@@ -46,7 +46,7 @@ done < <(script_deps "$SCRIPTS" .)
 WITH+=(--with "xlwt==1.3.0")
 
 suite() {
-  uv run --no-project --python 3.14 "${WITH[@]}" pytest -q -p no:cacheprovider "$@"
+  uv run --no-project --python 3.15 "${WITH[@]}" pytest -q -p no:cacheprovider "$@"
 }
 
 suite --ignore=legacy . "$@"
