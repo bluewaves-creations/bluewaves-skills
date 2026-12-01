@@ -3,7 +3,7 @@ name: craftsman-implement
 description: >
   Execute one planned task to production grade — docs-grounded TDD that
   turns its C-id green. Use when a task is open in PLAN.md ("implement",
-  "continue", "next task", "task 2.1"), after plan hands off, or when
+  "continue", "next task", "task 2.1"), after craftsman-plan hands off, or when
   resuming mid-batch. Not for batching (craftsman-plan), proof (craftsman-verify),
   judgment (craftsman-review), or criteria (craftsman-specify).
 license: Apache-2.0
@@ -51,10 +51,10 @@ enough for now". Production grade is the only grade.
 
 | Found mid-task | Route |
 |---|---|
-| Spec contradicts reality | stop → propose via specify, human rules |
+| Spec contradicts reality | stop → propose via craftsman-specify, human rules |
 | Architecture blocks the task | stop → "→ craftsman-plan"; never hack around it |
 | A bug blocks this task | stop → "→ craftsman-fix"; resume the task after green |
-| A regression this task caused | yours — root-cause now (budget 2, verify's class) |
+| A regression this task caused | yours — root-cause now (budget 2, craftsman-verify's class) |
 | Pre-existing unrelated bug | log to PLAN.md Gaps; no drive-by fixes |
 
 ## Never

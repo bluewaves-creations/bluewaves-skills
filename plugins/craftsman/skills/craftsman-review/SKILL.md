@@ -2,7 +2,7 @@
 name: craftsman-review
 description: >
   Judge whether the work is good — architecture, design, code quality —
-  after verify proved it works. Use when a batch's tasks are all verified
+  after craftsman-verify proved it works. Use when a batch's tasks are all verified
   (systematic batch review), or when the human asks for a review, critique,
   or feedback ("review this", "is this good", extended architecture /
   security / performance passes). Not for proof (craftsman-verify),
@@ -45,9 +45,9 @@ or a human-named scope → extended (advisory, no code). Unsure → ask.
    acting; no performative agreement. Unconfirmable → mark plausible, the
    human decides. Any finding unclear → clarify before fixing *any*;
    findings interrelate. Wrong finding → push back with reasoning.
-4. **Improvement loop** — fixes follow implement's rules (fix/refactor
+4. **Improvement loop** — fixes follow craftsman-implement's rules (fix/refactor
    commits) → craftsman-verify (fresh evidence) → re-review the fix diff only;
-   verify's "→ craftsman-review" inside the loop resumes here — step 1's full
+   craftsman-verify's "→ craftsman-review" inside the loop resumes here — step 1's full
    dispatch happens once per batch. Loop until no critical or important
    findings remain; minors: fix now or log to PLAN.md Gaps with the
    reason inline — never silently dropped.
@@ -66,5 +66,5 @@ for PLAN.md — the human approves first. This mode changes no code.
 - Skip batch review because the batch "was simple".
 - Re-litigate or contradict a gate's verdict — gate output is settled fact.
 - Fix a finding you haven't confirmed against the code.
-- Land review fixes without going back through verify.
+- Land review fixes without going back through craftsman-verify.
 - Let an extended review block a commit, a batch, or a ship.

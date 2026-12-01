@@ -32,16 +32,16 @@ Diagnose runs first, always; no path to a fix skips it.
    Three dead → stop, hypothesis log to ADR.md, report, human.
 5. **Spec check** — violates a ticked criterion → true defect, continue.
    Behavior never specified, or the spec is what's wrong → that is
-   specify's post-freeze delta; the human rules.
+   craftsman-specify's post-freeze delta; the human rules.
 6. **Report before fixing** — root cause, introducing commit, scope,
    approach. Routine → proceed; surprising → wait for the human.
 
 ## Repair
 
 1. **Pin** — a regression test at the root cause, not the symptom; red
-   observed, red-green re-proof per verify's evidence rules.
+   observed, red-green re-proof per craftsman-verify's evidence rules.
 2. **Minimal fix** — the root cause only. No while-I'm-here improvements,
-   no drive-by renames; implement's dirty-patch table applies.
+   no drive-by renames; craftsman-implement's dirty-patch table applies.
 3. **Verify** — full gates, fresh evidence. Repair's own budget of 3
    (diagnosis's separate), shared per failure with implement + verify.
 4. **Commit** — one commit: `fix(scope): {symptom} — {root cause}`,
@@ -49,7 +49,7 @@ Diagnose runs first, always; no path to a fix skips it.
 
 ## Improve — optional, only after green
 
-The fix degraded the area's health → refactor per implement's clean-code
+The fix degraded the area's health → refactor per craftsman-implement's clean-code
 rules, separate `refactor(scope)` commit; if it breaks, it reverts alone
 — the fix stays.
 
@@ -57,10 +57,10 @@ rules, separate `refactor(scope)` commit; if it breaks, it reverts alone
 
 | Entered from | After green |
 |---|---|
-| implement's blocked-by-bug route | resume "→ craftsman-implement, task N" |
+| craftsman-implement's blocked-by-bug route | resume "→ craftsman-implement, task N" |
 | mid-batch discovery | resume the interrupted skill's announce |
 | finish QA or review finding | resume the caller's loop |
-| standalone report | report; revealed spec holes → Gaps or specify |
+| standalone report | report; revealed spec holes → Gaps or craftsman-specify |
 
 ## Never
 

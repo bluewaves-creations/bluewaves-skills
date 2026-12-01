@@ -1,7 +1,7 @@
 # Criteria Authoring
 
 Every criterion is simultaneously a requirement the human approves, a
-checklist verify ticks with evidence, and a reference the plan cites by ID.
+checklist craftsman-verify ticks with evidence, and a reference the plan cites by ID.
 Write nothing that can't survive all three roles.
 
 ## Anatomy

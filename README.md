@@ -50,9 +50,19 @@ Start a project with **craftsman-init** ("init craftsman"). It writes a constitu
 implement → verify → review → finish, with fix for defects. Everything an agent loads every
 session (the constitution and the nine skill descriptions) stays under 2000 tokens.
 
-**Upgrading from Craftsman 2.** Version 3.0.0 renames the skills (table below). Run
-**craftsman-init** in each project to refresh its constitution, so its Flow table routes to
-the new names.
+**Upgrading from Craftsman 2.** Version 3.0.0 renames the skills (table below).
+
+1. Remove the old copies Craftsman 2's installer left, so no agent routes work to them (the
+   old installer wrote to `~/.agents/skills`, or to a project's `.agents/skills` with
+   `--project`):
+   ```sh
+   for s in brainstorm craftsman-mode finish fix implement plan review specify verify; do
+     rm -rf ~/.agents/skills/$s
+   done
+   ```
+2. Install Craftsman 3 through either channel above.
+3. Run **craftsman-init** in each project to refresh its constitution, so its Flow table
+   routes to the new names.
 
 ## Renamed skills
 

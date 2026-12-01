@@ -17,13 +17,19 @@ Rejected: vendoring the gates (a second copy to drift); a personal token.
 Context: factory C1 names the nine skills `craftsman-<role>` (craftsman-mode becomes
 craftsman-init) so they read as one family in a flat `~/.agents/skills`; C12 keeps
 Craftsman's always-on budget (constitution template + skill listing) ≤ 2000 tokens.
-Decision: every name, routing arrow (`→ craftsman-plan`), Flow-table cell and description
-cross-reference carries the prefix. The prefix cost 145 tokens (1911 → 2056 on o200k), paid
-back by tightening the descriptions' "Not for…" lists to their nouns and dropping one
-parenthetical from the template's Flow table; no route or trigger changed meaning. Measured
-by dev/craftsman/budget.py: the template plus each skill's "name: description", as the
-harness lists them, on o200k and cl100k: 1981 / 1988. (Craftsman recorded 1971 / 1984 on
-its own tree with the same counting; full frontmatter would be 2382, not what loads.)
+Decision: every reference that means a skill carries the prefix: names, routing arrows
+(`→ craftsman-plan`), Flow-table cells, descriptions, and prose routes ("route to
+craftsman-specify", "craftsman-verify's evidence rules"). The template's ledger and
+contract lines keep role shorthand ("verify ticks boxes"): they name the step, and the Flow
+table names the skill. The budget is measured as Claude Code lists a plugin's skills, the
+longest form (`- craftsman:craftsman-plan: <description>`), plus the template, on o200k and
+cl100k (dev/craftsman/budget.py): 1984 / 1991. The prefix and namespace cost about 160
+tokens; paid back by tightening the descriptions' "Not for…" lists to their nouns and by
+removing text the template stated twice: the Apple placeholder (greenfield and brownfield
+already seed that rule), the per-skill commit cadence (each skill states its own), "route via
+Maintenance" (the Flow table's row) and "extended review on demand" (craftsman-review's
+description). Every trigger is kept, "craftsman mode" and "set up craftsman" included. (Review
+2026-12-01 caught a first pass that measured the flat listing and dropped those triggers.)
 plugin.json 3.0.0: projects whose constitution routes to bare names must re-run
 craftsman-init (refresh). check.sh now checks plugins/craftsman (LICENSE and NOTICE inside
 the plugin, C11) in place of the retired mirror.

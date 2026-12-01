@@ -3,7 +3,8 @@ name: craftsman-init
 description: >
   Initialize the Craftsman flow in a project or refresh its constitution —
   greenfield or brownfield, any stack: web, native apps, data, CLI. Use when
-  the user says "init craftsman", "adopt craftsman", or when Craftsman
+  the user says "init craftsman", "set up craftsman", "craftsman
+  mode", "adopt craftsman", or when Craftsman
   work starts and AGENTS.md is missing or stale. Not for feature work (route
   by the Flow table) or criteria (craftsman-specify).
 license: Apache-2.0

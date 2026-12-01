@@ -25,7 +25,7 @@ explicit — then it is a normal Craftsman project.
      project's medium), then 2–4 stack rules from official docs, checked
      against what the code actually does. Apple/Xcode project → export
      Apple's skills and record the delegation (greenfield step 2).
-   - A slot you cannot fill without guessing → the brainstorm handoff in
+   - A slot you cannot fill without guessing → the craftsman-brainstorm handoff in
      the skill's shared rules.
 
 4. **Gates from reality.** Declare only commands that ran:

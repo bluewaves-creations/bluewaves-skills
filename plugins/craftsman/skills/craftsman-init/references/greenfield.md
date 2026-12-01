@@ -23,7 +23,7 @@ immediately.
      Xcode MCP (mcpbridge) or Apple docs as a source, and record the
      delegation in AGENTS.md: Apple's skills own SwiftUI/testing idiom.
 
-   A slot you cannot fill without guessing → the brainstorm handoff in the
+   A slot you cannot fill without guessing → the craftsman-brainstorm handoff in the
    skill's shared rules.
 
 3. **Write the constitution** from `AGENTS.template.md`:

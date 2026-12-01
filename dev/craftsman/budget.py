@@ -5,6 +5,9 @@
 """Craftsman's always-on budget (its C10, factory C12): the constitution template plus
 the nine skill descriptions an agent loads every session, ≤ 2000 tokens on both the
 o200k and cl100k tokenizers. Exit 1 when either is over.
+
+Skills are counted as Claude Code lists a plugin's skills, the longest form an agent sees:
+`- craftsman:craftsman-plan: <description>`. A Vercel install lists them flat, shorter.
 """
 
 import sys
@@ -23,7 +26,7 @@ def always_on() -> str:
     for skill in sorted((PLUGIN / "skills").glob("*/SKILL.md")):
         front = skill.read_text(encoding="utf-8").split("---\n")[1]
         meta = yaml.safe_load(front)
-        descriptions.append(f"{meta['name']}: {meta['description']}")
+        descriptions.append(f"- {PLUGIN.name}:{meta['name']}: {meta['description']}")
     return TEMPLATE.read_text(encoding="utf-8") + "\n".join(descriptions)
 
 

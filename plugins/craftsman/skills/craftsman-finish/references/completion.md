@@ -8,7 +8,7 @@ delivery.
 
 | Disposition | When | Trace |
 |---|---|---|
-| Fix now | cheap, or quality-bearing | implement → craftsman-verify; Gap line ticked |
+| Fix now | cheap, or quality-bearing | craftsman-implement → craftsman-verify; Gap line ticked |
 | Defer | real but not now | ADR.md entry: reason + revisit trigger |
 | Accept | cost exceeds value, human agrees | Gap line annotated "accepted: {why}" |
 

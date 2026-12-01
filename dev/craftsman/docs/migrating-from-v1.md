@@ -1,3 +1,6 @@
+> Historical (Craftsman 2.0). Craftsman now installs from the `bluewaves` marketplace or
+> `npx skills add bluewaves-creations/skills`; `scripts/install.sh` is gone. See the README.
+
 # Migrating from Craftsman v1
 
 v2 keeps v1's founding insight — LLM self-assessment is unreliable, so

@@ -5,8 +5,8 @@ description: >
   a brainstorm brief lands, when the user describes a feature or change to
   build ("add a feature", "build X", "I want it to…", "what should this
   do", "write the spec"), or when a frozen spec needs a change proposed. Not for
-  direction (craftsman-brainstorm), tasks (craftsman-plan), or judging work
-  (craftsman-verify).
+  direction (craftsman-brainstorm), tasks (craftsman-plan), or judging
+  implementations (craftsman-verify).
 license: Apache-2.0
 compatibility: Best with official-docs access (MCP servers or docs/) for grounding criteria.
 metadata:
@@ -62,5 +62,5 @@ handoff: "→ craftsman-plan (intake)" — the delta gets seated, not shelved.
 - Let an open question become a criterion — park it, visibly.
 - Put mechanics in criteria (selectors, function names, endpoints) —
   behavior only; a redesign must not break the spec.
-- Tick a checkbox — that is verify's, with evidence.
+- Tick a checkbox — that is craftsman-verify's, with evidence.
 - Renumber criteria — IDs are the plan's stable references.

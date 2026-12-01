@@ -64,7 +64,7 @@ gap check included (coverage + fixes only). "→ craftsman-implement" at the adj
 
 ## Never
 
-- Edit SPEC.md — spec gaps route to specify.
+- Edit SPEC.md — spec gaps route to craftsman-specify.
 - Code or architecture essays in PLAN.md (code: implement; rationale: ADR).
 - A task without C-id, doc, and mechanical done-line.
 - Mark a batch done or start the next without the human's go.

@@ -1,6 +1,6 @@
 {
   "name": "bluewaves",
-  "description": "Bluewaves' open skill suites: Craftsman, Fusion and Griffe Studio. Apache 2.0.",
+  "description": "Bluewaves' open skill suites: Craftsman today, Fusion and Griffe Studio next. Apache 2.0.",
   "owner": { "name": "Bluewaves", "email": "contact@bluewaves.boutique" },
   "plugins": [
     {

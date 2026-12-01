@@ -26,8 +26,6 @@ Perpetual — bind on every line, every phase. Activity rules live in the skills
   ✓ `// idempotency keys expire after 24h — refresh before retry`
 - {Stack rule seeded at init, e.g. "Swift: Approachable Concurrency —
   main actor by default; @Observable models; Swift Testing"}
-- {On Apple platforms: "Apple's exported Xcode skills own SwiftUI and
-  testing idiom — defer, don't contradict"}
 
 ## Conventions
 One example each — match the shape. {grows as the code teaches}
@@ -68,7 +66,7 @@ Standing contract: spec frozen at approval — the agent drafts and refines,
 validation is always mine, no spec alteration without it (verify ticks boxes) ·
 plan adapts each batch, 2–4 tasks · attempt budget spent (3 default;
 verify classifies; fix carries diagnose + repair separately) → stop,
-ADR.md, ask me · extended review on demand, advisory only · I may waive
+ADR.md, ask me · I may waive
 any Never explicitly — every waiver lands in ADR.md, never silent.
 
 Quick path: a change with no observable behavior (comment typo, docs,
@@ -77,7 +75,7 @@ evidence, one typed commit. Observable = reaches a user, an API consumer,
 or a criterion; rendered copy is behavior — comments, docs, and internal
 names are not; test assertions stay untouched. Behavior appearing → Flow
 table. Dep/toolchain bumps never qualify — behavior-neutrality isn't
-eyeball-checkable; route via Maintenance.
+eyeball-checkable.
 
 ## Red flags
 Thoughts that precede a broken rule — stop and route instead:
@@ -96,4 +94,4 @@ Thoughts that precede a broken rule — stop and route instead:
 | SPEC.md | what must be true | agent drafts, I validate; verify ticks boxes |
 | PLAN.md | path, batches, gaps | plan/review; implement+verify+fix log gaps; verify ticks; finish closes |
 | ADR.md | decisions and dead ends | any skill appends; finish consolidates, human-gated |
-| git log | implementation narrative | implement per task · plan per boundary · verify/review/fix fixes · init/specify/finish milestones |
+| git log | narrative | each skill's typed commits, `[C-id]` tagged |
