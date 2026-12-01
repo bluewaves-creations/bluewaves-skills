@@ -12,9 +12,9 @@ license: Apache-2.0
 compatibility: >-
   Needs Python 3.11 or later and uv (or pip), with network access on first use to fetch the pinned packages. No
   system libraries. Runs locally or in a sandbox on macOS and Linux. Evaluated with Claude Code 2.1 and Claude
-  Opus 5.5, Sonnet 5.5 and Haiku 5.5 (evals/MATRIX.md in the source repository); other harnesses are untested.
+  Opus 5.5, Sonnet 5.5 and Haiku 5.5 (dev/griffe-studio/evals/MATRIX.md in bluewaves-creations/skills); other harnesses are untested.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   syntax: "1"
 ---
 
@@ -168,7 +168,7 @@ To make a brand (colours, typefaces, logo, what it allows), read `docs/brands.md
 
 ## If a command cannot run
 
-- **No uv:** create a virtual environment and install the pinned packages, then use its Python in place of `uv run python`.
+- **No uv:** `bash scripts/ensure-uv.sh` installs it for this user (no sudo, no shell profile changed) and prints its path; use that path in place of `uv`. Exit 3 means offline: it prints the install command for the user. Where uv cannot be installed, create a virtual environment and install the pinned packages, then use its Python in place of `uv run python`.
 
   ```bash
   python3 -m venv .venv

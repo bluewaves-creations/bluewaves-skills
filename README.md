@@ -1,7 +1,7 @@
 # Bluewaves Skills
 
 > Bluewaves' open skill suites, for Claude Code and every agent that reads Agent Skills.
-> Craftsman and Fusion today; Griffe Studio next.
+> Craftsman, Fusion and Griffe Studio.
 
 Apache 2.0 ([LICENSE](LICENSE)). Each plugin carries its own LICENSE and NOTICE.
 
@@ -15,6 +15,7 @@ Apache 2.0 ([LICENSE](LICENSE)). Each plugin carries its own LICENSE and NOTICE.
 /plugin marketplace add bluewaves-creations/skills
 /plugin install craftsman@bluewaves
 /plugin install fusion@bluewaves
+/plugin install griffe-studio@bluewaves
 ```
 
 **Any agent** (Codex, Cursor, Gemini CLI, opencode… through the [Vercel skills CLI](https://github.com/vercel-labs/skills))
@@ -23,6 +24,7 @@ Apache 2.0 ([LICENSE](LICENSE)). Each plugin carries its own LICENSE and NOTICE.
 npx skills add bluewaves-creations/skills                    # pick skills interactively
 npx skills add bluewaves-creations/skills -s craftsman-plan -g
 npx skills add bluewaves-creations/skills -s fusion-intake fusion-librarian fusion-planner fusion-analyst -g
+npx skills add bluewaves-creations/skills -s griffe-studio -g
 ```
 
 **Updating.** A plugin reaches you when its version changes. Refresh the marketplace first;
@@ -32,6 +34,7 @@ npx skills add bluewaves-creations/skills -s fusion-intake fusion-librarian fusi
 claude plugin marketplace update bluewaves
 claude plugin update craftsman@bluewaves
 claude plugin update fusion@bluewaves
+claude plugin update griffe-studio@bluewaves
 npx skills update            # skills added through the Vercel CLI
 ```
 
@@ -41,7 +44,7 @@ npx skills update            # skills added through the Vercel CLI
 |---|---|---|
 | **craftsman** | `craftsman-init` · `craftsman-brainstorm` · `craftsman-specify` · `craftsman-plan` · `craftsman-implement` · `craftsman-verify` · `craftsman-review` · `craftsman-fix` · `craftsman-finish` | A lean development flow for frontier coding agents: a ≤ 100-line constitution, nine sharp skills, verdicts by exit code |
 | **fusion** | `fusion-intake` · `fusion-librarian` · `fusion-planner` · `fusion-analyst` | A working environment for knowledge an agent keeps honest: buckets of plain markdown with a ledger, where every document arrives losslessly, is filed and linked, and feeds plans and reports |
-| **griffe-studio** | | Branded PDF reports *(arriving after Fusion)* |
+| **griffe-studio** | `griffe-studio` | Designed, print-quality PDF documents from one markdown file: seven templates, four formats, every page checked against a measured design standard |
 
 Every name starts with its family, so a flat `~/.agents/skills` stays readable.
 
@@ -91,6 +94,21 @@ missing. Start with "make me a Fusion bucket for my studio", or read
 [Getting Started](dev/fusion/docs/GETTING-STARTED.md) and the
 [Fusion Convention](dev/fusion/SPEC.md).
 
+### Griffe Studio
+
+**griffe-studio** turns one `document.md` into typeset PDFs: "make a board report of
+this", "a proposal in A4 and on slides". Seven templates (report, proposition, brief,
+letter, deck, handout, editorial) in four formats (A4, US Letter, 16:9, Pocket). The
+validator names every fault with its fix; the build reads the finished pages back against
+a measured design standard and says what to change.
+
+It needs only [uv](https://docs.astral.sh/uv/), which the skill installs for you if it is
+missing; the first build fetches the pinned packages (Typst comes as a wheel, so no system
+libraries). The neutral brand is built in. A house brand of your own is kept outside the
+skill and named with `--brands` or `GRIFFE_BRANDS`; [docs/brands.md](plugins/griffe-studio/skills/griffe-studio/docs/brands.md)
+makes one. The workshop (tests, evals, the design standard) is in
+[dev/griffe-studio](dev/griffe-studio/README.md).
+
 ## Renamed skills
 
 The suites moved here from their own repositories under family-prefixed names.
@@ -118,6 +136,7 @@ checked from `bluewaves-creations/skills-factory`
 plugins/<plugin>/.claude-plugin/plugin.json    what ships, one folder per plugin
 plugins/<plugin>/skills/<skill>/               SKILL.md, references/
 cli/fusion/                                    the fusion CLI, installed by uv, not by the plugin
+plugins/griffe-studio/skills/griffe-studio/    a uv project: its folder is the package, run in place
 dev/<suite>/                                   checks, tests and docs, never shipped
 ```
 
@@ -128,6 +147,8 @@ uv run dev/craftsman/budget.py     # always-on tokens, o200k and cl100k, ≤ 200
 bash dev/fusion/fusion-intake/tests/run.sh   # intake, and doc-converter's legacy suite on the engine
 uv run --no-project --with pytest --with pyyaml pytest dev/fusion/fusion-librarian/tests
 uv run --no-project --with pytest pytest dev/fusion/bootstrap/tests   # the CLI from a tag, sealed HOME
+uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_all.py
+python3 dev/griffe-studio/tools/first_build.py   # the installed plugin builds a PDF with uv alone, sealed HOME
 ```
 
 Each push to main and each pull request runs every gate in GitHub Actions

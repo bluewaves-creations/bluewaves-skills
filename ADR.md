@@ -2,6 +2,21 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — Griffe Studio 1.1.0: registered, and it installs its own uv
+Context: factory C18 asks griffe-studio to build its neutral sample report with only uv
+present, on macOS and Linux; the house rule is that a skill installs the tools it needs.
+Griffe 1.0.0 assumed uv, falling back to pip.
+Decision: the skill carries the house `scripts/ensure-uv.sh` (byte copy of the factory's
+reference) and SKILL.md sends an agent to it when uv is missing; pip stays the last resort
+where uv cannot be installed. `package.py`'s KEEP names it. `dev/griffe-studio/tools/first_build.py`
+proves C18: the plugin as git tracks it, copied into a fresh HOME, PATH holding uv and the
+system's basic commands, uv's cache and Pythons empty and managed-only; it builds the
+sample report to PDFs. CI runs it, and Griffe's suite, on ubuntu-24.04 and macos-15, the
+images its ratchets were measured on. SKILL.md's pointer to its eval matrix now names this
+repo, so the version moves to 1.1.0 (SKILL.md, pyproject.toml, uv.lock, plugin.json).
+Rejected: the test inside test_all (it measures a cold first use, needs the network and
+no workshop); a system Python allowed in the sealed run (it would hide a missing one).
+
 ## 2026-12-01 — Griffe Studio moves in from bluewaves-creations/griffe-studio
 Context: factory C30 brings Griffe Studio 1.0.0 (griffe-studio b011ab5, clean, Craftsman
 finished) into this marketplace with its history (C27); the source repo stays untouched

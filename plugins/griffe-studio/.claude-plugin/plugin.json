@@ -1,0 +1,11 @@
+{
+  "name": "griffe-studio",
+  "displayName": "Griffe Studio",
+  "version": "1.1.0",
+  "description": "Designed, print-quality PDF documents from one markdown file: seven templates, four formats, a validator that names every fault, and pages measured against a design standard. The neutral brand built in; your own kept outside.",
+  "author": { "name": "Bluewaves", "email": "contact@bluewaves.boutique" },
+  "homepage": "https://github.com/bluewaves-creations/skills",
+  "repository": "https://github.com/bluewaves-creations/skills",
+  "license": "Apache-2.0",
+  "keywords": ["pdf", "documents", "typesetting", "reports", "brand", "griffe"]
+}

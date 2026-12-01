@@ -18,7 +18,7 @@ import os, re, shutil, sys, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from where import SKILL, WORKSHOP
 NAME = "griffe-studio"
-KEEP = ["SKILL.md", "LICENSE", "NOTICE", "pyproject.toml", "uv.lock", "core", "templates", "brands/neutral",
+KEEP = ["SKILL.md", "LICENSE", "NOTICE", "pyproject.toml", "uv.lock", "scripts/ensure-uv.sh", "core", "templates", "brands/neutral",
         "docs/authoring.md", "docs/pages.md", "docs/catalogue.md", "docs/brands.md",
         "examples/report", "examples/proposition", "examples/brief", "examples/letter", "examples/deck", "examples/handout", "examples/editorial"]
 SKIP = shutil.ignore_patterns("build", "preview", "__pycache__", ".DS_Store", "*.pyc")

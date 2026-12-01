@@ -26,6 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: bluewaves-skills
+          persist-credentials: false
       # The factory finds marketplaces beside itself, so both share one folder.
       - if: env.FACTORY == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,3 +66,21 @@ jobs:
       - name: Factory
         if: env.FACTORY == 'true'
         run: uv run --locked --project ../skills-factory factory check bluewaves-skills --skip freshness
+
+  # Griffe's ratchets were measured on these two images, so its suite runs on both, pinned.
+  # C18: the first build of the installed plugin, with uv alone, on macOS and on Linux.
+  griffe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Griffe suite
+        run: uv run --locked --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_all.py
+      - name: First build with uv alone
+        run: python3 dev/griffe-studio/tools/first_build.py
