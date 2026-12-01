@@ -14,8 +14,8 @@ import convert
 import gate
 import make_fixtures as fx
 
-REPO = Path(__file__).resolve().parents[3]
-CLI = REPO / "cli"
+REPO = Path(__file__).resolve().parents[4]
+CLI = REPO / "cli" / "fusion"
 HAVE_CLI = (CLI / "pyproject.toml").is_file()
 
 

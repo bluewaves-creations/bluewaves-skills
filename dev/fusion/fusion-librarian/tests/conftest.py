@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+# Tests live in dev/, the scripts in the shipped skill.
+SCRIPTS = Path(__file__).resolve().parents[4] / "plugins" / "fusion" / "skills" / "fusion-librarian" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 # link-repair.py carries a hyphen (matches the CLI invocation shown in
