@@ -37,6 +37,9 @@ for page in EXAMPLES:
     if page not in d.PAGES: fails.append(f"examples.yaml: unknown page {page}")
 
 DOCS = where.examples()   # the shipped examples and the workshop's
+names = [os.path.basename(f) for f in DOCS]
+# one name, one folder: `where.path("examples/<name>")` would find only the skill's twin
+fails += [f"examples/{n}: in both the skill and the workshop" for n in sorted({n for n in names if names.count(n) > 1})]
 for folder in DOCS:
     name = os.path.basename(folder); issues = d.check(os.path.join(folder, "document.md"))
     if name == "broken":

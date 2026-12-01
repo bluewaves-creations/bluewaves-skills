@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: bluewaves-skills
+          # full history: the factory's no-private-brand gate reads every commit
+          fetch-depth: 0
           persist-credentials: false
       # The factory finds marketplaces beside itself, so both share one folder.
       - if: env.FACTORY == 'true'

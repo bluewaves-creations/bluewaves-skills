@@ -45,10 +45,15 @@ def main():
             shutil.copytree(src, to) if os.path.isdir(src) else shutil.copy(src, to)
         shutil.copytree(os.path.join(SKILL, "brands", "neutral"), os.path.join(tree, "brands", "acme"))
         dst = package.assemble(os.path.join(tmp, package.NAME), root=tree)
+        # a shipped guide naming a file the package lacks (a workshop tool, a test) misleads an agent
+        lost = package.dangling(dst)
         out = os.path.join(tmp, "griffe-studio.zip")
         package.archive(dst, out)
         names = zipfile.ZipFile(out).namelist()
         brands = sorted({name.split("/")[2] for name in names if name.startswith(f"{package.NAME}/brands/")})
+    if lost:
+        print("\n".join(lost))
+        return 1
     missing = [f for f in ("LICENSE", "NOTICE") if f"{package.NAME}/{f}" not in names]
     if missing:
         print(f"the package lacks {', '.join(missing)}: Apache 2.0 travels with its licence and its notice")

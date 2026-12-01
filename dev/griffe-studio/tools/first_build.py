@@ -37,7 +37,8 @@ def sealed(home):
     bin_dir = os.path.join(home, "bin"); os.makedirs(bin_dir); os.symlink(uv, os.path.join(bin_dir, "uv"))
     return {"HOME": home, "PATH": os.pathsep.join([bin_dir, "/usr/bin", "/bin"]), "LANG": "C.UTF-8",
             "UV_CACHE_DIR": os.path.join(home, ".cache", "uv"), "UV_PYTHON_INSTALL_DIR": os.path.join(home, ".local", "share", "uv", "python"),
-            "UV_PYTHON_PREFERENCE": "only-managed", "UV_PYTHON_DOWNLOADS": "automatic"}
+            "UV_PYTHON_PREFERENCE": "only-managed", "UV_PYTHON_DOWNLOADS": "automatic",
+            "UV_NO_CONFIG": "1"}   # a machine-wide uv.toml (/etc/uv) would be the host leaking in
 
 
 def main():

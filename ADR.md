@@ -2,6 +2,17 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — Batch 7 review: the workshop's gates see what the two roots could hide
+Context: the batch 7 review (fresh eyes) found that splitting Griffe into a skill and a
+workshop let two things pass silently: a shipped guide naming a workshop-only file (the doc
+test resolves paths in either root), and an example folder name in both roots (the skill's
+would shadow the workshop's). CI's shallow checkout also hid history from the factory's
+no-private-brand gate.
+Decision: test_package runs package.dangling on the assembled package; test_registry
+refuses an example name in both roots; first_build.py sets UV_NO_CONFIG so a machine-wide
+uv.toml cannot leak in; gates.yml checks out with fetch-depth: 0. Each check was seen red
+on a planted fault before it was kept.
+
 ## 2026-12-01 — Griffe Studio 1.1.0: registered, and it installs its own uv
 Context: factory C18 asks griffe-studio to build its neutral sample report with only uv
 present, on macOS and Linux; the house rule is that a skill installs the tools it needs.
