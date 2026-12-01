@@ -19,6 +19,8 @@ import read
 from document_md import render
 from readers import Unreadable, ooxml_docx, python_docx_reader
 
+# doc-converter's command line is a test helper here, beside the suite
+LEGACY = Path(__file__).resolve().parent
 SCRIPTS = (
     Path(__file__).resolve().parents[5]
     / "plugins"
@@ -587,7 +589,7 @@ def test_convert_renders_a_docx_from_its_readings(make, tmp_path):
     run = subprocess.run(
         [
             sys.executable,
-            str(SCRIPTS / "render.py"),
+            str(LEGACY / "render_cli.py"),
             "--input",
             str(source),
             "--readings",

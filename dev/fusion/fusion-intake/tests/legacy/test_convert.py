@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pytest"]
 # ///
-"""Unit tests for the Shaping Room document converter."""
+"""Unit tests for doc-converter's command line (render_cli.py), run against the engine."""
 
 import os
 import re
@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-# The Shaping Room notary (`shaping check`) refuses any format_version that
-# is not strict three-part semver — "2.0" blocks a room's first commit.
+# doc-converter's documents carried a format_version its consumers read as
+# strict three-part semver: "2.0" was refused.
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 
 
@@ -23,6 +23,8 @@ def front_matter(content: str) -> dict:
 
 
 # Add the converter scripts directory to path
+# doc-converter's command line is a test helper here, beside the suite
+LEGACY = Path(__file__).resolve().parent
 SCRIPTS_DIR = (
     Path(__file__).resolve().parents[5]
     / "plugins"
@@ -34,7 +36,7 @@ SCRIPTS_DIR = (
 )
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-from render import (  # noqa: E402
+from render_cli import (  # noqa: E402
     sanitize_filename,
     infer_source_category,
     classify_type,
@@ -229,7 +231,7 @@ class TestGivenReadings:
     def test_the_record_given_is_rendered_and_never_read_again(
         self, tmp_project, monkeypatch
     ):
-        import render as convert
+        import render_cli as convert
 
         src = tmp_project / "sources" / "data" / "given.xlsx"
         src.write_bytes(b"not even a workbook")
@@ -243,7 +245,7 @@ class TestGivenReadings:
         assert "| 1 | #REF! |" in (out / "given.md").read_text()
 
     def test_the_document_names_the_record_it_was_rendered_from(self, tmp_project):
-        # R16-8: `shaping verify` refuses to stamp it from another reading
+        # R16-8: a document names the very record it shows, never another reading
         import hashlib
 
         src = tmp_project / "sources" / "data" / "given.xlsx"
@@ -297,7 +299,7 @@ class TestGivenReadings:
                 "uv",
                 "run",
                 "--quiet",
-                str(SCRIPTS_DIR / "render.py"),
+                str(LEGACY / "render_cli.py"),
                 "--input",
                 str(src),
                 "--readings",
@@ -320,7 +322,7 @@ class TestGivenReadings:
                 "uv",
                 "run",
                 "--quiet",
-                str(SCRIPTS_DIR / "render.py"),
+                str(LEGACY / "render_cli.py"),
                 "--input",
                 str(src),
                 "--output",
@@ -356,7 +358,7 @@ class TestGivenReadings:
                 "uv",
                 "run",
                 "--quiet",
-                str(SCRIPTS_DIR / "render.py"),
+                str(LEGACY / "render_cli.py"),
                 "--input",
                 str(src),
                 "--readings",
@@ -453,7 +455,7 @@ class TestScriptHeader:
         # inline-metadata block fails at TOML parse time, before any
         # conversion. --help exercises exactly that startup path.
         result = subprocess.run(
-            ["uv", "run", str(SCRIPTS_DIR / "render.py"), "--help"],
+            ["uv", "run", str(LEGACY / "render_cli.py"), "--help"],
             capture_output=True,
             text=True,
         )
