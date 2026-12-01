@@ -1,0 +1,3 @@
+# One style across the repo: governs cli/, plugins/ and dev/ alike through ruff's per-file
+# upward config discovery. Python 3.11 is the oldest any of them supports.
+target-version = "py311"
