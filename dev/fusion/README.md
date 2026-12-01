@@ -86,7 +86,7 @@ Ten minutes, no wizard. The walkthrough:
 | 2 | The `fusion` CLI | ✅ cli + gate |
 | 3 | The skill family | ✅ skills + gate |
 | 4 | Dogfood + release | ✅ 1.4.3 |
-| 5 | One plugin in the Bluewaves marketplace | ✅ 1.5.0 |
+| 5 | One plugin in the Bluewaves marketplace | ✅ 1.5.1 |
 
 Design spec: [docs/specs/2026-07-10-fusion-design.md](docs/specs/2026-07-10-fusion-design.md)
 · Roadmap & QA gates: [docs/ROADMAP.md](docs/ROADMAP.md)
