@@ -67,7 +67,7 @@ jobs:
         run: claude plugin validate . --strict
       - name: Factory
         if: env.FACTORY == 'true'
-        run: uv run --locked --project ../skills-factory factory check bluewaves-skills --skip freshness
+        run: uv run --locked --project ../skills-factory factory check bluewaves-skills
 
   # Griffe's ratchets were measured on these two images, so its suite runs on both, pinned.
   # C18: the first build of the installed plugin, with uv alone, on macOS and on Linux.
