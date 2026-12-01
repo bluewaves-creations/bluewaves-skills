@@ -137,12 +137,14 @@ green before you call the work done.**
   BUCKET.md, an opened ledger, a merge-safe `.gitattributes`, registered
   in the hub. Guide the human toward few, bold, life-domain buckets
   (personal, one per company, a studio).
-- `fusion` not on PATH, or older than this plugin: run
-  `bash scripts/ensure-fusion.sh` from this skill's folder. It installs the
-  CLI released with this plugin, through uv, and prints its path. A
-  non-zero exit (3: offline) means stop and show the human what it printed:
-  the command to run is in it. Never imitate the notary by hand: no
-  register writes while the CLI is missing.
+- `fusion` not on PATH, or older than this plugin: from this skill's
+  folder run `fusion="$(bash scripts/ensure-fusion.sh)"`. It installs the
+  CLI released with this plugin, through uv, and prints its path: call
+  `"$fusion"` wherever this card or a skill says `fusion`, since uv's bin
+  folder may not be on PATH yet (`uv tool update-shell` adds it, for the
+  human's next shell). A non-zero exit (3: offline) means stop and show the
+  human what it printed: the command to run is in it. Never imitate the
+  notary by hand: no register writes while the CLI is missing.
 - `fusion check` red and you cannot fix it: stop, show the findings
   verbatim, leave the bucket as it stands, and sign nothing that claims
   the work is done. A bucket is a git repo — nothing is unrecoverable.

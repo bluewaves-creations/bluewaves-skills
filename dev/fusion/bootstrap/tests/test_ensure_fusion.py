@@ -97,6 +97,15 @@ def test_every_fusion_skill_carries_both_bootstraps() -> None:
             assert copy.read_bytes() == (SCRIPTS / name).read_bytes(), f"{copy} drifted"
 
 
+def test_the_card_calls_fusion_by_the_path_the_bootstrap_prints() -> None:
+    # uv's bin folder is often off PATH on a fresh machine (the install above
+    # proves the printed path runs there): the card must use that path
+    for card in sorted((PLUGIN / "skills").glob("*/references/fusion-conventions.md")):
+        text = card.read_text()
+        assert 'fusion="$(bash scripts/ensure-fusion.sh)"' in text, card
+        assert '`"$fusion"`' in text, card
+
+
 def test_with_only_uv_it_installs_the_plugins_version(
     tmp_path: Path, release: Path
 ) -> None:
