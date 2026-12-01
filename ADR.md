@@ -2,6 +2,26 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — Griffe Studio moves in from bluewaves-creations/griffe-studio
+Context: factory C30 brings Griffe Studio 1.0.0 (griffe-studio b011ab5, clean, Craftsman
+finished) into this marketplace with its history (C27); the source repo stays untouched
+(C28). Griffe is a uv project run from its own folder: SKILL.md, pyproject.toml and uv.lock
+sit beside core/ and templates/.
+Decision: git-filter-repo rewrites, merged with unrelated histories. The skill folder,
+`plugins/griffe-studio/skills/griffe-studio/`, holds exactly what Griffe's package.py ships
+(its `KEEP`): SKILL.md, LICENSE, NOTICE, pyproject.toml, uv.lock, core, templates,
+brands/neutral, the four guides an agent reads, the seven template examples. The workshop
+goes to `dev/griffe-studio/`: tools, tests, evals, craft (its ledgers), AGENTS.md, README,
+the design standard and engine notes, the examples no template owns. The tools resolve
+the two roots through `tools/where.py`; test_package proves the skill folder tracks
+nothing outside `KEEP`, and the package built here is byte-identical to the source's.
+Griffe's ignores (a house brand dropped into brands/, tests/brands, my-brands, brand-kit*)
+are carried, scoped, into the house .gitignore. Not carried: .github (gates.yml will run
+the suite), .gitignore, the CLAUDE.md symlink.
+Rejected: the workshop inside the skill folder (every install would copy the workshop's 26 MB of tests
+and examples); the package as a build output committed beside the source (two copies,
+and `git log --follow` would stop at the copy).
+
 ## 2026-12-01 — Batch 6 review: the engine ships what intake runs, and refuses what it cannot settle
 Context: the batch 6 review (fresh eyes, 3c0189a..5ebdb06) found five defects.
 - A csv or tsv whose delimiter or code page the readers could not settle came back `done:
