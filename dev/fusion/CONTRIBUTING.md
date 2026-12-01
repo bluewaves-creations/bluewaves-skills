@@ -23,6 +23,12 @@ strict `mypy` — CI blocks on all three), the four
 `scripts/ensure-*.sh` bootstraps), and single-writer
 registers are never hand-edited — not even in tests.
 
+fusion-intake converts through `plugins/fusion/skills/fusion-intake/scripts/engine/`,
+doc-converter's readers, carried with their history and their bar:
+`bash dev/fusion/fusion-intake/tests/run.sh` runs the skill's suite and doc-converter's
+legacy suite against the engine. A change to a reader keeps both green; what the legacy
+suite left behind, and why, is in the repository's `ADR.md`.
+
 ## Rewrite it entirely
 
 The intended fork: reimplement the tools in any language you like. Buckets
