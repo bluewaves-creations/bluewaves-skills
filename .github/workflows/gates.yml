@@ -42,6 +42,20 @@ jobs:
         run: for d in plugins/*/skills/*/; do uvx --from skills-ref agentskills validate "$d" || exit 1; done
       - name: Craftsman
         run: bash dev/craftsman/check.sh && uv run dev/craftsman/budget.py
+      - name: Fusion CLI
+        working-directory: bluewaves-skills/cli/fusion
+        run: uv run pytest && uv run ruff check && uv run ruff format --check && uv run mypy
+      - name: Fusion lint
+        run: |
+          uv run --project cli/fusion --group dev ruff check plugins/fusion dev/fusion
+          uv run --project cli/fusion --group dev ruff format --check plugins/fusion dev/fusion
+      # LibreOffice and pandoc are absent here: their tests skip, and the engine's readers that
+      # need them read alone, as on any machine without them.
+      - name: Fusion skills
+        run: |
+          bash dev/fusion/fusion-intake/tests/run.sh
+          uv run --no-project --with pytest --with pyyaml pytest dev/fusion/fusion-librarian/tests
+          uv run --no-project --with pytest pytest dev/fusion/bootstrap/tests
       - name: Install Claude Code
         run: |
           curl -fsSL https://claude.ai/install.sh | bash -s 2.1.333

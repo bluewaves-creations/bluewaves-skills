@@ -1,7 +1,7 @@
 # Bluewaves Skills
 
 > Bluewaves' open skill suites, for Claude Code and every agent that reads Agent Skills.
-> Craftsman today; Fusion and Griffe Studio next.
+> Craftsman and Fusion today; Griffe Studio next.
 
 Apache 2.0 ([LICENSE](LICENSE)). Each plugin carries its own LICENSE and NOTICE.
 
@@ -14,6 +14,7 @@ Apache 2.0 ([LICENSE](LICENSE)). Each plugin carries its own LICENSE and NOTICE.
 ```sh
 /plugin marketplace add bluewaves-creations/skills
 /plugin install craftsman@bluewaves
+/plugin install fusion@bluewaves
 ```
 
 **Any agent** (Codex, Cursor, Gemini CLI, opencode… through the [Vercel skills CLI](https://github.com/vercel-labs/skills))
@@ -21,6 +22,7 @@ Apache 2.0 ([LICENSE](LICENSE)). Each plugin carries its own LICENSE and NOTICE.
 ```sh
 npx skills add bluewaves-creations/skills                    # pick skills interactively
 npx skills add bluewaves-creations/skills -s craftsman-plan -g
+npx skills add bluewaves-creations/skills -s fusion-intake fusion-librarian fusion-planner fusion-analyst -g
 ```
 
 **Updating.** A plugin reaches you when its version changes. Refresh the marketplace first;
@@ -29,6 +31,7 @@ npx skills add bluewaves-creations/skills -s craftsman-plan -g
 ```sh
 claude plugin marketplace update bluewaves
 claude plugin update craftsman@bluewaves
+claude plugin update fusion@bluewaves
 npx skills update            # skills added through the Vercel CLI
 ```
 
@@ -37,7 +40,7 @@ npx skills update            # skills added through the Vercel CLI
 | Plugin | Skills | For |
 |---|---|---|
 | **craftsman** | `craftsman-init` · `craftsman-brainstorm` · `craftsman-specify` · `craftsman-plan` · `craftsman-implement` · `craftsman-verify` · `craftsman-review` · `craftsman-fix` · `craftsman-finish` | A lean development flow for frontier coding agents: a ≤ 100-line constitution, nine sharp skills, verdicts by exit code |
-| **fusion** | | Document conversion *(arriving next)* |
+| **fusion** | `fusion-intake` · `fusion-librarian` · `fusion-planner` · `fusion-analyst` | A working environment for knowledge an agent keeps honest: buckets of plain markdown with a ledger, where every document arrives losslessly, is filed and linked, and feeds plans and reports |
 | **griffe-studio** | | Branded PDF reports *(arriving after Fusion)* |
 
 Every name starts with its family, so a flat `~/.agents/skills` stays readable.
@@ -63,6 +66,29 @@ session (the constitution and the nine skill descriptions) stays under 2000 toke
 2. Install Craftsman 3 through either channel above.
 3. Run **craftsman-init** in each project to refresh its constitution, so its Flow table
    routes to the new names.
+
+### Fusion
+
+A bucket is a folder for one domain of your life or work: `inbox/` to drop things in,
+`sources/` keeping every original byte for byte, `library/` and `activities/` holding
+summary-first markdown, `output/` for deliverables, and a `LEDGER.md` every change is
+signed in. Four skills keep it:
+
+- **fusion-intake**: "process the inbox". Classifies what arrived (new, updated,
+  duplicate, conflicting), keeps the original, and converts it: workbooks, csv, docx, odt,
+  rtf, pptx and odp through its engine, each read by two readers (every cell at its
+  address, every heading and table); pdf, images and mail page by page for the agent.
+- **fusion-librarian**: find, file, tag, link, promote, archive, restructure, reflect.
+- **fusion-planner**: activities, horizons, closing what is done.
+- **fusion-analyst**: reports, assessments, comparisons and exports into `output/`.
+
+The skills run the `fusion` CLI (`new`, `check`, `index`, `log`, `today`…). It installs
+itself the first time a skill needs it, through [uv](https://docs.astral.sh/uv/), from
+this plugin's release tag, so the skills and the CLI always match. LibreOffice is needed
+only for legacy office files and html; the skill prints the install command if it is
+missing. Start with "make me a Fusion bucket for my studio", or read
+[Getting Started](dev/fusion/docs/GETTING-STARTED.md) and the
+[Fusion Convention](dev/fusion/SPEC.md).
 
 ## Renamed skills
 
@@ -90,12 +116,17 @@ checked from `bluewaves-creations/skills-factory`
 ```
 plugins/<plugin>/.claude-plugin/plugin.json    what ships, one folder per plugin
 plugins/<plugin>/skills/<skill>/               SKILL.md, references/
-dev/<suite>/                                   checks and docs, never shipped
+cli/fusion/                                    the fusion CLI, installed by uv, not by the plugin
+dev/<suite>/                                   checks, tests and docs, never shipped
 ```
 
 ```sh
 bash dev/craftsman/check.sh        # structure, frontmatter, line budgets, Flow ↔ skills
 uv run dev/craftsman/budget.py     # always-on tokens, o200k and cl100k, ≤ 2000
+(cd cli/fusion && uv run pytest && uv run ruff check && uv run ruff format --check && uv run mypy)
+bash dev/fusion/fusion-intake/tests/run.sh   # intake, and doc-converter's legacy suite on the engine
+uv run --no-project --with pytest --with pyyaml pytest dev/fusion/fusion-librarian/tests
+uv run --no-project --with pytest pytest dev/fusion/bootstrap/tests   # the CLI from a tag, sealed HOME
 ```
 
 Each push to main and each pull request runs every gate in GitHub Actions

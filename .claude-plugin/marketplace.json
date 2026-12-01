@@ -1,12 +1,17 @@
 {
   "name": "bluewaves",
-  "description": "Bluewaves' open skill suites: Craftsman today, Fusion and Griffe Studio next. Apache 2.0.",
+  "description": "Bluewaves' open skill suites: Craftsman and Fusion today, Griffe Studio next. Apache 2.0.",
   "owner": { "name": "Bluewaves", "email": "contact@bluewaves.boutique" },
   "plugins": [
     {
       "name": "craftsman",
       "source": "./plugins/craftsman",
       "description": "A lean development flow for frontier coding agents: brainstorm, specify, plan, implement, verify, review, fix and finish, with verdicts by exit code."
+    },
+    {
+      "name": "fusion",
+      "source": "./plugins/fusion",
+      "description": "Buckets of knowledge that agents keep honest: intake converts any document to faithful markdown, the librarian files and links it, the planner and the analyst work from it."
     }
   ]
 }
