@@ -1,0 +1,12 @@
+{
+  "name": "craftsman",
+  "description": "A lean development flow for frontier coding agents: nine sharp skills that guide work from brainstorm through specify, plan, implement, verify, review, fix, and finish. Verdicts by exit code, not self-assessment.",
+  "version": "2.1.1",
+  "author": {
+    "name": "Bertrand Dour",
+    "email": "bertrand.dour@7flows.com"
+  },
+  "homepage": "https://github.com/bluewaves-creations/craftsman",
+  "license": "Apache-2.0",
+  "keywords": ["workflow", "tdd", "spec-driven", "agentic", "craftsman"]
+}
