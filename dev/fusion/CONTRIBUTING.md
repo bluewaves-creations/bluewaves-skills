@@ -14,12 +14,13 @@ closed on purpose — the bar for widening them is high.
 
 ## Improve the reference tools
 
-Bug fixes and capability work on the CLI (`cli/`) and skills (`skills/`)
-are welcome as pull requests. House rules: TDD (the suites are the spec's
-teeth), `fusion check examples/crazy-ones` stays at zero errors and zero
+Bug fixes and capability work on the CLI (`cli/fusion/`) and skills
+(`plugins/fusion/skills/`) are welcome as pull requests. House rules: TDD (the suites are the spec's
+teeth), `fusion check dev/fusion/examples/crazy-ones` stays at zero errors and zero
 warnings, the static checks stay green (`ruff check`, `ruff format`,
 strict `mypy` — CI blocks on all three), the four
-`references/fusion-conventions.md` stay byte-identical, and single-writer
+`references/fusion-conventions.md` stay byte-identical (so do the
+`scripts/ensure-*.sh` bootstraps), and single-writer
 registers are never hand-edited — not even in tests.
 
 ## Rewrite it entirely

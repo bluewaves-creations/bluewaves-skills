@@ -47,9 +47,9 @@ anatomy: [SPEC.md §2](SPEC.md).
 ## How it's built
 
 Three layers: a **convention** ([SPEC.md](SPEC.md) — the actual product),
-a small **[CLI](cli/README.md)** (`fusion` — the notary: ledger, registers,
+a small **[CLI](../../cli/fusion/README.md)** (`fusion` — the notary: ledger, registers,
 hub, checks, your cross-bucket day), and a
-**[skill family](skills/README.md)** (the judgment: intake, librarian,
+**[skill family](../../plugins/fusion/skills/)** (the judgment: intake, librarian,
 planner, analyst) for any agent that reads
 [Agent Skills](https://agentskills.io) — Claude Code, Pi, Goose, and
 whatever comes next.
@@ -60,19 +60,14 @@ fictional studio bucket, fully conformant, ledger and all.
 ## Get started
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bluewaves-creations/fusion/main/install.sh | sh
+/plugin marketplace add bluewaves-creations/skills      # Claude Code
+/plugin install fusion@bluewaves
 ```
 
-Windows:
-
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/bluewaves-creations/fusion/main/install.ps1 | iex"
-```
-
-One line installs uv (which brings Python), the `fusion` CLI, and the
-four skills into every agent on your machine that reads them. Later,
-`fusion update` brings the whole system — CLI and skills — current in
-one verb. Then:
+Any other agent: `npx skills add bluewaves-creations/skills -s fusion-intake
+fusion-librarian fusion-planner fusion-analyst -g`. The first skill you use
+installs the `fusion` CLI released with it (through uv), and upgrades it when
+the plugin updates. Then:
 
 ```bash
 fusion new ~/buckets/personal --kind personal \
@@ -87,10 +82,11 @@ Ten minutes, no wizard. The walkthrough:
 
 | Phase | What | State |
 |---|---|---|
-| 1 | The Convention + example bucket | ✅ this repo |
+| 1 | The Convention + example bucket | ✅ |
 | 2 | The `fusion` CLI | ✅ cli + gate |
 | 3 | The skill family | ✅ skills + gate |
-| 4 | Dogfood + release | in progress |
+| 4 | Dogfood + release | ✅ 1.4.3 |
+| 5 | One plugin in the Bluewaves marketplace | ✅ 1.5.0 |
 
 Design spec: [docs/specs/2026-07-10-fusion-design.md](docs/specs/2026-07-10-fusion-design.md)
 · Roadmap & QA gates: [docs/ROADMAP.md](docs/ROADMAP.md)
@@ -110,18 +106,18 @@ thing it got right. The full argument lives in the design spec.
 | [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) | Ten-minute walkthrough |
 | [docs/BUCKETS-EVERYWHERE.md](docs/BUCKETS-EVERYWHERE.md) | Migration, git sync, new machines, external projects |
 | [examples/README.md](examples/README.md) | A finished bucket to wander |
-| [cli/README.md](cli/README.md) | The CLI, command by command |
-| [skills/README.md](skills/README.md) | The four skills |
+| [cli/fusion/README.md](../../cli/fusion/README.md) | The CLI, command by command |
+| [plugins/fusion/skills/](../../plugins/fusion/skills/) | The four skills |
 | [docs/README.md](docs/README.md) | The rest: design rationale, roadmap, build records |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | The spec is the contribution |
 
-`SPEC.md` is the contract — root, stable name, changes rarely and only
+`SPEC.md` is the contract — stable name, changes rarely and only
 versioned. `docs/specs/` holds the dated design rationale behind it — the
 argument, not the contract.
 
 ## License
 
-[Apache 2.0](LICENSE) © 2026 Bluewaves. Redistributions carry the
-[NOTICE](NOTICE). The spec is the contribution; the tools are reference
+[Apache 2.0](../../plugins/fusion/LICENSE) © 2026 Bluewaves. Redistributions carry the
+[NOTICE](../../plugins/fusion/NOTICE). The spec is the contribution; the tools are reference
 implementations. Rewrite them in anything — buckets that follow the
 convention are Fusion.

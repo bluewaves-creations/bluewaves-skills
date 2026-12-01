@@ -321,63 +321,6 @@ def cmd_agenda(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_setup(args: argparse.Namespace) -> int:
-    from fusion import setup as setup_mod
-    import os as _os
-
-    home = Path.home()
-    skills_dir = Path(
-        args.skills_dir
-        or _os.environ.get("FUSION_SKILLS_DIR")
-        or home / ".agents" / "skills"
-    ).expanduser()
-    no_agents = args.no_agents or _os.environ.get("FUSION_NO_AGENTS") == "1"
-    try:
-        report = setup_mod.run_setup(
-            home, skills_dir, args.force, no_agents, args.remove
-        )
-    except setup_mod.SetupError as exc:
-        return _fail(str(exc), args.json)
-    lines = _render_setup(report)
-    _emit(report, args.json, "\n".join(lines))
-    return 0
-
-
-def _render_setup(report: dict[str, Any]) -> list[str]:
-    lines = []
-    if "removed" in report:
-        for r in report["removed"]:
-            lines.append(f"  {r['action']:>10}  {r['skill']}  ({r['agent']})")
-        lines.append("done. final step: " + report["next"][0])
-        return lines
-    lines.append(f"fusion-cli {report['cli']['version']}")
-    lines.append(f"skills → {report['skills']['dir']}")
-    for r in report["skills"]["results"]:
-        lines.append(f"  {r['action']:>10}  {r['skill']}")
-    for a in report["agents"]:
-        lines.append(f"  {a['agent']}: {a['action']} — {a['detail']}")
-    for adv in report["advice"]:
-        lines.append(f"  advice: {adv['text']}")
-    lines.append("next: " + " · ".join(report["next"]))
-    return lines
-
-
-def cmd_update(args: argparse.Namespace) -> int:
-    from fusion import update as update_mod
-
-    setup_args = []
-    if args.force:
-        setup_args.append("--force")
-    if args.skills_dir:
-        setup_args += ["--skills-dir", args.skills_dir]
-    if args.no_agents:
-        setup_args.append("--no-agents")
-    try:
-        return update_mod.run_update(Path.home(), setup_args)
-    except update_mod.UpdateError as exc:
-        return _fail(str(exc))
-
-
 # ── parser ───────────────────────────────────────────────────────────────
 
 
@@ -532,60 +475,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     flag_json(p)
     p.set_defaults(func=cmd_agenda)
-
-    p = sub.add_parser(
-        "setup",
-        help="install skills into agents; --remove undoes it",
-        description="Install the bundled skills to the canonical "
-        "skills directory (~/.agents/skills) and make them available "
-        "to every detected agent — most read that directory "
-        "natively; agents that do not (Claude Code) get symlinks. "
-        "--remove undoes exactly what setup can prove it created.",
-    )
-    p.add_argument(
-        "--force",
-        action="store_true",
-        help="replace (with --remove: remove) foreign entries "
-        "setup would otherwise leave",
-    )
-    p.add_argument(
-        "--remove",
-        action="store_true",
-        help="undo setup (attribution-checked), print the uninstall closer",
-    )
-    p.add_argument(
-        "--skills-dir",
-        help="canonical destination (default ~/.agents/skills; env FUSION_SKILLS_DIR)",
-    )
-    p.add_argument(
-        "--no-agents",
-        action="store_true",
-        help="skip agent fan-out (env FUSION_NO_AGENTS=1)",
-    )
-    flag_json(p)
-    p.set_defaults(func=cmd_setup)
-
-    p = sub.add_parser(
-        "update",
-        help="upgrade fusion-cli and refresh the skills",
-        description="Bring the whole system current: upgrade "
-        "fusion-cli through uv, then re-run `fusion setup` "
-        "from the new binary so the bundled skills refresh "
-        "everywhere setup put them. Equivalent to: "
-        "uv tool upgrade fusion-cli && fusion setup.",
-    )
-    p.add_argument(
-        "--force",
-        action="store_true",
-        help="forwarded to setup: replace foreign entries",
-    )
-    p.add_argument("--skills-dir", help="forwarded to setup: canonical destination")
-    p.add_argument(
-        "--no-agents",
-        action="store_true",
-        help="forwarded to setup: skip agent fan-out",
-    )
-    p.set_defaults(func=cmd_update)
 
     return parser
 

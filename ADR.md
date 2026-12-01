@@ -2,6 +2,36 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-01 — The fusion CLI installs from the plugin's release tag, and installs no skills
+Context: Fusion 1.4.3 shipped install.sh/install.ps1, a PyPI package, and `fusion setup` /
+`fusion update`, which copied skills bundled in the wheel into every agent's folder. Here
+the skills install through the marketplace or `npx skills add` (factory C29: no installer;
+C17: the CLI follows the plugin). Two install paths for one skill drift.
+Decision: `setup`, `update` and the wheel's bundled skills are gone. The CLI's version is
+read from `plugins/fusion/.claude-plugin/plugin.json` (hatch's regex source), so one tag,
+`fusion-v<version>`, releases both. Each fusion skill carries `scripts/ensure-fusion.sh`
+(byte-identical, beside the house `ensure-uv.sh`): it keeps a fusion at least as new as the
+plugin, otherwise runs `uv tool install --force "git+…/skills@fusion-v<version>#subdirectory=
+cli/fusion"`; exit 3 offline with the command, exit 1 on a missing tag or other failure.
+The conventions card tells the agent to run it instead of stopping. Tested in a sealed
+HOME with the GitHub URL rewritten to a local tagged repo (dev/fusion/bootstrap/tests).
+Rejected: keeping PyPI (a second release channel to keep in step); `uvx` per call (a
+fetch on every command, and no `fusion` on PATH for the human); a version file beside the
+CLI (two sources of one number).
+
+## 2026-12-01 — Fusion moves in from bluewaves-creations/fusion
+Context: factory C30 brings Fusion 1.4.3 (fusion 076b0e8) into this marketplace as the
+`fusion` plugin, history kept (C27); the source repo stays untouched (C28).
+Decision: git-filter-repo rewrites, merged with unrelated histories: the four skills to
+`plugins/fusion/skills/`, their tests to `dev/fusion/<skill>/tests`, the CLI to
+`cli/fusion/` (it installs by uv, not with the plugin), `craft/`, `docs/`, `examples/`
+to `dev/fusion/`. A second merge carries `SPEC.md` (the Fusion Convention), `README.md`
+and `CONTRIBUTING.md` to `dev/fusion/`, where the docs' `../SPEC.md` links resolve; at
+the root they would collide with this repo's ledgers. Fusion's `ruff.toml` (py311) is now
+the repo root's. Not carried: `install.sh`, `install.ps1` (C29), and `skills/README.md`,
+whose table lives on in dev/fusion/README.md and the root README.
+Rejected: a squashed import (loses `git log --follow`); the Convention at the repo root.
+
 ## 2026-12-01 — CI runs every gate; the factory through a read-only deploy key
 Context: factory C26 asks each marketplace to run its gates in GitHub CI on push. The
 factory repo is private; this one is public.

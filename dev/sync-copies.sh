@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Copy each shared file from its canonical skill to every skill holding a copy.
+# Edit the canonical copy, run this, commit them together. The factory's
+# copies-identical gate fails on any copy left behind.
+# ensure-uv.sh is shared with bluewaves-skills-private: change it there first, then
+# copy it into the canonical skill below.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+sync() {  # sync <canonical file> <path inside a skill>
+  local source="$1" inside="$2" copy
+  for copy in plugins/*/skills/*/"$inside"; do
+    [ "$copy" = "$source" ] || cp "$source" "$copy"
+  done
+}
+
+sync plugins/fusion/skills/fusion-librarian/scripts/ensure-uv.sh scripts/ensure-uv.sh
+sync plugins/fusion/skills/fusion-librarian/scripts/ensure-fusion.sh scripts/ensure-fusion.sh

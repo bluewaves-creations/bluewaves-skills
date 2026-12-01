@@ -1,12 +1,13 @@
 # Getting started
 
-Fusion is one line: the installer brings uv, the CLI, and the four
-skills. Then you make your first bucket and start living in it. Ten
-minutes, no wizard.
+Fusion is a plugin: install the four skills, and the first one you use
+brings the CLI. Then you make your first bucket and start living in it.
+Ten minutes, no wizard.
 
 ## What you need
 
-- [uv](https://docs.astral.sh/uv/) — installs and runs the CLI.
+- [uv](https://docs.astral.sh/uv/) — installs and runs the CLI. A skill
+  installs it for you (user level, no sudo) if it is missing.
 - `git` — every bucket is its own repo; `fusion new` runs `git init` and
   the first commit for you (and only warns if git is missing).
 - An agent that reads [Agent Skills](https://agentskills.io) — Claude Code,
@@ -14,45 +15,38 @@ minutes, no wizard.
 - Optional: LibreOffice (`soffice` on PATH) — only fusion-intake's
   docx/pptx/legacy-office/html route needs it.
 
-## One line
+## Install
+
+**Claude Code**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bluewaves-creations/fusion/main/install.sh | sh
+/plugin marketplace add bluewaves-creations/skills
+/plugin install fusion@bluewaves
 ```
 
-Windows:
-
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/bluewaves-creations/fusion/main/install.ps1 | iex"
-```
-
-One line installs uv (which brings Python), the `fusion` CLI, and the
-four skills into every agent on your machine that reads them.
-
-## The manual way
-
-No script between you and the steps it runs:
+**Any agent** (Codex, Cursor, Gemini CLI, opencode… through the
+[Vercel skills CLI](https://github.com/vercel-labs/skills))
 
 ```bash
-git clone https://github.com/bluewaves-creations/fusion.git
-uv tool install ./fusion/cli
+npx skills add bluewaves-creations/skills -s fusion-intake fusion-librarian fusion-planner fusion-analyst -g
+```
+
+Four skills, four accountabilities: **fusion-intake** guards what enters,
+**fusion-librarian** owns the library, **fusion-planner** runs activities,
+**fusion-analyst** builds reports and exports.
+
+The first time a skill needs the CLI, it runs its `scripts/ensure-fusion.sh`:
+uv installs the `fusion` CLI released with the plugin (the same version), and
+upgrades an older one. To install it yourself first:
+
+```bash
+uv tool install --force "git+https://github.com/bluewaves-creations/skills@fusion-v1.5.0#subdirectory=cli/fusion"
 fusion --version
 ```
 
 The CLI is the notary: it records (ledger), registers (hub, manifest,
 indexes), checks (the convention), and composes your day. It never judges —
 that's the skills' job.
-
-```bash
-cp -r fusion/skills/fusion-* ~/.agents/skills/
-```
-
-(Or your agent's skills directory. The skills are standard-compliant and
-self-contained — copying them **is** installing them.)
-
-Four skills, four accountabilities: **fusion-intake** guards what enters,
-**fusion-librarian** owns the library, **fusion-planner** runs activities,
-**fusion-analyst** builds reports and exports.
 
 ## Your first bucket
 
@@ -111,9 +105,10 @@ metabolism — the bucket learns.
 
 ## When something goes wrong
 
-- `fusion: command not found` — re-run the one-liner, or
-  `uv tool install fusion-cli`, or install from a clone
-  (`uv tool install ./fusion/cli`).
+- `fusion: command not found` — ask any Fusion skill to run (it installs
+  the CLI), or run the `uv tool install` line from [Install](#install). uv
+  puts it in `~/.local/bin`; add that folder to your PATH if the shell
+  still can't see it (`uv tool update-shell` does it for you).
 - `fusion check` is red — every code (E1–E8 errors, W1–W8 warnings) is
   defined in [SPEC.md §11](../SPEC.md#11-conformance); the message names
   the file. And a bucket is a git repo: `git diff` shows what changed,
@@ -121,28 +116,28 @@ metabolism — the bucket learns.
 - `git` was missing when you ran `fusion new` — the bucket scaffolded
   without a repo; install git, then `git init && git add -A && git commit`
   inside the bucket.
-- The installer failed partway — every step prints the manual command it
-  was running; finish by hand from there. The three steps are: install
-  uv, `uv tool install fusion-cli`, `fusion setup`.
+- A skill says it could not install the CLI — it prints the exact command;
+  exit 3 means you were offline. Run that command when you're back online.
 
 ## Staying current
 
 ```bash
-fusion update
+claude plugin marketplace update bluewaves
+claude plugin update fusion@bluewaves
+npx skills update            # skills added through the Vercel CLI
 ```
 
-One verb: upgrades fusion-cli through uv, then re-runs `fusion setup`
-from the new binary so the bundled skills refresh everywhere setup put
-them. If you pinned a version at install time (`FUSION_VERSION=…`), uv
-respects the pin — upgrade past it with uv directly. If fusion wasn't
-installed through uv, `fusion update` says so and tells you what to
-run instead.
+The new skills carry the new CLI version; the next skill that runs
+upgrades `fusion` to match. Nothing else to do.
 
 ## Leaving cleanly
 
-`fusion setup --remove` takes the skills back out of every agent it
-installed into (it only removes what it can prove it created), then:
-`uv tool uninstall fusion-cli`. Buckets are yours — nothing touches them.
+```bash
+claude plugin uninstall fusion@bluewaves     # or: npx skills remove fusion-intake fusion-librarian fusion-planner fusion-analyst -g
+uv tool uninstall fusion-cli
+```
+
+Buckets are yours — nothing touches them.
 
 ## Where to go next
 
@@ -152,5 +147,5 @@ installed into (it only removes what it can prove it created), then:
   in, sync a bucket between machines, rebuild the hub on a new one,
   track a project whose code lives outside.
 - [The convention itself](../SPEC.md) — SPEC.md is the actual product.
-- [The CLI, command by command](../cli/README.md).
-- [The four skills](../skills/README.md).
+- [The CLI, command by command](../../../cli/fusion/README.md).
+- [The four skills](../../../plugins/fusion/skills/).

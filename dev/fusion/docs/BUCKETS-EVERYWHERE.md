@@ -106,11 +106,10 @@ per-machine — see the next section) and anything `resource:` points at
 
 ## A new machine
 
-Fusion's install is one line; your buckets are git clones; the hub is
-rebuilt by registration, not by copying:
+Install the plugin ([Getting started](GETTING-STARTED.md#install)); your
+buckets are git clones; the hub is rebuilt by registration, not by copying:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bluewaves-creations/fusion/main/install.sh | sh
 git clone git@github.com:you/studio-bucket.git ~/buckets/studio
 fusion hub add ~/buckets/studio        # once per bucket
 fusion check --hub                     # every entry answers at its path
