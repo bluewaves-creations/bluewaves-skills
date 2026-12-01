@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0"]
+# dependencies = []
 # ///
 """LibreOffice, headless, as a second reader's parse: a source written
 again in a format one of our readers reads (an xls as xlsx, an odp as

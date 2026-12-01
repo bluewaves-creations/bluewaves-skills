@@ -790,7 +790,7 @@ def test_the_record_is_json_lines_one_unit_per_line(tmp_path):
     head, *units, end = (
         (tmp_path / "w.readings.jsonl").read_text(encoding="utf-8").split("\n")[:-1]
     )
-    assert set(json.loads(head)) == {"schema", "space", "source"}
+    assert set(json.loads(head)) == {"schema", "source"}
     assert [json.loads(u)["id"] for u in units] == ["s1r1", "s1r1001"]
     # the last line counts the units: a record cut between two is never a shorter one
     assert json.loads(end) == {"units": 2}
@@ -863,13 +863,6 @@ def test_a_workbook_both_readers_fail_on_writes_nothing(tmp_path, capsys):
     code, record = _read(tmp_path, xlsx)
     assert code == 1 and record is None
     assert not list(tmp_path.glob(".*.tmp"))
-
-
-def test_a_workbook_has_no_pages_to_count(tmp_path):
-    # a page or frame count of a workbook would crash: its units are its sheets
-    xlsx = workbook(tmp_path / "budget.xlsx", {"Data": C76})
-    with pytest.raises(read.Refused, match="no pages or frames to count"):
-        read.units_of(xlsx)
 
 
 # --- hidden sheets, rows and columns; merged ranges (C77, twin C90) -----------

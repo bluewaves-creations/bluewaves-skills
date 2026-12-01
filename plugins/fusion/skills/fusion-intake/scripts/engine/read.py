@@ -2,11 +2,6 @@
 # /// script
 # requires-python = ">=3.11"
 # dependencies = [
-#   "pymupdf>=1.24.0",
-#   "pillow>=10.0",
-#   "pillow-heif>=1.0",
-#   "ocrmac>=1.0.1; sys_platform == 'darwin'",
-#   "pyyaml>=6.0",
 #   "openpyxl>=3.1.0",
 #   "charset-normalizer==3.5.2",
 #   "duckdb==2.0.0.dev2610011535",
@@ -23,11 +18,9 @@ then one unit per line — that the renderers turn into a document. Each
 available reader reads every unit alone; a unit no reader could read is
 still listed, with no readings, so nothing goes silently missing.
 
-    uv run engine/read.py --input rapport.pdf --out rapport.readings.jsonl
+    uv run engine/read.py --input budget.xlsx --out budget.readings.jsonl
 
-A PDF's units are its pages (`p1`…); an image's are its frames (`f1`…),
-read by the pixels' readers alone; a workbook's are its sheets (`s1`…, each
-naming its sheet), read cell by cell by our own SpreadsheetML reader and by
+A workbook's units are its sheets (`s1`…, each naming its sheet), read cell by cell by our own SpreadsheetML reader and by
 openpyxl — a sheet past 1,000 rows as one unit per block of rows (`s1r1`,
 `s1r1001`…). A docx, an odt or an rtf is one unit (`d1`), its blocks read
 in order by two readers: a docx by our own WordprocessingML reader and
@@ -41,8 +34,8 @@ workbook of one sheet, read by our own decoder and sniffer and by DuckDB
 again as xlsx, read by our reader).
 
 Exit: 0 written · 1 the source could not be read (unreadable, encrypted,
-too large to read) · 2 no reader for its type or its decoder (HEIC without
-pillow-heif), or a pick (`--dialect`) that does not apply.
+too large to read) · 2 no reader for its type, or a pick (`--dialect`) that
+does not apply.
 """
 
 import argparse
@@ -55,23 +48,16 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 from typing import Protocol
 
-import pymupdf
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from readers import (  # noqa: E402
     DELIMITED,
     DOCUMENTS,
-    DPI,
     LEGACY_WORKBOOKS,
     PRESENTATIONS,
     SHEETS,
-    SPACE,
-    Family,
-    NeedsLibrary,
     NotAPick,
     Unreadable,
-    apple_vision,
     delimited,
     duckdb_csv,
     family,
@@ -80,14 +66,12 @@ from readers import (  # noqa: E402
     odf_text,
     ooxml_docx,
     ooxml_pptx,
-    open_source,
     openpyxl_reader,
     pandoc,
     python_docx_reader,
     python_pptx_reader,
     striprtf_reader,
     sheetml,
-    textlayer,
     xlrd_reader,
 )
 from readers.cells import Shape, written  # noqa: E402
@@ -105,27 +89,6 @@ def sha256(path: Path) -> str:
 
 class Refused(Exception):
     """The run cannot start as asked; the message says why."""
-
-
-def page_count(path: Path) -> int:
-    with pymupdf.open(path) as doc:
-        # an encrypted PDF opens but refuses every page load — refuse up front
-        if doc.needs_pass:
-            raise Unreadable("encrypted")
-        return doc.page_count
-
-
-def units_of(path: Path) -> tuple[Family, int]:
-    """The source's family and unit count, every unit checked readable."""
-    fam = family(path)
-    if fam is None:
-        raise Refused("no reader for this type")
-    if fam is SHEETS:
-        # its units are sheets, read by read_sheets
-        raise Refused(
-            "a workbook has no pages or frames to count: its units are its sheets"
-        )
-    return fam, (page_count(path) if fam.text_layer else frame_count(path))
 
 
 # a sheet past this many rows is read in blocks of it: a 320k × 10 sheet
@@ -406,32 +369,6 @@ def read_document(path: Path) -> list[dict]:
     ]
 
 
-def frame_count(path: Path) -> int:
-    with open_source(path) as source:
-        # every frame decoded up front: with no pixel reader on this machine,
-        # nothing else would, and a cut file would pass for unread frames
-        for n in range(1, len(source) + 1):
-            source.picture(n, DPI)
-        return len(source)
-
-
-def read_source(path: Path) -> list[dict]:
-    """Every unit of a PDF (pages) or an image (frames), read by each reader."""
-    fam, count = units_of(path)
-    # an image has no text layer: its readers are the pixels' own
-    per_reader = [textlayer.read_pdf(path)] if fam.text_layer else []
-    if apple_vision.available():
-        per_reader.append(apple_vision.read(path))
-    return [
-        {
-            "id": f"{fam.prefix}{n}",
-            "kind": fam.kind,
-            "readings": [r[n] for r in per_reader if n in r],
-        }
-        for n in range(1, count + 1)
-    ]
-
-
 def write_record(out: Path, header: dict, units: Iterable[dict]) -> None:
     """The record as JSON Lines: the header, one unit per line, so neither
     side ever holds a large workbook whole (ADR 14.1), then a last line
@@ -523,27 +460,19 @@ def main(argv: list[str] | None = None) -> int:
             )
         header = {
             "schema": SCHEMA,
-            "space": SPACE,
             "source": {"path": str(args.input), "sha256": sha256(args.input)},
         }
         if fam is SHEETS:
             write_sheets(args.out, header, args.input, tuple(args.dialect))
-        elif fam in (DOCUMENTS, PRESENTATIONS):
-            write_record(args.out, header, read_document(args.input))
         else:
-            write_record(args.out, header, read_source(args.input))
-    except (Refused, NeedsLibrary) as exc:
+            write_record(args.out, header, read_document(args.input))
+    except Refused as exc:
         print(f"read.py: {args.input.name}: {exc}", file=sys.stderr)
         return 2
     except Unreadable as exc:
         print(f"read.py: {args.input.name}: {exc}", file=sys.stderr)
         return 1
-    except (
-        pymupdf.FileDataError,
-        pymupdf.EmptyFileError,
-        FileNotFoundError,
-        IsADirectoryError,
-    ) as exc:
+    except (FileNotFoundError, IsADirectoryError) as exc:
         print(f"read.py: {args.input.name}: unreadable ({exc})", file=sys.stderr)
         return 1
     return 0

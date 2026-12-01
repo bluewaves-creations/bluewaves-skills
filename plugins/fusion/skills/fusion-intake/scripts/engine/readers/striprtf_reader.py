@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0", "striprtf==0.0.33"]
+# dependencies = ["striprtf==0.0.33"]
 # ///
 """striprtf as an rtf's first reader (ADR 2026-10-04, readers per family):
 the text striprtf reads, decoded by the file's own code page (`\\ansicpg`),

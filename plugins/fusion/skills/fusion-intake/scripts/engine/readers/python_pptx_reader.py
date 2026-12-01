@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0", "python-pptx==1.0.2"]
+# dependencies = ["python-pptx==1.0.2"]
 # ///
 """python-pptx as a pptx's second reader (ADR 2026-10-04, readers per
 family): each slide's shapes as python-pptx yields them — a paragraph of a

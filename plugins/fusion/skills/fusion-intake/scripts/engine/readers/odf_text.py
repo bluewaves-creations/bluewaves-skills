@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0"]
+# dependencies = []
 # ///
 """Our own ODF text reader (ODF 1.3 Part 3, §5 and §9): an odt read from
 its `content.xml` with the standard library alone, independent of pandoc.

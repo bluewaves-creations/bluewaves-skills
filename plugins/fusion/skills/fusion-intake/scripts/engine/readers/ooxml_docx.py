@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0"]
+# dependencies = []
 # ///
 """Our own WordprocessingML reader (ECMA-376 Part 1 §17): a docx read from
 its XML with the standard library alone, independent of python-docx.

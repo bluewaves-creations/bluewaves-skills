@@ -826,8 +826,8 @@ VECTOR = Path(__file__).parent / "fixtures_classify"
 
 
 def test_the_shared_vector():
-    """The vector shaping-rooms' notary is held to as well (vendored): each
-    record's sheets as classify.py classifies them."""
+    """The shared classification vector (vendored): each record's sheets as
+    classify.py classifies them."""
     want = json.loads((VECTOR / "expected.json").read_text(encoding="utf-8"))
     assert want.keys() == {p.name for p in VECTOR.glob("*.jsonl")}
     for name, sheets in want.items():

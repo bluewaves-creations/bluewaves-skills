@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0", "python-docx==1.2.0"]
+# dependencies = ["python-docx==1.2.0"]
 # ///
 """python-docx as a docx's second reader (ADR 2026-10-04, readers per
 family): each block as python-docx reads it — a paragraph's `text`, a

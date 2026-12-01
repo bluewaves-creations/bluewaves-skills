@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0"]
+# dependencies = []
 # ///
 """pandoc as the second reader of an odt or an rtf (ADR 2026-10-04,
 readers per family): the file read by pandoc into its own document tree

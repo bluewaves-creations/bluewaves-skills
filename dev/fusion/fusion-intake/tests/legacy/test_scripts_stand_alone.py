@@ -2,10 +2,10 @@
 # requires-python = ">=3.11"
 # dependencies = ["pytest"]
 # ///
-"""Each script a room runs by itself runs on its own PEP 723 dependencies:
-`tests/run.sh` gives the suite the union of every script's, so an import
-reaching past a script's own (PyMuPDF through `readers`, batch 19) passes
-the suite and fails in a room. Here each runs alone, through `uv run`."""
+"""Each engine script runs on its own PEP 723 dependencies: `tests/run.sh`
+gives the suite the union of every script's, so an import reaching past a
+script's own (PyMuPDF through `readers`, batch 19) passes the suite and fails
+when fusion-intake runs it. Here each runs alone, through `uv run`."""
 
 import shutil
 import subprocess

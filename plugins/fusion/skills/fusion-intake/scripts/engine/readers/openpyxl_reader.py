@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pymupdf>=1.24.0", "pillow>=10.0", "openpyxl>=3.1.0"]
+# dependencies = ["openpyxl>=3.1.0"]
 # ///
 """openpyxl as the second sheet reader: it parses the workbook its own way,
 so where it agrees with our SpreadsheetML reader, two independent parses

@@ -2,8 +2,8 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""The classification vector both sides are held to (shaping-rooms' notary
-recomputes each sheet's form from the readings, R18-2): readings records
+"""The classification vector every consumer of classify.py is held to (one
+that recomputes each sheet's form from the readings, R18-2): readings records
 whose sheets raise every signal, and `expected.json`, what classify.py makes
 of them. Rebuild after a change to the rules, on both sides at once:
 
