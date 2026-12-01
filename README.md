@@ -50,6 +50,8 @@ Every name starts with its family, so a flat `~/.agents/skills` stays readable.
 
 ### Craftsman
 
+> **Guide and show, don't tell and control.**
+
 Start a project with **craftsman-init** ("init craftsman"). It writes a constitution
 (`AGENTS.md`, with `CLAUDE.md` linked to it) and the ledgers `SPEC.md`, `PLAN.md` and
 `ADR.md`, then routes every step through its Flow table: brainstorm → specify → plan →
