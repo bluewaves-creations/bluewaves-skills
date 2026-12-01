@@ -347,6 +347,24 @@ def test_a_dialect_waiting_for_a_pick_is_refused_then_read_under_it(
         assert "| 2 | 1 | 2,3 |" in doc
 
 
+@pytest.mark.parametrize(
+    "pick",
+    [
+        "encoding cp1252",
+        "delimiter ';'",
+        "delimiter '\\t'",
+        "delimiter '\"'",
+        'delimiter "\'"',
+        "delimiter '$'",
+        "delimiter '\\\\'",
+    ],
+)
+def test_a_suggested_dialect_pastes_into_a_shell_as_the_pick(pick):
+    import shlex
+
+    assert shlex.split(convert.dialect_option(pick)) == ["--dialect", pick]
+
+
 def test_a_dialect_for_a_workbook_is_refused(bucket):
     source = _source(bucket, "scores.xlsx", fx.make_xlsx)
     with pytest.raises(convert.IntakeError, match="delimited text"):

@@ -28,6 +28,7 @@ import hashlib
 import json
 import posixpath
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -585,6 +586,14 @@ def _plural(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
+def dialect_option(pick: str) -> str:
+    """`--dialect` with `pick` as a shell reads it back: in double quotes, as
+    a person would type it, unless the pick holds what they would expand."""
+    if any(c in pick for c in '"$`') or "\\\\" in pick:
+        return f"--dialect {shlex.quote(pick)}"
+    return f'--dialect "{pick}"'
+
+
 def _engine(src: Path, dialect: Sequence[str] = ()) -> tuple[dict, str, str]:
     """(front matter fields, summary, body) of a file the engine reads: read
     by every reader into a readings record, then rendered from it alone. A
@@ -599,7 +608,7 @@ def _engine(src: Path, dialect: Sequence[str] = ()) -> tuple[dict, str, str]:
             raise IntakeError(str(exc)) from exc
         if pending:
             kind, picks = pending
-            options = ", ".join(f'--dialect "{pick}"' for pick in picks)
+            options = ", ".join(dialect_option(pick) for pick in picks)
             raise IntakeError(
                 f"{src.name}: its {kind} waits for a person's pick — show them the "
                 f"file's first lines, ask which reads it, then re-run prepare with "
@@ -608,9 +617,9 @@ def _engine(src: Path, dialect: Sequence[str] = ()) -> tuple[dict, str, str]:
         if sheets:
             fields = {"classification": engine.sheet_fields(record)["classification"]}
             body = "".join(engine.sheets_body(record))
-            sheets = len(set(re.findall(r"^<!-- sheet (\d+)", body, flags=re.M)))
+            count = len(set(re.findall(r"^<!-- sheet (\d+)", body, flags=re.M)))
             summary = (
-                f"Tabular data converted from {src.name}: {_plural(sheets, 'sheet')}."
+                f"Tabular data converted from {src.name}: {_plural(count, 'sheet')}."
             )
         else:
             fields = {"rendered_from": engine.document_fields(record)["rendered_from"]}
