@@ -2,10 +2,11 @@
 
     uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.14 python dev/griffe-studio/tools/test_package.py
 
-A house's own brand is kept outside Griffe (docs/brands.md) and never shipped: the package an agent installs, and the
-archive published beside a release, carry `brands/neutral/` and no other brand, whatever else sits in brands/;
-and they carry LICENSE and NOTICE, as Apache 2.0 asks of every redistribution. The repository itself holds no
-other brand either.
+The plugin's skill folder ships whole (Claude Code and the Vercel CLI install it as committed), so every file git holds
+in it is one package.KEEP names: nothing of the workshop lands there. A house's own brand is kept outside Griffe
+(docs/brands.md) and never shipped: the package an agent installs, and the archive published beside a release, carry
+`brands/neutral/` and no other brand, whatever else sits in brands/; and they carry LICENSE and NOTICE, as Apache 2.0
+asks of every redistribution. The repository itself holds no other brand either.
 """
 import os, shutil, subprocess, sys, tempfile, zipfile
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
@@ -26,7 +27,12 @@ def tracked(held):
 
 
 def main():
-    held = tracked(files())
+    held = files()
+    stray = [p for p in held if not any(p == k or p.startswith(k + "/") for k in package.KEEP)]
+    if stray:
+        print(f"the skill's folder holds {len(stray)} file(s) the package does not name, and an install would copy: " + ", ".join(stray[:12]))
+        return 1
+    held = tracked(held)
     if held != ["neutral"]:
         print(f"the repository holds the brands {held}: the neutral brand alone is committed")
         return 1
