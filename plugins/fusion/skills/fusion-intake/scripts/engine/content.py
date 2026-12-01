@@ -6,6 +6,7 @@
 that found the same value write the same text, and a renderer prints it as
 the file stores it — never as a library displays it. Pure functions, stdlib
 only."""
+
 from __future__ import annotations
 
 import datetime as dt
@@ -84,5 +85,6 @@ def spans(numbers: Iterable[int], label: Callable[[int], str] = str) -> list[str
             runs[-1].append(n)
         else:
             runs.append([n])
-    return [label(r[0]) if len(r) == 1 else f"{label(r[0])}:{label(r[-1])}" for r in runs]
-
+    return [
+        label(r[0]) if len(r) == 1 else f"{label(r[0])}:{label(r[-1])}" for r in runs
+    ]

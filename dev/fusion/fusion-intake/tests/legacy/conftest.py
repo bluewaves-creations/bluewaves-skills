@@ -11,8 +11,15 @@ from pathlib import Path
 import pytest
 
 # Make the engine importable (read.py, render.py, the readers); the tests live in dev/.
-SCRIPTS_DIR = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills"
-               / "fusion-intake" / "scripts" / "engine")
+SCRIPTS_DIR = (
+    Path(__file__).resolve().parents[5]
+    / "plugins"
+    / "fusion"
+    / "skills"
+    / "fusion-intake"
+    / "scripts"
+    / "engine"
+)
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 

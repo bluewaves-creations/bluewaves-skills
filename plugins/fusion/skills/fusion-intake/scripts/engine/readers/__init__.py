@@ -44,8 +44,12 @@ FIGURE_MARGIN = 0.05
 
 
 def _margined(box: list[float]) -> tuple[float, float, float, float]:
-    return (max(0.0, box[0] - CROP_MARGIN), max(0.0, box[1] - CROP_MARGIN),
-            min(1.0, box[2] + CROP_MARGIN), min(1.0, box[3] + CROP_MARGIN))
+    return (
+        max(0.0, box[0] - CROP_MARGIN),
+        max(0.0, box[1] - CROP_MARGIN),
+        min(1.0, box[2] + CROP_MARGIN),
+        min(1.0, box[3] + CROP_MARGIN),
+    )
 
 
 def figures(page: pymupdf.Page) -> list[list[float]]:
@@ -72,8 +76,14 @@ def figures(page: pymupdf.Page) -> list[list[float]]:
         for w in words:
             if w.intersects(near):
                 b = b | w
-        out.append(clamp_box((b.x0 - rect.x0) / rect.width, (b.y0 - rect.y0) / rect.height,
-                             (b.x1 - rect.x0) / rect.width, (b.y1 - rect.y0) / rect.height))
+        out.append(
+            clamp_box(
+                (b.x0 - rect.x0) / rect.width,
+                (b.y0 - rect.y0) / rect.height,
+                (b.x1 - rect.x0) / rect.width,
+                (b.y1 - rect.y0) / rect.height,
+            )
+        )
     return out
 
 
@@ -127,8 +137,12 @@ class PdfSource:
             return page.get_pixmap(dpi=DPI, alpha=False).tobytes("png")
         rect = page.rect
         x0, y0, x1, y1 = _margined(box)
-        clip = pymupdf.Rect(rect.x0 + x0 * rect.width, rect.y0 + y0 * rect.height,
-                            rect.x0 + x1 * rect.width, rect.y0 + y1 * rect.height)
+        clip = pymupdf.Rect(
+            rect.x0 + x0 * rect.width,
+            rect.y0 + y0 * rect.height,
+            rect.x0 + x1 * rect.width,
+            rect.y0 + y1 * rect.height,
+        )
         return page.get_pixmap(dpi=CROP_DPI, clip=clip, alpha=False).tobytes("png")
 
     def picture(self, n: int, dpi: int) -> Image.Image:
@@ -179,8 +193,14 @@ def picks(labels) -> dict[str, str]:
             value = ast.literal_eval(name) if kind == "delimiter" else name
         except (ValueError, SyntaxError):
             value = None
-        if kind not in ("delimiter", "encoding") or not isinstance(value, str) or not value:
-            raise NotAPick(f"{label!r} is not a pick (`delimiter ';'`, `encoding cp1252`)")
+        if (
+            kind not in ("delimiter", "encoding")
+            or not isinstance(value, str)
+            or not value
+        ):
+            raise NotAPick(
+                f"{label!r} is not a pick (`delimiter ';'`, `encoding cp1252`)"
+            )
         if kind in found:
             raise NotAPick(f"two picks of its {kind}")
         found[kind] = value
@@ -258,8 +278,11 @@ class ImageSource:
         self._image = _decoded(lambda: Image.open(path))
         try:
             # counting walks every frame's header: a broken one is said here
-            self._count = (1 if suffix in _ONE_FRAME
-                           else _decoded(lambda: getattr(self._image, "n_frames", 1)))
+            self._count = (
+                1
+                if suffix in _ONE_FRAME
+                else _decoded(lambda: getattr(self._image, "n_frames", 1))
+            )
         except Unreadable:
             self._image.close()
             raise
@@ -291,15 +314,19 @@ class ImageSource:
         # Pillow's own raw decoder, not the Compression tag: TIFF reads a
         # missing tag as uncompressed, and Pillow takes this path all the
         # same (batch-13 review R13-25)
-        if turned in (5, 6, 7, 8) and any(tile[0] == "raw" for tile in self._image.tile):
+        if turned in (5, 6, 7, 8) and any(
+            tile[0] == "raw" for tile in self._image.tile
+        ):
             # Pillow 12.3's mmap fast path maps a single raw tile at the turned
             # size, not the stored one: grey, RGBA, CMYK and palette frames
             # come out scrambled, past repair after load. Every raw turned
             # frame is refused, multi-strip ones Pillow reads right included:
             # a check on Pillow's internals would break with them (R13-5,
             # R13-20, R13-30)
-            raise Unreadable(f"unreadable (an uncompressed TIFF stored turned, orientation "
-                             f"{turned}: re-save it compressed or upright)")
+            raise Unreadable(
+                f"unreadable (an uncompressed TIFF stored turned, orientation "
+                f"{turned}: re-save it compressed or upright)"
+            )
 
     def png(self, n: int, box: list[float] | None = None) -> bytes:
         frame = self.picture(n, DPI)
@@ -307,7 +334,9 @@ class ImageSource:
             return _bounded(frame)
         x0, y0, x1, y1 = _margined(box)
         w, h = frame.size
-        return _bounded(frame.crop((round(x0 * w), round(y0 * h), round(x1 * w), round(y1 * h))))
+        return _bounded(
+            frame.crop((round(x0 * w), round(y0 * h), round(x1 * w), round(y1 * h)))
+        )
 
     def figures(self, n: int) -> list[list[float]]:
         # a frame is one picture, as a scanned page is: asked once, whole
@@ -338,4 +367,6 @@ def open_source(path: Path) -> Source:
         return ImageSource(path)
     if fam is PAGES:
         return PdfSource(path)
-    raise ValueError(f"{path.name}: no pictures for a {fam.kind if fam else 'unsupported'} source")
+    raise ValueError(
+        f"{path.name}: no pictures for a {fam.kind if fam else 'unsupported'} source"
+    )

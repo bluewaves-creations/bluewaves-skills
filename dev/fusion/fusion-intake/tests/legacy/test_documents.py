@@ -19,8 +19,15 @@ import read
 from document_md import render
 from readers import Unreadable, ooxml_docx, python_docx_reader
 
-SCRIPTS = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
-              / "scripts" / "engine")
+SCRIPTS = (
+    Path(__file__).resolve().parents[5]
+    / "plugins"
+    / "fusion"
+    / "skills"
+    / "fusion-intake"
+    / "scripts"
+    / "engine"
+)
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 STRICT_W = "http://purl.oclc.org/ooxml/wordprocessingml/main"
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -31,23 +38,30 @@ MC = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
 MATH = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 
-STYLES = ('<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
-          '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/>'
-          '<w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style>'
-          # a heading by its name alone, as docx-js writes one
-          '<w:style w:type="paragraph" w:styleId="Titre2"><w:name w:val="heading 2"/></w:style>'
-          # a heading by outline level, inherited through basedOn
-          '<w:style w:type="paragraph" w:styleId="Chapitre"><w:name w:val="Chapitre"/>'
-          '<w:basedOn w:val="Heading1"/></w:style>'
-          '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/></w:style>'
-          '<w:style w:type="paragraph" w:styleId="Puce"><w:name w:val="Puce"/>'
-          '<w:pPr><w:numPr><w:numId w:val="3"/></w:numPr></w:pPr></w:style>')
+STYLES = (
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
+    '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/>'
+    '<w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style>'
+    # a heading by its name alone, as docx-js writes one
+    '<w:style w:type="paragraph" w:styleId="Titre2"><w:name w:val="heading 2"/></w:style>'
+    # a heading by outline level, inherited through basedOn
+    '<w:style w:type="paragraph" w:styleId="Chapitre"><w:name w:val="Chapitre"/>'
+    '<w:basedOn w:val="Heading1"/></w:style>'
+    '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/></w:style>'
+    '<w:style w:type="paragraph" w:styleId="Puce"><w:name w:val="Puce"/>'
+    '<w:pPr><w:numPr><w:numId w:val="3"/></w:numPr></w:pPr></w:style>'
+)
 
 
-def p(text: str = "", style: str | None = None, ppr: str = "", runs: str | None = None) -> str:
+def p(
+    text: str = "", style: str | None = None, ppr: str = "", runs: str | None = None
+) -> str:
     props = (f'<w:pStyle w:val="{style}"/>' if style else "") + ppr
-    body = runs if runs is not None else (f'<w:r><w:t xml:space="preserve">{text}</w:t></w:r>'
-                                          if text else "")
+    body = (
+        runs
+        if runs is not None
+        else (f'<w:r><w:t xml:space="preserve">{text}</w:t></w:r>' if text else "")
+    )
     return f"<w:p>{f'<w:pPr>{props}</w:pPr>' if props else ''}{body}</w:p>"
 
 
@@ -60,7 +74,9 @@ def tbl(*rows: str) -> str:
 
 
 def tr(*cells: str, props: str = "") -> str:
-    return f"<w:tr>{f'<w:trPr>{props}</w:trPr>' if props else ''}{''.join(cells)}</w:tr>"
+    return (
+        f"<w:tr>{f'<w:trPr>{props}</w:trPr>' if props else ''}{''.join(cells)}</w:tr>"
+    )
 
 
 def docx(path: Path, body: str, styles: str = STYLES, strict: bool = False) -> Path:
@@ -73,22 +89,28 @@ def docx(path: Path, body: str, styles: str = STYLES, strict: bool = False) -> P
             '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
             '<Default Extension="xml" ContentType="application/xml"/>'
             f'<Override PartName="/word/document.xml" ContentType="{CT}.document.main+xml"/>'
-            f'<Override PartName="/word/styles.xml" ContentType="{CT}.styles+xml"/></Types>'),
+            f'<Override PartName="/word/styles.xml" ContentType="{CT}.styles+xml"/></Types>'
+        ),
         "_rels/.rels": (
             f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="{PKG}">'
             f'<Relationship Id="rId1" Type="{r}/officeDocument" Target="word/document.xml"/>'
-            "</Relationships>"),
+            "</Relationships>"
+        ),
         "word/_rels/document.xml.rels": (
             f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="{PKG}">'
             f'<Relationship Id="rIdS" Type="{r}/styles" Target="styles.xml"/>'
             f'<Relationship Id="rIdL" Type="{r}/hyperlink" Target="https://example.org" '
-            'TargetMode="External"/></Relationships>'),
+            'TargetMode="External"/></Relationships>'
+        ),
         "word/document.xml": (
             f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="{w}" '
             f'xmlns:r="{r}" xmlns:mc="{MC}" xmlns:wps="{WPS}" xmlns:m="{MATH}">'
-            f"<w:body>{body}<w:sectPr/></w:body></w:document>"),
-        "word/styles.xml": (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-                            f'<w:styles xmlns:w="{w}">{styles}</w:styles>'),
+            f"<w:body>{body}<w:sectPr/></w:body></w:document>"
+        ),
+        "word/styles.xml": (
+            f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            f'<w:styles xmlns:w="{w}">{styles}</w:styles>'
+        ),
     }
     with zipfile.ZipFile(path, "w") as z:
         for name, text in parts.items():
@@ -104,107 +126,180 @@ def blocks(reading: dict) -> list[tuple[str, str]]:
 def make(tmp_path):
     def _make(body: str, **kw) -> Path:
         return docx(tmp_path / "note.docx", body, **kw)
+
     return _make
 
 
 # --- our own reader ----------------------------------------------------------
 
+
 class TestOwnReader:
     def test_names_itself(self, make):
         reading = ooxml_docx.read(make(p("Bonjour")))
         assert {k: reading[k] for k in ("reader", "engine", "lineage")} == {
-            "reader": "own WordprocessingML", "engine": "ooxml-docx", "lineage": "ooxml-docx"}
+            "reader": "own WordprocessingML",
+            "engine": "ooxml-docx",
+            "lineage": "ooxml-docx",
+        }
 
     def test_headings_by_outline_level_by_name_and_through_based_on(self, make):
-        reading = ooxml_docx.read(make(p("Bilan", "Heading1") + p("Ventes", "Titre2")
-                                       + p("Chapitre un", "Chapitre") + p("Titre", "Title")
-                                       + p("Corps")))
-        assert blocks(reading) == [("heading 1", "Bilan"), ("heading 2", "Ventes"),
-                                   ("heading 1", "Chapitre un"), ("paragraph", "Titre"),
-                                   ("paragraph", "Corps")]
+        reading = ooxml_docx.read(
+            make(
+                p("Bilan", "Heading1")
+                + p("Ventes", "Titre2")
+                + p("Chapitre un", "Chapitre")
+                + p("Titre", "Title")
+                + p("Corps")
+            )
+        )
+        assert blocks(reading) == [
+            ("heading 1", "Bilan"),
+            ("heading 2", "Ventes"),
+            ("heading 1", "Chapitre un"),
+            ("paragraph", "Titre"),
+            ("paragraph", "Corps"),
+        ]
 
     def test_a_direct_outline_level_makes_a_heading(self, make):
-        reading = ooxml_docx.read(make(p("Annexe", ppr='<w:outlineLvl w:val="2"/>')
-                                       + p("Corps", ppr='<w:outlineLvl w:val="9"/>')))
+        reading = ooxml_docx.read(
+            make(
+                p("Annexe", ppr='<w:outlineLvl w:val="2"/>')
+                + p("Corps", ppr='<w:outlineLvl w:val="9"/>')
+            )
+        )
         assert blocks(reading) == [("heading 3", "Annexe"), ("paragraph", "Corps")]
 
     def test_list_items_by_numbering_direct_or_from_the_style(self, make):
         num = '<w:numPr><w:ilvl w:val="{}"/><w:numId w:val="1"/></w:numPr>'
-        reading = ooxml_docx.read(make(
-            p("Un", ppr=num.format(0)) + p("Un a", ppr=num.format(1)) + p("Puce", "Puce")
-            # numId 0 takes the numbering away (§17.9.18)
-            + p("Plus une liste", ppr='<w:numPr><w:ilvl w:val="0"/><w:numId w:val="0"/></w:numPr>')))
-        assert blocks(reading) == [("list 1", "Un"), ("list 2", "Un a"), ("list 1", "Puce"),
-                                   ("paragraph", "Plus une liste")]
+        reading = ooxml_docx.read(
+            make(
+                p("Un", ppr=num.format(0))
+                + p("Un a", ppr=num.format(1))
+                + p("Puce", "Puce")
+                # numId 0 takes the numbering away (§17.9.18)
+                + p(
+                    "Plus une liste",
+                    ppr='<w:numPr><w:ilvl w:val="0"/><w:numId w:val="0"/></w:numPr>',
+                )
+            )
+        )
+        assert blocks(reading) == [
+            ("list 1", "Un"),
+            ("list 2", "Un a"),
+            ("list 1", "Puce"),
+            ("paragraph", "Plus une liste"),
+        ]
 
     def test_run_content_as_python_docx_spells_it(self, make):
-        runs = ('<w:r><w:t>a</w:t><w:tab/><w:t>b</w:t><w:br/><w:t>c</w:t><w:br w:type="page"/>'
-                '<w:t>d</w:t><w:cr/><w:t>e</w:t><w:noBreakHyphen/><w:t>f</w:t><w:softHyphen/>'
-                '<w:t>g</w:t><w:ptab w:relativeTo="margin" w:alignment="right" w:leader="none"/>'
-                '<w:t>h</w:t></w:r>')
-        assert blocks(ooxml_docx.read(make(p(runs=runs)))) == [("paragraph", "a\tb\ncd\ne-fg\th")]
+        runs = (
+            '<w:r><w:t>a</w:t><w:tab/><w:t>b</w:t><w:br/><w:t>c</w:t><w:br w:type="page"/>'
+            "<w:t>d</w:t><w:cr/><w:t>e</w:t><w:noBreakHyphen/><w:t>f</w:t><w:softHyphen/>"
+            '<w:t>g</w:t><w:ptab w:relativeTo="margin" w:alignment="right" w:leader="none"/>'
+            "<w:t>h</w:t></w:r>"
+        )
+        assert blocks(ooxml_docx.read(make(p(runs=runs)))) == [
+            ("paragraph", "a\tb\ncd\ne-fg\th")
+        ]
 
     def test_every_run_a_paragraph_holds_and_none_it_deleted(self, make):
-        runs = ('<w:r><w:t xml:space="preserve">Ventes </w:t></w:r>'
-                '<w:ins w:id="1" w:author="a"><w:r><w:t>12 550</w:t></w:r></w:ins>'
-                '<w:del w:id="2" w:author="a"><w:r><w:delText>11 000</w:delText></w:r></w:del>'
-                '<w:moveFrom w:id="3" w:author="a"><w:r><w:t>parti 8</w:t></w:r></w:moveFrom>'
-                '<w:moveTo w:id="4" w:author="a"><w:r><w:t xml:space="preserve"> venu 6</w:t></w:r></w:moveTo>'
-                '<w:hyperlink r:id="rIdL"><w:r><w:t xml:space="preserve"> site 42</w:t></w:r></w:hyperlink>'
-                '<w:smartTag w:uri="u" w:element="e"><w:r><w:t xml:space="preserve"> tag 7</w:t></w:r></w:smartTag>'
-                '<w:fldSimple w:instr="PAGE"><w:r><w:t xml:space="preserve"> champ 9</w:t></w:r></w:fldSimple>'
-                '<w:sdt><w:sdtContent><w:r><w:t xml:space="preserve"> contrôle 5</w:t></w:r></w:sdtContent></w:sdt>'
-                '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> PAGE </w:instrText></w:r>'
-                '<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t xml:space="preserve"> page 3</w:t></w:r>'
-                '<w:r><w:fldChar w:fldCharType="end"/></w:r>')
+        runs = (
+            '<w:r><w:t xml:space="preserve">Ventes </w:t></w:r>'
+            '<w:ins w:id="1" w:author="a"><w:r><w:t>12 550</w:t></w:r></w:ins>'
+            '<w:del w:id="2" w:author="a"><w:r><w:delText>11 000</w:delText></w:r></w:del>'
+            '<w:moveFrom w:id="3" w:author="a"><w:r><w:t>parti 8</w:t></w:r></w:moveFrom>'
+            '<w:moveTo w:id="4" w:author="a"><w:r><w:t xml:space="preserve"> venu 6</w:t></w:r></w:moveTo>'
+            '<w:hyperlink r:id="rIdL"><w:r><w:t xml:space="preserve"> site 42</w:t></w:r></w:hyperlink>'
+            '<w:smartTag w:uri="u" w:element="e"><w:r><w:t xml:space="preserve"> tag 7</w:t></w:r></w:smartTag>'
+            '<w:fldSimple w:instr="PAGE"><w:r><w:t xml:space="preserve"> champ 9</w:t></w:r></w:fldSimple>'
+            '<w:sdt><w:sdtContent><w:r><w:t xml:space="preserve"> contrôle 5</w:t></w:r></w:sdtContent></w:sdt>'
+            '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> PAGE </w:instrText></w:r>'
+            '<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t xml:space="preserve"> page 3</w:t></w:r>'
+            '<w:r><w:fldChar w:fldCharType="end"/></w:r>'
+        )
         assert blocks(ooxml_docx.read(make(p(runs=runs)))) == [
-            ("paragraph", "Ventes 12 550 venu 6 site 42 tag 7 champ 9 contrôle 5 page 3")]
+            (
+                "paragraph",
+                "Ventes 12 550 venu 6 site 42 tag 7 champ 9 contrôle 5 page 3",
+            )
+        ]
 
     def test_an_equation_is_read(self, make):
-        runs = ('<w:r><w:t xml:space="preserve">Soit </w:t></w:r>'
-                '<m:oMath><m:r><m:t>x=42</m:t></m:r></m:oMath>')
-        assert blocks(ooxml_docx.read(make(p(runs=runs)))) == [("paragraph", "Soit x=42")]
+        runs = (
+            '<w:r><w:t xml:space="preserve">Soit </w:t></w:r>'
+            "<m:oMath><m:r><m:t>x=42</m:t></m:r></m:oMath>"
+        )
+        assert blocks(ooxml_docx.read(make(p(runs=runs)))) == [
+            ("paragraph", "Soit x=42")
+        ]
 
     def test_blocks_inside_content_controls_and_custom_xml(self, make):
-        body = (f"<w:sdt><w:sdtPr/><w:sdtContent>{p('Dans un contrôle 33')}</w:sdtContent></w:sdt>"
-                f'<w:customXml w:element="x">{p("Balisé 4")}</w:customXml>')
-        assert blocks(ooxml_docx.read(make(body))) == [("paragraph", "Dans un contrôle 33"),
-                                                      ("paragraph", "Balisé 4")]
+        body = (
+            f"<w:sdt><w:sdtPr/><w:sdtContent>{p('Dans un contrôle 33')}</w:sdtContent></w:sdt>"
+            f'<w:customXml w:element="x">{p("Balisé 4")}</w:customXml>'
+        )
+        assert blocks(ooxml_docx.read(make(body))) == [
+            ("paragraph", "Dans un contrôle 33"),
+            ("paragraph", "Balisé 4"),
+        ]
 
     def test_an_empty_paragraph_is_no_block(self, make):
-        assert blocks(ooxml_docx.read(make(p() + p("  ") + p("Fin")))) == [("paragraph", "Fin")]
+        assert blocks(ooxml_docx.read(make(p() + p("  ") + p("Fin")))) == [
+            ("paragraph", "Fin")
+        ]
 
     def test_a_text_box_is_read_once_after_its_paragraph(self, make):
-        box = ('<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wps:wsp><wps:txbx>'
-               f'<w:txbxContent>{p("Encadré 77")}</w:txbxContent></wps:txbx></wps:wsp></w:drawing>'
-               '</mc:Choice><mc:Fallback><w:pict><w:txbxContent>'
-               f'{p("Encadré 77")}</w:txbxContent></w:pict></mc:Fallback></mc:AlternateContent></w:r>')
-        reading = ooxml_docx.read(make(p(runs='<w:r><w:t>Voir</w:t></w:r>' + box) + p("Après")))
-        assert blocks(reading) == [("paragraph", "Voir"), ("paragraph", "Encadré 77"),
-                                   ("paragraph", "Après")]
+        box = (
+            '<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wps:wsp><wps:txbx>'
+            f"<w:txbxContent>{p('Encadré 77')}</w:txbxContent></wps:txbx></wps:wsp></w:drawing>"
+            "</mc:Choice><mc:Fallback><w:pict><w:txbxContent>"
+            f"{p('Encadré 77')}</w:txbxContent></w:pict></mc:Fallback></mc:AlternateContent></w:r>"
+        )
+        reading = ooxml_docx.read(
+            make(p(runs="<w:r><w:t>Voir</w:t></w:r>" + box) + p("Après"))
+        )
+        assert blocks(reading) == [
+            ("paragraph", "Voir"),
+            ("paragraph", "Encadré 77"),
+            ("paragraph", "Après"),
+        ]
 
     def test_a_table_cell_by_cell_on_its_grid(self, make):
-        body = tbl(tr(tc(p("Large"), props='<w:gridSpan w:val="2"/>'), tc(p("C"))),
-                   tr(tc(p("Haut 1"), props='<w:vMerge w:val="restart"/>'), tc(p("x 2")),
-                      tc(p("y 3"))),
-                   # a continued merge holds nothing of its own; a cell of two paragraphs
-                   tr(tc(props="<w:vMerge/>"), tc(p("x 4")), tc(p("y 5"), p("y 6"))),
-                   # a row starting past the grid's first column
-                   tr(tc(p("z 7")), props='<w:gridBefore w:val="2"/>'),
-                   tr(tc(), tc(p("vide à gauche")), tc()))
+        body = tbl(
+            tr(tc(p("Large"), props='<w:gridSpan w:val="2"/>'), tc(p("C"))),
+            tr(
+                tc(p("Haut 1"), props='<w:vMerge w:val="restart"/>'),
+                tc(p("x 2")),
+                tc(p("y 3")),
+            ),
+            # a continued merge holds nothing of its own; a cell of two paragraphs
+            tr(tc(props="<w:vMerge/>"), tc(p("x 4")), tc(p("y 5"), p("y 6"))),
+            # a row starting past the grid's first column
+            tr(tc(p("z 7")), props='<w:gridBefore w:val="2"/>'),
+            tr(tc(), tc(p("vide à gauche")), tc()),
+        )
         assert blocks(ooxml_docx.read(make(body))) == [
-            ("cell r1c1", "Large"), ("cell r1c3", "C"),
-            ("cell r2c1", "Haut 1"), ("cell r2c2", "x 2"), ("cell r2c3", "y 3"),
-            ("cell r3c2", "x 4"), ("cell r3c3", "y 5\ny 6"),
-            ("cell r4c3", "z 7"), ("cell r5c2", "vide à gauche")]
+            ("cell r1c1", "Large"),
+            ("cell r1c3", "C"),
+            ("cell r2c1", "Haut 1"),
+            ("cell r2c2", "x 2"),
+            ("cell r2c3", "y 3"),
+            ("cell r3c2", "x 4"),
+            ("cell r3c3", "y 5\ny 6"),
+            ("cell r4c3", "z 7"),
+            ("cell r5c2", "vide à gauche"),
+        ]
 
     def test_a_table_inside_a_cell_is_read_into_it(self, make):
         inner = tbl(tr(tc(p("dedans 1")), tc(p("dedans 2"))))
         body = tbl(tr(tc(p("Avant"), inner)))
-        assert blocks(ooxml_docx.read(make(body))) == [("cell r1c1", "Avant\ndedans 1\ndedans 2")]
+        assert blocks(ooxml_docx.read(make(body))) == [
+            ("cell r1c1", "Avant\ndedans 1\ndedans 2")
+        ]
 
     def test_each_block_has_a_locator_of_its_own(self, make):
-        body = p("Un") + tbl(tr(tc(p("a")), tc(p("b")))) + p("Deux") + tbl(tr(tc(p("c"))))
+        body = (
+            p("Un") + tbl(tr(tc(p("a")), tc(p("b")))) + p("Deux") + tbl(tr(tc(p("c"))))
+        )
         refs = [r["ref"] for r in ooxml_docx.read(make(body))["regions"]]
         assert len(set(refs)) == len(refs) == 5
         # a table's cells share its locator, before the cell: the renderer groups them by it
@@ -234,47 +329,77 @@ class TestOwnReader:
         with zipfile.ZipFile(path) as src, zipfile.ZipFile(broken, "w") as z:
             for info in src.infolist():
                 data = src.read(info)
-                z.writestr(info, data[:-20] if info.filename == "word/document.xml" else data)
+                z.writestr(
+                    info, data[:-20] if info.filename == "word/document.xml" else data
+                )
         with pytest.raises(Unreadable, match="word/document.xml"):
             ooxml_docx.read(broken)
 
 
 # --- python-docx --------------------------------------------------------------
 
-PLAIN = (p("Bilan 2026", "Heading1") + p("Le chiffre atteint 12 550 €.")
-         + p("Un", ppr='<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>')
-         + tbl(tr(tc(p("Large"), props='<w:gridSpan w:val="2"/>'), tc(p("C"))),
-               tr(tc(p("Haut 1"), props='<w:vMerge w:val="restart"/>'), tc(p("x 2")), tc(p("y 3"))),
-               tr(tc(props="<w:vMerge/>"), tc(p("x 4")), tc(p("y 5"), p("y 6"))))
-         + f"<w:sdt><w:sdtPr/><w:sdtContent>{p('Dans un contrôle 33')}</w:sdtContent></w:sdt>"
-         + p("Fin 99"))
+PLAIN = (
+    p("Bilan 2026", "Heading1")
+    + p("Le chiffre atteint 12 550 €.")
+    + p("Un", ppr='<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>')
+    + tbl(
+        tr(tc(p("Large"), props='<w:gridSpan w:val="2"/>'), tc(p("C"))),
+        tr(
+            tc(p("Haut 1"), props='<w:vMerge w:val="restart"/>'),
+            tc(p("x 2")),
+            tc(p("y 3")),
+        ),
+        tr(tc(props="<w:vMerge/>"), tc(p("x 4")), tc(p("y 5"), p("y 6"))),
+    )
+    + f"<w:sdt><w:sdtPr/><w:sdtContent>{p('Dans un contrôle 33')}</w:sdtContent></w:sdt>"
+    + p("Fin 99")
+)
 
 
 class TestPythonDocx:
     def test_names_itself(self, make):
         reading = python_docx_reader.read(make(p("Bonjour")))
         assert {k: reading[k] for k in ("reader", "engine", "lineage")} == {
-            "reader": "python-docx", "engine": "python-docx", "lineage": "python-docx"}
+            "reader": "python-docx",
+            "engine": "python-docx",
+            "lineage": "python-docx",
+        }
 
     def test_reads_the_text_our_reader_reads(self, make):
         path = make(PLAIN)
         ours, theirs = ooxml_docx.read(path), python_docx_reader.read(path)
-        assert [r["text"] for r in theirs["regions"]] == [r["text"] for r in ours["regions"]]
-        assert blocks(theirs)[:2] == [("heading 1", "Bilan 2026"),
-                                      ("paragraph", "Le chiffre atteint 12 550 €.")]
+        assert [r["text"] for r in theirs["regions"]] == [
+            r["text"] for r in ours["regions"]
+        ]
+        assert blocks(theirs)[:2] == [
+            ("heading 1", "Bilan 2026"),
+            ("paragraph", "Le chiffre atteint 12 550 €."),
+        ]
 
     def test_a_merged_cell_is_read_once(self, make):
         path = make(PLAIN)
-        cells = [b for b in blocks(python_docx_reader.read(path)) if b[0].startswith("cell")]
-        assert cells == [("cell r1c1", "Large"), ("cell r1c3", "C"), ("cell r2c1", "Haut 1"),
-                         ("cell r2c2", "x 2"), ("cell r2c3", "y 3"), ("cell r3c2", "x 4"),
-                         ("cell r3c3", "y 5\ny 6")]
+        cells = [
+            b for b in blocks(python_docx_reader.read(path)) if b[0].startswith("cell")
+        ]
+        assert cells == [
+            ("cell r1c1", "Large"),
+            ("cell r1c3", "C"),
+            ("cell r2c1", "Haut 1"),
+            ("cell r2c2", "x 2"),
+            ("cell r2c3", "y 3"),
+            ("cell r3c2", "x 4"),
+            ("cell r3c3", "y 5\ny 6"),
+        ]
 
     def test_it_skips_a_tracked_insertion_as_python_docx_does(self, make):
         # the very loss a second reader is there to show
-        runs = ('<w:r><w:t xml:space="preserve">Ventes </w:t></w:r>'
-                '<w:ins w:id="1" w:author="a"><w:r><w:t>12 550</w:t></w:r></w:ins>')
-        assert blocks(python_docx_reader.read(make(p(runs=runs)))) == [("paragraph", "Ventes ")]
+        runs = (
+            '<w:r><w:t xml:space="preserve">Ventes </w:t></w:r>'
+            '<w:ins w:id="1" w:author="a"><w:r><w:t>12 550</w:t></w:r></w:ins>'
+        )
+        assert blocks(python_docx_reader.read(make(p(runs=runs)))) == [
+            ("paragraph", "Ventes ")
+        ]
 
     def test_a_file_python_docx_refuses_is_unreadable(self, tmp_path):
         bad = tmp_path / "note.docx"
@@ -285,10 +410,22 @@ class TestPythonDocx:
 
 # --- read.py ------------------------------------------------------------------
 
+
 def _read(path: Path, out: Path, *extra: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(SCRIPTS / "read.py"), "--input", str(path),
-                           "--out", str(out), *extra],
-                          capture_output=True, text=True, encoding="utf-8")
+    return subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "read.py"),
+            "--input",
+            str(path),
+            "--out",
+            str(out),
+            *extra,
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
 
 
 class TestRead:
@@ -299,17 +436,27 @@ class TestRead:
         record = read.load_record(out)
         (unit,) = record["units"]
         assert (unit["id"], unit["kind"]) == ("d1", "document")
-        assert [r["reader"] for r in unit["readings"]] == ["own WordprocessingML", "python-docx"]
-        assert all(set(region) == {"ref", "role", "text"}
-                   for r in unit["readings"] for region in r["regions"])
+        assert [r["reader"] for r in unit["readings"]] == [
+            "own WordprocessingML",
+            "python-docx",
+        ]
+        assert all(
+            set(region) == {"ref", "role", "text"}
+            for r in unit["readings"]
+            for region in r["regions"]
+        )
 
     def test_a_reader_that_fails_abstains_and_says_why(self, make, monkeypatch, capsys):
         def refuse(path):
             raise Unreadable("unreadable (python-docx: refused)")
+
         monkeypatch.setattr(python_docx_reader, "read", refuse)
         (unit,) = read.read_document(make(PLAIN))
         assert [r["reader"] for r in unit["readings"]] == ["own WordprocessingML"]
-        assert "python-docx abstains: unreadable (python-docx: refused)" in capsys.readouterr().err
+        assert (
+            "python-docx abstains: unreadable (python-docx: refused)"
+            in capsys.readouterr().err
+        )
 
     def test_no_reader_reading_it_is_unreadable(self, tmp_path):
         bad = tmp_path / "note.docx"
@@ -321,15 +468,29 @@ class TestRead:
 
 # --- rendering ----------------------------------------------------------------
 
-def _record(path: Path, regions: list[dict], reader: str = "own WordprocessingML") -> Path:
-    meta = {"reader": reader, "engine": "e", "version": "1",
-            "lineage": "ooxml-docx" if reader.startswith("own") else "python-docx"}
-    lines = [{"schema": "fusion.readings/1", "space": "page-unit-tl",
-              "source": {"path": "note.docx", "sha256": "0" * 64}},
-             {"id": "d1", "kind": "document", "readings": [meta | {"regions": regions}]},
-             {"units": 1}]
-    path.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines),
-                    encoding="utf-8")
+
+def _record(
+    path: Path, regions: list[dict], reader: str = "own WordprocessingML"
+) -> Path:
+    meta = {
+        "reader": reader,
+        "engine": "e",
+        "version": "1",
+        "lineage": "ooxml-docx" if reader.startswith("own") else "python-docx",
+    }
+    lines = [
+        {
+            "schema": "fusion.readings/1",
+            "space": "page-unit-tl",
+            "source": {"path": "note.docx", "sha256": "0" * 64},
+        },
+        {"id": "d1", "kind": "document", "readings": [meta | {"regions": regions}]},
+        {"units": 1},
+    ]
+    path.write_text(
+        "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines),
+        encoding="utf-8",
+    )
     return path
 
 
@@ -339,66 +500,120 @@ def _blocks(*items: tuple[str, str, str]) -> list[dict]:
 
 class TestRender:
     def test_headings_paragraphs_and_lists(self, tmp_path):
-        record = _record(tmp_path / "r.jsonl", _blocks(
-            ("1", "heading 1", "Bilan"), ("2", "paragraph", "Le total : 12 550 €."),
-            ("3", "list 1", "Un"), ("4", "list 2", "Un a"), ("5", "list 1", "Deux"),
-            ("6", "heading 2", "Suite")))
-        assert render(record) == ("<!-- document 1 -->\n\n# Bilan\n\nLe total : 12 550 €.\n\n"
-                                  "- Un\n  - Un a\n- Deux\n\n## Suite\n")
+        record = _record(
+            tmp_path / "r.jsonl",
+            _blocks(
+                ("1", "heading 1", "Bilan"),
+                ("2", "paragraph", "Le total : 12 550 €."),
+                ("3", "list 1", "Un"),
+                ("4", "list 2", "Un a"),
+                ("5", "list 1", "Deux"),
+                ("6", "heading 2", "Suite"),
+            ),
+        )
+        assert render(record) == (
+            "<!-- document 1 -->\n\n# Bilan\n\nLe total : 12 550 €.\n\n"
+            "- Un\n  - Un a\n- Deux\n\n## Suite\n"
+        )
 
     def test_text_that_markdown_would_read_as_markup_stays_text(self, tmp_path):
-        record = _record(tmp_path / "r.jsonl", _blocks(
-            ("1", "paragraph", "# pas un titre"), ("2", "paragraph", "1. pas une liste"),
-            ("3", "paragraph", "<!-- page 3 --> & <b>"), ("4", "paragraph", "    retrait"),
-            ("5", "paragraph", "ligne\nsuivante"), ("6", "paragraph", "- tiret\n> cité")))
+        record = _record(
+            tmp_path / "r.jsonl",
+            _blocks(
+                ("1", "paragraph", "# pas un titre"),
+                ("2", "paragraph", "1. pas une liste"),
+                ("3", "paragraph", "<!-- page 3 --> & <b>"),
+                ("4", "paragraph", "    retrait"),
+                ("5", "paragraph", "ligne\nsuivante"),
+                ("6", "paragraph", "- tiret\n> cité"),
+            ),
+        )
         assert render(record) == (
             "<!-- document 1 -->\n\n\\# pas un titre\n\n1\\. pas une liste\n\n"
             "&lt;!-- page 3 --> &amp; &lt;b>\n\nretrait\n\nligne\\\nsuivante\n\n"
-            "\\- tiret\\\n\\> cité\n")
+            "\\- tiret\\\n\\> cité\n"
+        )
 
     def test_a_table_on_its_grid(self, tmp_path):
-        record = _record(tmp_path / "r.jsonl", _blocks(
-            ("1", "paragraph", "Avant"),
-            ("t1.r1c1", "cell r1c1", "Large"), ("t1.r1c3", "cell r1c3", "C"),
-            ("t1.r2c1", "cell r2c1", "Haut | 1"), ("t1.r2c2", "cell r2c2", "x 2"),
-            ("t1.r3c3", "cell r3c3", "y 5\ny 6"),
-            ("t2.r1c1", "cell r1c1", "seul")))
+        record = _record(
+            tmp_path / "r.jsonl",
+            _blocks(
+                ("1", "paragraph", "Avant"),
+                ("t1.r1c1", "cell r1c1", "Large"),
+                ("t1.r1c3", "cell r1c3", "C"),
+                ("t1.r2c1", "cell r2c1", "Haut | 1"),
+                ("t1.r2c2", "cell r2c2", "x 2"),
+                ("t1.r3c3", "cell r3c3", "y 5\ny 6"),
+                ("t2.r1c1", "cell r1c1", "seul"),
+            ),
+        )
         assert render(record) == (
             "<!-- document 1 -->\n\nAvant\n\n"
             "| Large |  | C |\n| --- | --- | --- |\n| Haut \\| 1 | x 2 |  |\n|  |  | y 5<br>y 6 |\n\n"
-            "| seul |\n| --- |\n")
+            "| seul |\n| --- |\n"
+        )
 
     def test_python_docx_renders_when_our_reader_abstained(self, tmp_path):
-        record = _record(tmp_path / "r.jsonl", _blocks(("b1", "paragraph", "Seul lu")),
-                         reader="python-docx")
+        record = _record(
+            tmp_path / "r.jsonl",
+            _blocks(("b1", "paragraph", "Seul lu")),
+            reader="python-docx",
+        )
         assert render(record) == "<!-- document 1 -->\n\nSeul lu\n"
 
     def test_a_document_nobody_read_is_its_marker_alone(self, tmp_path):
         path = tmp_path / "r.jsonl"
-        lines = [{"schema": "fusion.readings/1", "space": "page-unit-tl",
-                  "source": {"path": "note.docx", "sha256": "0" * 64}},
-                 {"id": "d1", "kind": "document", "readings": []}, {"units": 1}]
+        lines = [
+            {
+                "schema": "fusion.readings/1",
+                "space": "page-unit-tl",
+                "source": {"path": "note.docx", "sha256": "0" * 64},
+            },
+            {"id": "d1", "kind": "document", "readings": []},
+            {"units": 1},
+        ]
         path.write_text("".join(json.dumps(x) + "\n" for x in lines), encoding="utf-8")
         assert render(path) == "<!-- document 1 -->\n"
 
 
 # --- render.py ----------------------------------------------------------------
 
+
 def test_convert_renders_a_docx_from_its_readings(make, tmp_path):
     source = make(PLAIN)
     readings = tmp_path / "note.readings.jsonl"
     assert _read(source, readings).returncode == 0
     out = tmp_path / "out"
-    run = subprocess.run([sys.executable, str(SCRIPTS / "render.py"), "--input", str(source),
-                          "--readings", str(readings), "--output", str(out),
-                          "--project-root", str(tmp_path), "--no-report"],
-                         capture_output=True, text=True, encoding="utf-8",
-                         env={"SOURCE_DATE_EPOCH": "1791331200", "PATH": "/usr/bin:/bin"})
+    run = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "render.py"),
+            "--input",
+            str(source),
+            "--readings",
+            str(readings),
+            "--output",
+            str(out),
+            "--project-root",
+            str(tmp_path),
+            "--no-report",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={"SOURCE_DATE_EPOCH": "1791331200", "PATH": "/usr/bin:/bin"},
+    )
     assert run.returncode == 0, run.stdout + run.stderr
     text = (out / "note.md").read_text(encoding="utf-8")
-    assert f"readings_sha256: {hashlib.sha256(readings.read_bytes()).hexdigest()}\n" in text
+    assert (
+        f"readings_sha256: {hashlib.sha256(readings.read_bytes()).hexdigest()}\n"
+        in text
+    )
     assert "source_file: note.docx\n" in text
-    assert "\n<!-- document 1 -->\n\n# Bilan 2026\n\nLe chiffre atteint 12 550 €.\n\n- Un\n" in text
+    assert (
+        "\n<!-- document 1 -->\n\n# Bilan 2026\n\nLe chiffre atteint 12 550 €.\n\n- Un\n"
+        in text
+    )
     assert "| Large |  | C |\n" in text
     assert text.endswith("Dans un contrôle 33\n\nFin 99\n")
 
@@ -411,7 +626,9 @@ class TestReviewBatch21:
         with zipfile.ZipFile(path) as src, zipfile.ZipFile(broken, "w") as z:
             for info in src.infolist():
                 data = src.read(info)
-                z.writestr(info, data[:-30] if info.filename == "word/document.xml" else data)
+                z.writestr(
+                    info, data[:-30] if info.filename == "word/document.xml" else data
+                )
         with pytest.raises(Unreadable, match="python-docx"):
             python_docx_reader.read(broken)
 
@@ -420,7 +637,8 @@ class TestReviewBatch21:
         with zipfile.ZipFile(path) as src:
             parts = {i.filename: src.read(i) for i in src.infolist()}
         parts["word/document.xml"] = parts["word/document.xml"].replace(
-            b"<w:body><w:sectPr/></w:body>", b"")
+            b"<w:body><w:sectPr/></w:body>", b""
+        )
         with zipfile.ZipFile(path, "w") as z:
             for name, data in parts.items():
                 z.writestr(name, data)
@@ -432,40 +650,61 @@ class TestEscapedAsMarkdownReadsIt:
     """R21-10: what CommonMark would read as markup is escaped, and only that:
     a figure opening a line stays the figure a search finds."""
 
-    @pytest.mark.parametrize("text, shown", [
-        ("4.9 % de hausse", "4.9 % de hausse"), ("-5 % sur un an", "-5 % sur un an"),
-        ("#5 du classement", "#5 du classement"), ("+3 points", "+3 points"),
-        ("- tiret", "\\- tiret"), ("* étoile", "\\* étoile"), ("+ plus", "\\+ plus"),
-        ("1. un", "1\\. un"), ("2) deux", "2\\) deux"), ("## titre", "\\## titre"),
-        ("---", "\\---"), ("===", "\\==="), ("_ _ _", "\\_ _ _"),
-        ("```code", "\\```code"), ("~~~", "\\~~~"), ("> cité", "\\> cité"),
-        ("| a | b |", "\\| a | b |"),
-        # a link reference definition vanishes, a remote image is fetched on view
-        ("[1]: https://example.com/source", "\\[1]: https://example.com/source"),
-        ("Voir ![logo](https://tracker.example/p.png)", "Voir !\\[logo](https://tracker.example/p.png)"),
-    ])
+    @pytest.mark.parametrize(
+        "text, shown",
+        [
+            ("4.9 % de hausse", "4.9 % de hausse"),
+            ("-5 % sur un an", "-5 % sur un an"),
+            ("#5 du classement", "#5 du classement"),
+            ("+3 points", "+3 points"),
+            ("- tiret", "\\- tiret"),
+            ("* étoile", "\\* étoile"),
+            ("+ plus", "\\+ plus"),
+            ("1. un", "1\\. un"),
+            ("2) deux", "2\\) deux"),
+            ("## titre", "\\## titre"),
+            ("---", "\\---"),
+            ("===", "\\==="),
+            ("_ _ _", "\\_ _ _"),
+            ("```code", "\\```code"),
+            ("~~~", "\\~~~"),
+            ("> cité", "\\> cité"),
+            ("| a | b |", "\\| a | b |"),
+            # a link reference definition vanishes, a remote image is fetched on view
+            ("[1]: https://example.com/source", "\\[1]: https://example.com/source"),
+            (
+                "Voir ![logo](https://tracker.example/p.png)",
+                "Voir !\\[logo](https://tracker.example/p.png)",
+            ),
+        ],
+    )
     def test_a_paragraph(self, tmp_path, text, shown):
         record = _record(tmp_path / "r.jsonl", _blocks(("1", "paragraph", text)))
         assert render(record) == f"<!-- document 1 -->\n\n{shown}\n"
 
 
 class TestReviewBatch21b:
-
     def test_an_image_stays_text_in_a_heading_and_a_cell(self, tmp_path):
         # R21b-7
-        record = _record(tmp_path / "r.jsonl", _blocks(
-            ("1", "heading 1", "Bilan ![p](https://tracker.example/h.png)"),
-            ("t2.r1c1", "cell r1c1", "![c](https://tracker.example/c.png)")))
-        assert render(record) == ("<!-- document 1 -->\n\n# Bilan !\\[p](https://tracker.example/h.png)"
-                                  "\n\n| !\\[c](https://tracker.example/c.png) |\n| --- |\n")
+        record = _record(
+            tmp_path / "r.jsonl",
+            _blocks(
+                ("1", "heading 1", "Bilan ![p](https://tracker.example/h.png)"),
+                ("t2.r1c1", "cell r1c1", "![c](https://tracker.example/c.png)"),
+            ),
+        )
+        assert render(record) == (
+            "<!-- document 1 -->\n\n# Bilan !\\[p](https://tracker.example/h.png)"
+            "\n\n| !\\[c](https://tracker.example/c.png) |\n| --- |\n"
+        )
 
-    def test_python_docx_abstains_on_a_document_part_it_cannot_place(self, make, tmp_path,
-                                                                     monkeypatch):
+    def test_python_docx_abstains_on_a_document_part_it_cannot_place(
+        self, make, tmp_path, monkeypatch
+    ):
         # R21b-5: a document element python-docx knows no body of
         class Bare:
             element = object()
+
         monkeypatch.setattr(python_docx_reader.docx, "Document", lambda path: Bare())
         with pytest.raises(Unreadable, match="no body"):
             python_docx_reader.read(make(PLAIN))
-
-

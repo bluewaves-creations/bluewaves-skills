@@ -35,8 +35,12 @@ from xlrd import compdoc
 
 from readers import libreoffice, sheetml
 
-READER = {"reader": "LibreOffice", "engine": "libreoffice", "version": "unknown",
-          "lineage": "libreoffice"}
+READER = {
+    "reader": "LibreOffice",
+    "engine": "libreoffice",
+    "version": "unknown",
+    "lineage": "libreoffice",
+}
 
 
 def convert(path: Path, out: Path) -> Path:
@@ -46,16 +50,21 @@ def convert(path: Path, out: Path) -> Path:
 
 # what Calc writes for an error constant, whatever the error: `=#REF!`
 # over a `#DIV/0!` too (measured, review R15-2), and `=NA()` for `#N/A`
-_ERROR_FORMULAS = frozenset(["=#NULL!", "=#DIV/0!", "=#VALUE!", "=#REF!", "=#NAME?", "=#NUM!",
-                             "=#N/A", "=NA()"])
+_ERROR_FORMULAS = frozenset(
+    ["=#NULL!", "=#DIV/0!", "=#VALUE!", "=#REF!", "=#NAME?", "=#NUM!", "=#N/A", "=NA()"]
+)
 
 
 def _constant(cell: dict) -> bool:
     """A formula LibreOffice wrote for a constant: a bare error on an error
     cell, or the boolean the cell holds, and nothing else."""
     formula = cell.get("formula")
-    return (cell["type"] == "e" and formula in _ERROR_FORMULAS
-            or cell["type"] == "b" and formula == f"={cell['text']}()")
+    return (
+        cell["type"] == "e"
+        and formula in _ERROR_FORMULAS
+        or cell["type"] == "b"
+        and formula == f"={cell['text']}()"
+    )
 
 
 _FORMULA, _BOUNDSHEET, _EOF, _BOF, _CODEPAGE = 0x0006, 0x0085, 0x000A, 0x0809, 0x0042
@@ -63,9 +72,17 @@ _FORMULA, _BOUNDSHEET, _EOF, _BOF, _CODEPAGE = 0x0006, 0x0085, 0x000A, 0x0809, 0
 
 # CODEPAGE 1200 is UTF-16, 32768 the Mac's Roman, 32769 Windows-1252 (MS-XLS);
 # the Mac's own pages by their number, as Python names them (RR15c-3, RR15d-3)
-_PAGES = {1200: "utf-16-le", 32768: "mac_roman", 32769: "cp1252", 10000: "mac_roman",
-          10006: "mac_greek", 10007: "mac_cyrillic", 10029: "mac_latin2", 10079: "mac_iceland",
-          10081: "mac_turkish"}
+_PAGES = {
+    1200: "utf-16-le",
+    32768: "mac_roman",
+    32769: "cp1252",
+    10000: "mac_roman",
+    10006: "mac_greek",
+    10007: "mac_cyrillic",
+    10029: "mac_latin2",
+    10079: "mac_iceland",
+    10081: "mac_turkish",
+}
 
 
 def _codec(page: int) -> str:
@@ -80,21 +97,22 @@ def sheet_name(body: bytes, biff8: bool, codec: str) -> str:
     count = body[6]
     if not biff8:
         try:
-            return body[7:7 + count].decode(codec)
+            return body[7 : 7 + count].decode(codec)
         except (LookupError, UnicodeDecodeError):
-            return body[7:7 + count].decode("cp1252", "replace")
+            return body[7 : 7 + count].decode("cp1252", "replace")
     if len(body) < 8:
         return ""
     wide = body[7] & 1
-    return body[8:8 + count * (2 if wide else 1)].decode("utf-16-le" if wide else "latin-1",
-                                                         "replace")
+    return body[8 : 8 + count * (2 if wide else 1)].decode(
+        "utf-16-le" if wide else "latin-1", "replace"
+    )
 
 
 def _records(stream: bytes, at: int) -> Iterator[tuple[int, bytes]]:
     """BIFF records from `at` to the next EOF: (id, body)."""
     while at + 4 <= len(stream):
         rid, size = struct.unpack_from("<HH", stream, at)
-        yield rid, stream[at + 4:at + 4 + size]
+        yield rid, stream[at + 4 : at + 4 + size]
         at += 4 + size
         if rid == _EOF:
             return
@@ -122,17 +140,21 @@ def formula_cells(path: Path) -> dict[str, frozenset[tuple[int, int]]]:
             continue
         (offset,) = struct.unpack_from("<I", body)
         name = sheet_name(body, biff8, codec)
-        found[name] = frozenset((r + 1, c + 1) for rid2, cell in _records(stream, offset)
-                                if rid2 == _FORMULA and len(cell) >= 4
-                                for r, c in [struct.unpack_from("<HH", cell)])
+        found[name] = frozenset(
+            (r + 1, c + 1)
+            for rid2, cell in _records(stream, offset)
+            if rid2 == _FORMULA and len(cell) >= 4
+            for r, c in [struct.unpack_from("<HH", cell)]
+        )
     return found
 
 
 class _Book:
     """Our reader's view of LibreOffice's xlsx, constants unformulated."""
 
-    def __init__(self, book, version: str, formulas: dict[str, frozenset[tuple[int, int]]]
-                 ) -> None:
+    def __init__(
+        self, book, version: str, formulas: dict[str, frozenset[tuple[int, int]]]
+    ) -> None:
         self._book = book
         self._formulas = formulas
         self.names: list[str] = book.names
@@ -141,9 +163,15 @@ class _Book:
     def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
         real = self._formulas.get(name, frozenset())
         for row, found in self._book.rows(name):
-            yield row, [{k: v for k, v in c.items() if k != "formula"}
-                        if _constant(c) and sheetml._cell_ref(c["ref"]) not in real else c
-                        for c in found]
+            yield (
+                row,
+                [
+                    {k: v for k, v in c.items() if k != "formula"}
+                    if _constant(c) and sheetml._cell_ref(c["ref"]) not in real
+                    else c
+                    for c in found
+                ],
+            )
 
     def shape(self, name: str):
         return self._book.shape(name)

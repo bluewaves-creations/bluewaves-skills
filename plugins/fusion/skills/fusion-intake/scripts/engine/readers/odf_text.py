@@ -35,7 +35,12 @@ from pathlib import Path
 from readers import Unreadable
 from readers.sheetml import _broken, _part, _xml
 
-READER = {"reader": "own ODF", "engine": "odf-text", "version": "1", "lineage": "odf-text"}
+READER = {
+    "reader": "own ODF",
+    "engine": "odf-text",
+    "version": "1",
+    "lineage": "odf-text",
+}
 
 _OFFICE = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
 _TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
@@ -58,17 +63,36 @@ _COPIES = 100_000
 _COPIED_TEXT = 10_000_000
 # in a paragraph, no text of it: a note's citation and body, a comment, a
 # ruby's reading; a drawing's title and description
-_NOT_TEXT = frozenset({f"{_TEXT}note", f"{_OFFICE}annotation", f"{_OFFICE}annotation-end",
-                       f"{_TEXT}ruby-text", f"{_SVG}title", f"{_SVG}desc"})
+_NOT_TEXT = frozenset(
+    {
+        f"{_TEXT}note",
+        f"{_OFFICE}annotation",
+        f"{_OFFICE}annotation-end",
+        f"{_TEXT}ruby-text",
+        f"{_SVG}title",
+        f"{_SVG}desc",
+    }
+)
 # in the body, no block of it: the tracked changes keep deleted text, an
 # index its template, the declarations their names
-_NOT_BLOCKS = frozenset({f"{_TEXT}tracked-changes", f"{_OFFICE}forms",
-                         f"{_TEXT}sequence-decls", f"{_TEXT}variable-decls",
-                         f"{_TEXT}user-field-decls", f"{_TEXT}dde-connection-decls",
-                         f"{_TEXT}index-title-template", f"{_TABLE}table-column",
-                         f"{_TABLE}table-columns", f"{_TABLE}table-header-columns",
-                         # a page's notes are read after it, its shapes' names never
-                         f"{_PRESENTATION}notes", f"{_SVG}title", f"{_SVG}desc"})
+_NOT_BLOCKS = frozenset(
+    {
+        f"{_TEXT}tracked-changes",
+        f"{_OFFICE}forms",
+        f"{_TEXT}sequence-decls",
+        f"{_TEXT}variable-decls",
+        f"{_TEXT}user-field-decls",
+        f"{_TEXT}dde-connection-decls",
+        f"{_TEXT}index-title-template",
+        f"{_TABLE}table-column",
+        f"{_TABLE}table-columns",
+        f"{_TABLE}table-header-columns",
+        # a page's notes are read after it, its shapes' names never
+        f"{_PRESENTATION}notes",
+        f"{_SVG}title",
+        f"{_SVG}desc",
+    }
+)
 
 
 def _count(node: ET.Element, attr: str) -> int:
@@ -95,7 +119,9 @@ class _Document:
                 # an index's `*-source` is its template, never its content
                 continue
             if tag == f"{_TEXT}p":
-                self._paragraph(child, f"list {min(depth, _DEEPEST)}" if depth else "paragraph")
+                self._paragraph(
+                    child, f"list {min(depth, _DEEPEST)}" if depth else "paragraph"
+                )
             elif tag == f"{_TEXT}h":
                 level = min(_count(child, f"{_TEXT}outline-level"), _DEEPEST)
                 self._paragraph(child, f"heading {level}")
@@ -125,8 +151,13 @@ class _Document:
         for row in _rows(node):
             repeat = _count(row, f"{_TABLE}number-rows-repeated")
             # a cell repeated across columns is read once
-            cells = [(self._cell_text(cell) if cell.tag == f"{_TABLE}table-cell" else "", times)
-                     for cell, times in _cells(row)]
+            cells = [
+                (
+                    self._cell_text(cell) if cell.tag == f"{_TABLE}table-cell" else "",
+                    times,
+                )
+                for cell, times in _cells(row)
+            ]
             texts = [text for text, times in cells for _ in range(times)]
             filled = sum(1 for t in texts if t.strip())
             if not filled:
@@ -136,17 +167,29 @@ class _Document:
             # each filled cell once is the file's own text; the rest are copies
             own = [text for text, _ in cells if text.strip()]
             self.copied[0] += filled * repeat - len(own)
-            self.copied[1] += (sum(len(t) for t in texts if t.strip()) * repeat
-                               - sum(len(t) for t in own))
-            if r + repeat > _MAX_ROW or self.copied[0] > _COPIES or self.copied[1] > _COPIED_TEXT:
-                raise Unreadable(f"too large to read (repeats copying past {_COPIES:,} cells or "
-                                 f"{_COPIED_TEXT:,} characters, or a table past {_MAX_ROW:,} rows)")
+            self.copied[1] += sum(len(t) for t in texts if t.strip()) * repeat - sum(
+                len(t) for t in own
+            )
+            if (
+                r + repeat > _MAX_ROW
+                or self.copied[0] > _COPIES
+                or self.copied[1] > _COPIED_TEXT
+            ):
+                raise Unreadable(
+                    f"too large to read (repeats copying past {_COPIES:,} cells or "
+                    f"{_COPIED_TEXT:,} characters, or a table past {_MAX_ROW:,} rows)"
+                )
             for _ in range(repeat):
                 r += 1
                 for col, text in enumerate(texts, 1):
                     if text.strip():
-                        self.regions.append({"ref": f"{table}.r{r}c{col}",
-                                             "role": f"cell r{r}c{col}", "text": text})
+                        self.regions.append(
+                            {
+                                "ref": f"{table}.r{r}c{col}",
+                                "role": f"cell r{r}c{col}",
+                                "text": text,
+                            }
+                        )
 
     def _cell_text(self, cell: ET.Element) -> str:
         """A cell's blocks, one per line: a table inside it reads into it."""
@@ -159,8 +202,11 @@ def _rows(node: ET.Element) -> Iterator[ET.Element]:
     for child in node:
         if child.tag == f"{_TABLE}table-row":
             yield child
-        elif child.tag in (f"{_TABLE}table-header-rows", f"{_TABLE}table-rows",
-                           f"{_TABLE}table-row-group"):
+        elif child.tag in (
+            f"{_TABLE}table-header-rows",
+            f"{_TABLE}table-rows",
+            f"{_TABLE}table-row-group",
+        ):
             yield from _rows(child)
 
 
@@ -173,11 +219,15 @@ def _cells(row: ET.Element) -> Iterator[tuple[ET.Element, int]]:
             times = _count(cell, f"{_TABLE}number-columns-repeated")
             columns += times
             if columns > _MAX_COL:
-                raise Unreadable(f"too large to read (a table past {_MAX_COL:,} columns)")
+                raise Unreadable(
+                    f"too large to read (a table past {_MAX_COL:,} columns)"
+                )
             yield cell, times
 
 
-def _inline(node: ET.Element, boxes: list[ET.Element], copied: list[int]) -> Iterator[str]:
+def _inline(
+    node: ET.Element, boxes: list[ET.Element], copied: list[int]
+) -> Iterator[str]:
     yield node.text or ""
     for child in node:
         tag = child.tag
@@ -186,8 +236,10 @@ def _inline(node: ET.Element, boxes: list[ET.Element], copied: list[int]) -> Ite
             # a run of spaces is text the file never spelled out: charged, as copies are (R21d-1)
             copied[1] += spaces - 1
             if copied[1] > _COPIED_TEXT:
-                raise Unreadable(f"too large to read (spaces and repeats past "
-                                 f"{_COPIED_TEXT:,} characters)")
+                raise Unreadable(
+                    f"too large to read (spaces and repeats past "
+                    f"{_COPIED_TEXT:,} characters)"
+                )
             yield " " * spaces
         elif tag == f"{_TEXT}tab":
             yield "\t"
@@ -216,8 +268,10 @@ def _page(page: ET.Element, copied: list[int]) -> list[dict]:
         if shape.get(f"{_PRESENTATION}class") == "notes":
             notes.blocks(shape)
     # a note is one paragraph, whatever list it stood in (22.1)
-    return doc.regions + [{"ref": f"n{i}", "role": "paragraph", "text": r["text"]}
-                          for i, r in enumerate(notes.regions, 1)]
+    return doc.regions + [
+        {"ref": f"n{i}", "role": "paragraph", "text": r["text"]}
+        for i, r in enumerate(notes.regions, 1)
+    ]
 
 
 def read(path: Path) -> dict:
@@ -233,8 +287,9 @@ def read(path: Path) -> dict:
     shows = root.find(f"{_OFFICE}body/{_OFFICE}presentation")
     if shows is not None:
         copied = [0, 0]
-        return READER | {"slides": [_page(page, copied)
-                                    for page in shows.findall(f"{_DRAW}page")]}
+        return READER | {
+            "slides": [_page(page, copied) for page in shows.findall(f"{_DRAW}page")]
+        }
     body = root.find(f"{_OFFICE}body/{_OFFICE}text")
     if body is None:
         raise Unreadable("unreadable (no text body in content.xml)")

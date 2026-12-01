@@ -17,12 +17,23 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS = sorted(((Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
-              / "scripts" / "engine")).rglob("*.py"))
+SCRIPTS = sorted(
+    (
+        Path(__file__).resolve().parents[5]
+        / "plugins"
+        / "fusion"
+        / "skills"
+        / "fusion-intake"
+        / "scripts"
+        / "engine"
+    ).rglob("*.py")
+)
 _FLOOR = re.compile(r'^# requires-python = ">=3\.(\d+)"', re.MULTILINE)
 
 
-@pytest.mark.parametrize("script", SCRIPTS, ids=lambda p: p.relative_to(p.parents[1]).as_posix())
+@pytest.mark.parametrize(
+    "script", SCRIPTS, ids=lambda p: p.relative_to(p.parents[1]).as_posix()
+)
 def test_a_script_parses_on_its_declared_floor(script):
     text = script.read_text(encoding="utf-8")
     m = _FLOOR.search(text)

@@ -31,8 +31,12 @@ from docx.text.paragraph import Paragraph
 
 from readers import Unreadable
 
-READER = {"reader": "python-docx", "engine": "python-docx",
-          "version": getattr(docx, "__version__", "unknown"), "lineage": "python-docx"}
+READER = {
+    "reader": "python-docx",
+    "engine": "python-docx",
+    "version": getattr(docx, "__version__", "unknown"),
+    "lineage": "python-docx",
+}
 
 
 def _blocks(document: Document, container) -> list[Paragraph | Table]:
@@ -61,7 +65,9 @@ def _regions(document: Document, body) -> list[dict]:
     for n, block in enumerate(_blocks(document, body), 1):
         if isinstance(block, Paragraph):
             if block.text.strip():
-                regions.append({"ref": f"b{n}", "role": _role(block), "text": block.text})
+                regions.append(
+                    {"ref": f"b{n}", "role": _role(block), "text": block.text}
+                )
             continue
         # each cell's element held while the table is read: an element seen
         # again is the same cell, spanning a column or continuing a merge
@@ -72,8 +78,13 @@ def _regions(document: Document, body) -> list[dict]:
                     continue
                 seen[id(cell._tc)] = cell._tc
                 if cell.text.strip():
-                    regions.append({"ref": f"b{n}.r{r}c{c}", "role": f"cell r{r}c{c}",
-                                    "text": cell.text})
+                    regions.append(
+                        {
+                            "ref": f"b{n}.r{r}c{c}",
+                            "role": f"cell r{r}c{c}",
+                            "text": cell.text,
+                        }
+                    )
     return regions
 
 
@@ -86,9 +97,17 @@ def read(path: Path) -> dict:
         document = docx.Document(str(path))
         # a document element of another namespace has no body python-docx knows (R21b-5)
         body = getattr(document.element, "body", None)
-    except (ValueError, KeyError, OSError, zipfile.BadZipFile, PackageNotFoundError,
-            etree.LxmlError) as exc:
-        raise Unreadable(f"unreadable (python-docx: {exc.__class__.__name__}: {exc})") from exc
+    except (
+        ValueError,
+        KeyError,
+        OSError,
+        zipfile.BadZipFile,
+        PackageNotFoundError,
+        etree.LxmlError,
+    ) as exc:
+        raise Unreadable(
+            f"unreadable (python-docx: {exc.__class__.__name__}: {exc})"
+        ) from exc
     if body is None:
         raise Unreadable("unreadable (python-docx: no body in the document part)")
     return READER | {"regions": _regions(document, body)}

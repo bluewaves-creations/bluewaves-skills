@@ -27,8 +27,13 @@ import xlrd
 from readers import Unreadable, sheetml
 from readers.cells import STATES, Shape, letters, region, shown
 
-READER = {"reader": "xlrd", "engine": "xlrd", "version": xlrd.__version__, "lineage": "xlrd",
-          "abstains": ["formula"]}
+READER = {
+    "reader": "xlrd",
+    "engine": "xlrd",
+    "version": xlrd.__version__,
+    "lineage": "xlrd",
+    "abstains": ["formula"],
+}
 
 _ELAPSED = re.compile(r"\[(h+|m+|s+)\]", re.IGNORECASE)
 _MS = dt.timedelta(milliseconds=1)
@@ -43,21 +48,26 @@ def _ms(value: dt.datetime) -> dt.datetime:
 class _Book:
     def __init__(self, path: Path) -> None:
         try:
-            self._book = xlrd.open_workbook(str(path), formatting_info=True, on_demand=True)
+            self._book = xlrd.open_workbook(
+                str(path), formatting_info=True, on_demand=True
+            )
         except Exception as exc:  # noqa: BLE001 — any failure inside xlrd is the file's
             if "encrypted" in str(exc).lower():
                 raise Unreadable("encrypted") from exc
             raise Unreadable(f"unreadable ({exc.__class__.__name__}: {exc})") from exc
         self.names: list[str] = self._book.sheet_names()
         # what a reading says of the whole workbook: its date system (C95)
-        self.found: dict[str, object] = {"date1904": True} if self._book.datemode == 1 else {}
+        self.found: dict[str, object] = (
+            {"date1904": True} if self._book.datemode == 1 else {}
+        )
 
     def _sheet(self, name: str):
         try:
             return self._book.sheet_by_name(name)
         except Exception as exc:  # noqa: BLE001 — any failure inside xlrd is the file's
-            raise Unreadable(f"unreadable (sheet {name!r}: "
-                             f"{exc.__class__.__name__}: {exc})") from exc
+            raise Unreadable(
+                f"unreadable (sheet {name!r}: {exc.__class__.__name__}: {exc})"
+            ) from exc
 
     def _format(self, xf_index: int) -> str:
         xf = self._book.xf_list[xf_index]
@@ -74,8 +84,12 @@ class _Book:
             return serial
         # the 1900 system has no day 0; the 1904 one's is a day only a
         # format printing one shows (R15-7)
-        if 0 <= serial < 1 and (self._book.datemode == 0 or not sheetml.date_kind(code).day):
-            return (dt.datetime.min + dt.timedelta(milliseconds=round(serial * 86_400_000))).time()
+        if 0 <= serial < 1 and (
+            self._book.datemode == 0 or not sheetml.date_kind(code).day
+        ):
+            return (
+                dt.datetime.min + dt.timedelta(milliseconds=round(serial * 86_400_000))
+            ).time()
         try:
             return _ms(xlrd.xldate_as_datetime(serial, self._book.datemode))
         except (xlrd.xldate.XLDateError, OverflowError, ValueError):
@@ -97,13 +111,18 @@ class _Book:
                     if cell.ctype == xlrd.XL_CELL_ERROR:
                         text = xlrd.error_text_from_code.get(cell.value)
                         if text is None:
-                            raise Unreadable(f"unreadable (cell {ref} holds error code "
-                                             f"{cell.value})")
+                            raise Unreadable(
+                                f"unreadable (cell {ref} holds error code {cell.value})"
+                            )
                         found.append(region(ref, "e", text, None, shows, indent))
                         continue
-                    value = (bool(cell.value) if cell.ctype == xlrd.XL_CELL_BOOLEAN
-                             else self._date(cell.value, cell.xf_index)
-                             if cell.ctype == xlrd.XL_CELL_DATE else cell.value)
+                    value = (
+                        bool(cell.value)
+                        if cell.ctype == xlrd.XL_CELL_BOOLEAN
+                        else self._date(cell.value, cell.xf_index)
+                        if cell.ctype == xlrd.XL_CELL_DATE
+                        else cell.value
+                    )
                     kind, text = shown(value)
                     found.append(region(ref, kind, text, None, shows, indent))
                 if found:
@@ -118,15 +137,25 @@ class _Book:
         try:
             state = STATES[sheet.visibility] if sheet.visibility in (0, 1, 2) else None
             if state is None:
-                raise Unreadable(f"unreadable (sheet {name!r} has visibility {sheet.visibility})")
-            return Shape(state,
-                         frozenset(r + 1 for r, info in sheet.rowinfo_map.items() if info.hidden),
-                         frozenset(c + 1 for c, info in sheet.colinfo_map.items() if info.hidden),
-                         # upper limits exclusive, zero-based: one-based and inclusive
-                         frozenset((rlo + 1, clo + 1, rhi, chi)
-                                   for rlo, rhi, clo, chi in sheet.merged_cells),
-                         # DEFAULTROWHEIGHT's fDyZero: a row with no ROW record is hidden
-                         default_rows="hidden" if sheet.default_row_hidden else "visible")
+                raise Unreadable(
+                    f"unreadable (sheet {name!r} has visibility {sheet.visibility})"
+                )
+            return Shape(
+                state,
+                frozenset(
+                    r + 1 for r, info in sheet.rowinfo_map.items() if info.hidden
+                ),
+                frozenset(
+                    c + 1 for c, info in sheet.colinfo_map.items() if info.hidden
+                ),
+                # upper limits exclusive, zero-based: one-based and inclusive
+                frozenset(
+                    (rlo + 1, clo + 1, rhi, chi)
+                    for rlo, rhi, clo, chi in sheet.merged_cells
+                ),
+                # DEFAULTROWHEIGHT's fDyZero: a row with no ROW record is hidden
+                default_rows="hidden" if sheet.default_row_hidden else "visible",
+            )
         finally:
             self._book.unload_sheet(name)
 

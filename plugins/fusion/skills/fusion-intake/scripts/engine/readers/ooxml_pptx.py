@@ -32,8 +32,12 @@ from pathlib import Path
 from readers import Unreadable
 from readers.sheetml import _broken, _part, _rels, _xml
 
-READER = {"reader": "own PresentationML", "engine": "ooxml-pptx", "version": "1",
-          "lineage": "ooxml-pptx"}
+READER = {
+    "reader": "own PresentationML",
+    "engine": "ooxml-pptx",
+    "version": "1",
+    "lineage": "ooxml-pptx",
+}
 
 _P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 _A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
@@ -53,8 +57,9 @@ class _Names:
 
     def __init__(self, root: ET.Element) -> None:
         strict = root.tag.startswith(_STRICT_P)
-        self.p, self.a, self.r = ((_STRICT_P, _STRICT_A, _STRICT_R) if strict
-                                  else (_P, _A, _R))
+        self.p, self.a, self.r = (
+            (_STRICT_P, _STRICT_A, _STRICT_R) if strict else (_P, _A, _R)
+        )
 
 
 def _placeholder(shape: ET.Element, n: _Names) -> str | None:
@@ -142,14 +147,25 @@ class _Slide:
             # §21.1.3.16: every grid column has its a:tc, a merged one's
             # continuation flagged — the cell is read where its merge starts
             for c, cell in enumerate(row.findall(f"{n.a}tc"), 1):
-                if cell.get("hMerge") in ("1", "true") or cell.get("vMerge") in ("1", "true"):
+                if cell.get("hMerge") in ("1", "true") or cell.get("vMerge") in (
+                    "1",
+                    "true",
+                ):
                     continue
                 body = cell.find(f"{n.a}txBody")
-                text = ("\n".join(_paragraph(p, n) for p in body.findall(f"{n.a}p"))
-                        if body is not None else "")
+                text = (
+                    "\n".join(_paragraph(p, n) for p in body.findall(f"{n.a}p"))
+                    if body is not None
+                    else ""
+                )
                 if text.strip():
-                    self.regions.append({"ref": f"{name}.r{r}c{c}", "role": f"cell r{r}c{c}",
-                                         "text": text})
+                    self.regions.append(
+                        {
+                            "ref": f"{name}.r{r}c{c}",
+                            "role": f"cell r{r}c{c}",
+                            "text": text,
+                        }
+                    )
 
 
 def _notes(root: ET.Element, n: _Names) -> list[dict]:
@@ -158,9 +174,15 @@ def _notes(root: ET.Element, n: _Names) -> list[dict]:
     for shape in tree.iter(f"{n.p}sp") if tree is not None else ():
         if _placeholder(shape, n) == "body":
             body = shape.find(f"{n.p}txBody")
-            texts = [_paragraph(p, n) for p in body.findall(f"{n.a}p")] if body is not None else []
-            return [{"ref": f"n{i}", "role": "paragraph", "text": t}
-                    for i, t in enumerate((t for t in texts if t.strip()), 1)]
+            texts = (
+                [_paragraph(p, n) for p in body.findall(f"{n.a}p")]
+                if body is not None
+                else []
+            )
+            return [
+                {"ref": f"n{i}", "role": "paragraph", "text": t}
+                for i, t in enumerate((t for t in texts if t.strip()), 1)
+            ]
     return []
 
 
@@ -172,8 +194,10 @@ def _slides(z: zipfile.ZipFile, presentation: str) -> Iterator[list[dict]]:
     for sld in listed if listed is not None else ():
         rid = sld.get(f"{n.r}id", "")
         if rid not in rels or rels[rid][1] not in z.NameToInfo:
-            raise Unreadable(f"unreadable (the presentation lists slide {rid!r}, which the "
-                             "package lacks)")
+            raise Unreadable(
+                f"unreadable (the presentation lists slide {rid!r}, which the "
+                "package lacks)"
+            )
         name = rels[rid][1]
         slide_root = _xml(_part(z, name), name)
         sn = _Names(slide_root)
@@ -181,7 +205,9 @@ def _slides(z: zipfile.ZipFile, presentation: str) -> Iterator[list[dict]]:
         tree = slide_root.find(f"{sn.p}cSld/{sn.p}spTree")
         if tree is not None:
             slide.tree(tree)
-        notes = next((p for t, p in _rels(z, name).values() if t.endswith("/notesSlide")), None)
+        notes = next(
+            (p for t, p in _rels(z, name).values() if t.endswith("/notesSlide")), None
+        )
         if notes is not None and notes in z.NameToInfo:
             notes_root = _xml(_part(z, notes), notes)
             slide.regions += _notes(notes_root, _Names(notes_root))
@@ -196,8 +222,9 @@ def read(path: Path) -> dict:
         # what zipfile raises on a file that is no zip, or a cut one
         raise _broken(exc, path.name) from exc
     with z:
-        office = next((p for t, p in _rels(z, "").values() if t.endswith("/officeDocument")),
-                      None)
+        office = next(
+            (p for t, p in _rels(z, "").values() if t.endswith("/officeDocument")), None
+        )
         if office is None or office not in z.NameToInfo:
             raise Unreadable("unreadable (no presentation in the package)")
         return READER | {"slides": list(_slides(z, office))}

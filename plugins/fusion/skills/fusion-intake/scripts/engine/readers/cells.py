@@ -52,8 +52,14 @@ def levels(raw: object) -> int:
         return 0
 
 
-def region(ref: str, kind: str | None, text: str, formula: str | None,
-           shows: str | None = None, indent: int = 0) -> dict:
+def region(
+    ref: str,
+    kind: str | None,
+    text: str,
+    formula: str | None,
+    shows: str | None = None,
+    indent: int = 0,
+) -> dict:
     """`shows`: one of FORMATS, or None for General and any other number.
     `indent`: the indent its style sets (ECMA-376 §18.8.1, one level three
     spaces wide), written only when there is one — a style says of a sheet's
@@ -83,6 +89,7 @@ class Shape(NamedTuple):
     rows they are. `default_rows` is `hidden` when every row the sheet does
     not list is hidden (`zeroHeight`): a part of its own, never a run of
     rows to the grid's end."""
+
     state: str = "visible"
     hidden_rows: frozenset[int] = frozenset()
     hidden_columns: frozenset[int] = frozenset()
@@ -111,16 +118,25 @@ def written(shape: Shape, rows: tuple[int, int] | None = None) -> dict:
     first, last = rows or (1, _MAX_ROW)
     hidden = spans(r for r in shape.hidden_rows if first <= r <= last)
     columns = spans(shape.hidden_columns, letters)
-    merges = [f"{letters(left)}{top}:{letters(right)}{bottom}"
-              for top, left, bottom, right in sorted(shape.merged) if first <= top <= last]
+    merges = [
+        f"{letters(left)}{top}:{letters(right)}{bottom}"
+        for top, left, bottom, right in sorted(shape.merged)
+        if first <= top <= last
+    ]
     longer = spans(r for r in shape.longer_rows if first <= r <= last)
     shorter = spans(r for r in shape.shorter_rows if first <= r <= last)
-    return (({} if shape.state == "visible" else {"state": shape.state})
-            | ({} if shape.default_rows == "visible" else {"default_rows": shape.default_rows})
-            | ({"hidden_rows": hidden} if hidden else {})
-            | ({"hidden_columns": columns} if columns else {})
-            | ({"merged": merges} if merges else {})
-            | ({"longer_rows": longer} if longer else {})
-            | ({"shorter_rows": shorter} if shorter else {})
-            # on every block: the reader cannot say which block holds them
-            | ({"unplaced": ["longer_rows", "shorter_rows"]} if shape.unplaced else {}))
+    return (
+        ({} if shape.state == "visible" else {"state": shape.state})
+        | (
+            {}
+            if shape.default_rows == "visible"
+            else {"default_rows": shape.default_rows}
+        )
+        | ({"hidden_rows": hidden} if hidden else {})
+        | ({"hidden_columns": columns} if columns else {})
+        | ({"merged": merges} if merges else {})
+        | ({"longer_rows": longer} if longer else {})
+        | ({"shorter_rows": shorter} if shorter else {})
+        # on every block: the reader cannot say which block holds them
+        | ({"unplaced": ["longer_rows", "shorter_rows"]} if shape.unplaced else {})
+    )

@@ -37,8 +37,12 @@ _PKG = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 _STRICT_MAIN = "{http://purl.oclc.org/ooxml/spreadsheetml/main}"
 _STRICT_REL = "http://purl.oclc.org/ooxml/officeDocument/relationships"
 
-READER = {"reader": "own SpreadsheetML", "engine": "sheetml", "version": "1",
-          "lineage": "sheetml"}
+READER = {
+    "reader": "own SpreadsheetML",
+    "engine": "sheetml",
+    "version": "1",
+    "lineage": "sheetml",
+}
 
 _REF = re.compile(r"([A-Z]{1,3})([0-9]+)")
 _MAX_COL, _MAX_ROW = 16_384, 1_048_576
@@ -111,6 +115,7 @@ _ELAPSED = re.compile(r"\[(h+|m+|s+)\]", re.IGNORECASE)
 class _Kind(NamedTuple):
     """What a number format prints: a date or time at all, a duration, and
     a calendar day (a year, a day, or a month's name or number)."""
+
     date: bool
     elapsed: bool
     day: bool
@@ -129,9 +134,14 @@ def _date_code(code: str) -> _Kind:
         return _NUMBER
     # AM/PM and A/P print the half of the day, not a month (RR15-4)
     first = re.sub(r"AM/PM|A/P", "", first, flags=re.IGNORECASE)
-    minutes = re.sub(r"(h+[^dmyhs]*)m+|m+([^dmyhs]*s)", r"\1\2", first, flags=re.IGNORECASE)
-    return _Kind(True, bool(_ELAPSED.search(first)),
-                 bool(re.search(r"[dym]", minutes, re.IGNORECASE)))
+    minutes = re.sub(
+        r"(h+[^dmyhs]*)m+|m+([^dmyhs]*s)", r"\1\2", first, flags=re.IGNORECASE
+    )
+    return _Kind(
+        True,
+        bool(_ELAPSED.search(first)),
+        bool(re.search(r"[dym]", minutes, re.IGNORECASE)),
+    )
 
 
 # the xls reader reads a format code's day by this same rule
@@ -161,16 +171,23 @@ class _Formats:
         self._indent: list[int] = []
         if styles is not None:
             for fmt in styles.iter(f"{main}numFmt"):
-                codes[_int(fmt.get("numFmtId"), "a number format id")] = fmt.get("formatCode", "")
+                codes[_int(fmt.get("numFmtId"), "a number format id")] = fmt.get(
+                    "formatCode", ""
+                )
             cell_xfs = styles.find(f"{main}cellXfs")
             if cell_xfs is not None:
-                xfs = [_int(xf.get("numFmtId", "0"), "a number format id")
-                       for xf in cell_xfs.findall(f"{main}xf")]
+                xfs = [
+                    _int(xf.get("numFmtId", "0"), "a number format id")
+                    for xf in cell_xfs.findall(f"{main}xf")
+                ]
                 # §18.8.1: an alignment's indent, in levels; openpyxl reads it whatever
                 # `applyAlignment` says, and so do we
-                self._indent = [levels(a.get("indent"))
-                                if (a := xf.find(f"{main}alignment")) is not None else 0
-                                for xf in cell_xfs.findall(f"{main}xf")]
+                self._indent = [
+                    levels(a.get("indent"))
+                    if (a := xf.find(f"{main}alignment")) is not None
+                    else 0
+                    for xf in cell_xfs.findall(f"{main}xf")
+                ]
         self._kind: list[_Kind] = []
         self._shows: list[str | None] = []
         for fid in xfs:
@@ -178,11 +195,22 @@ class _Formats:
                 self._kind.append(_date_code(codes[fid]))
                 self._shows.append(format_kind(codes[fid]))
             else:
-                kind = _Kind(fid in _DATE_IDS, fid in _ELAPSED_IDS,
-                             fid in _DATE_IDS and fid not in _TIME_IDS)
+                kind = _Kind(
+                    fid in _DATE_IDS,
+                    fid in _ELAPSED_IDS,
+                    fid in _DATE_IDS and fid not in _TIME_IDS,
+                )
                 self._kind.append(kind)
-                self._shows.append(_shows(kind) or ("percent" if fid in _PERCENT_IDS
-                                                    else "text" if fid in _TEXT_IDS else None))
+                self._shows.append(
+                    _shows(kind)
+                    or (
+                        "percent"
+                        if fid in _PERCENT_IDS
+                        else "text"
+                        if fid in _TEXT_IDS
+                        else None
+                    )
+                )
 
     def kind(self, style: int) -> _Kind:
         # a style past the list is the default: General
@@ -232,7 +260,8 @@ _TOKEN = re.compile(
     r"(?<![A-Za-z0-9_.])"
     r"(?:(?P<c1>\$?)(?P<col>[A-Z]{1,3})(?P<r1>\$?)(?P<row>[0-9]+)(?![A-Za-z0-9_(.!])"
     r"|(?P<a1>\$?)(?P<cola>[A-Z]{1,3}):(?P<a2>\$?)(?P<colb>[A-Z]{1,3})(?![A-Za-z0-9_(.!])"
-    r"|(?P<b1>\$?)(?P<rowa>[0-9]+):(?P<b2>\$?)(?P<rowb>[0-9]+)(?![A-Za-z0-9_(.!:]))")
+    r"|(?P<b1>\$?)(?P<rowa>[0-9]+):(?P<b2>\$?)(?P<rowb>[0-9]+)(?![A-Za-z0-9_(.!:]))"
+)
 
 
 def _moved(fixed: str, value: int, by: int, limit: int) -> int | None:
@@ -245,12 +274,19 @@ def _shift_refs(part: str, drow: int, dcol: int) -> str:
         if m["col"]:
             c = _moved(m["c1"], col_number(m["col"]), dcol, _MAX_COL)
             r = _moved(m["r1"], int(m["row"]), drow, _MAX_ROW)
-            return "#REF!" if c is None or r is None else f"{m['c1']}{col_letters(c)}{m['r1']}{r}"
+            return (
+                "#REF!"
+                if c is None or r is None
+                else f"{m['c1']}{col_letters(c)}{m['r1']}{r}"
+            )
         if m["cola"]:
             a = _moved(m["a1"], col_number(m["cola"]), dcol, _MAX_COL)
             b = _moved(m["a2"], col_number(m["colb"]), dcol, _MAX_COL)
-            return ("#REF!" if a is None or b is None
-                    else f"{m['a1']}{col_letters(a)}:{m['a2']}{col_letters(b)}")
+            return (
+                "#REF!"
+                if a is None or b is None
+                else f"{m['a1']}{col_letters(a)}:{m['a2']}{col_letters(b)}"
+            )
         a = _moved(m["b1"], int(m["rowa"]), drow, _MAX_ROW)
         b = _moved(m["b2"], int(m["rowb"]), drow, _MAX_ROW)
         return "#REF!" if a is None or b is None else f"{m['b1']}{a}:{m['b2']}{b}"
@@ -279,6 +315,7 @@ def shift(formula: str, drow: int, dcol: int) -> str:
 
 # --- the package -------------------------------------------------------------
 
+
 def _int(raw: str | None, what: str) -> int:
     try:
         return int(raw or "")
@@ -291,6 +328,7 @@ def _int(raw: str | None, what: str) -> int:
 # LookupError, a part the package lacks a KeyError): any of it is the
 # file's fault. Our own code runs outside them, so a fault of ours still
 # crashes visibly (the batch-13 rule, R13-15 and R13-22).
+
 
 def _broken(exc: Exception, name: str) -> Unreadable:
     if isinstance(exc, KeyError):
@@ -323,8 +361,11 @@ def _rels(z: zipfile.ZipFile, part: str) -> dict[str, tuple[str, str]]:
         target = rel.get("Target", "")
         if rel.get("TargetMode") == "External":
             continue
-        resolved = (target.lstrip("/") if target.startswith("/")
-                    else posixpath.normpath(posixpath.join(folder, target)))
+        resolved = (
+            target.lstrip("/")
+            if target.startswith("/")
+            else posixpath.normpath(posixpath.join(folder, target))
+        )
         out[rel.get("Id", "")] = (rel.get("Type", ""), resolved)
     return out
 
@@ -333,7 +374,9 @@ def _text(node: ET.Element, main: str) -> str:
     """A string item's text: its `t`, or its rich runs' `t` joined; a
     phonetic guide (`rPh`) is a reading aid, never part of the text."""
     parts = [t.text or "" for t in node.findall(f"{main}t")]
-    parts += [t.text or "" for r in node.findall(f"{main}r") for t in r.findall(f"{main}t")]
+    parts += [
+        t.text or "" for r in node.findall(f"{main}r") for t in r.findall(f"{main}t")
+    ]
     return unescape("".join(parts))
 
 
@@ -372,7 +415,9 @@ class _Workbook:
 
     def _open(self) -> None:
         root_rels = _rels(self.zip, "")
-        office = next((p for t, p in root_rels.values() if t.endswith("/officeDocument")), None)
+        office = next(
+            (p for t, p in root_rels.values() if t.endswith("/officeDocument")), None
+        )
         if office is None:
             raise Unreadable("unreadable (no workbook in the package)")
         wb = _xml(_part(self.zip, office), office)
@@ -380,13 +425,19 @@ class _Workbook:
         r_id = "{" + _STRICT_REL + "}id" if self.main == _STRICT_MAIN else _R_ID
         rels = _rels(self.zip, office)
         pr = wb.find(f"{self.main}workbookPr")
-        self.date1904 = pr is not None and pr.get("date1904", "").lower() in ("1", "true")
+        self.date1904 = pr is not None and pr.get("date1904", "").lower() in (
+            "1",
+            "true",
+        )
         # what a reading says of the whole workbook: its date system (C95)
         self.found: dict[str, object] = {"date1904": True} if self.date1904 else {}
         by_type = {t.rsplit("/", 1)[-1]: p for t, p in rels.values()}
         self.formats = _Formats(
             _xml(_part(self.zip, by_type["styles"]), by_type["styles"])
-            if "styles" in by_type else None, self.main)
+            if "styles" in by_type
+            else None,
+            self.main,
+        )
         self.strings = _strings(self.zip, by_type.get("sharedStrings"), self.main)
         self.sheets: list[tuple[str, str | None]] = []
         self.states: dict[str, str] = {}
@@ -398,7 +449,9 @@ class _Workbook:
                 raise Unreadable(f"unreadable (two sheets named {name!r})")
             state = s.get("state", "visible")
             if state not in STATES:
-                raise Unreadable(f"unreadable (sheet {name!r} has an unknown state {state!r})")
+                raise Unreadable(
+                    f"unreadable (sheet {name!r} has an unknown state {state!r})"
+                )
             self.states[name] = state
             # a chartsheet has no cells: it is listed, and reads empty
             self.sheets.append((name, part if kind.endswith("/worksheet") else None))
@@ -426,7 +479,11 @@ class _Workbook:
                 if node.tag == f"{main}sheetData":
                     data = node
                 elif node.tag == f"{main}row":
-                    row = _int(node.get("r"), "a row number") if node.get("r") else row + 1
+                    row = (
+                        _int(node.get("r"), "a row number")
+                        if node.get("r")
+                        else row + 1
+                    )
                     col = 0
                     found = []
                 continue
@@ -479,26 +536,43 @@ class _Workbook:
                 if _true(node.get("hidden")):
                     if not 1 <= row <= _MAX_ROW:
                         # kept, it would make a block off the grid (R14-11)
-                        raise Unreadable(f"unreadable (hidden row {row} lies off the grid)")
+                        raise Unreadable(
+                            f"unreadable (hidden row {row} lies off the grid)"
+                        )
                     rows.add(row)
             elif node.tag == f"{main}sheetFormatPr" and _true(node.get("zeroHeight")):
                 # every row not listed is hidden; a listed row by its own `hidden`
                 default = "hidden"
             elif node.tag == f"{main}col" and _true(node.get("hidden")):
-                low, high = (_int(node.get(k), "a column number") for k in ("min", "max"))
+                low, high = (
+                    _int(node.get(k), "a column number") for k in ("min", "max")
+                )
                 if not 1 <= low <= high <= _MAX_COL:
-                    raise Unreadable(f"unreadable (columns {low}–{high} lie off the grid)")
+                    raise Unreadable(
+                        f"unreadable (columns {low}–{high} lie off the grid)"
+                    )
                 columns.update(range(low, high + 1))
             elif node.tag == f"{main}mergeCell":
                 merged.add(_merge(node.get("ref", "")))
-        return Shape(state, frozenset(rows), frozenset(columns), frozenset(merged),
-                     default_rows=default)
+        return Shape(
+            state,
+            frozenset(rows),
+            frozenset(columns),
+            frozenset(merged),
+            default_rows=default,
+        )
 
     def close(self) -> None:
         self.zip.close()
 
-    def _formula(self, f: ET.Element, ref: str, row: int, col: int,
-                 shared: dict[str, tuple[str, int, int]]) -> str:
+    def _formula(
+        self,
+        f: ET.Element,
+        ref: str,
+        row: int,
+        col: int,
+        shared: dict[str, tuple[str, int, int]],
+    ) -> str:
         kind = f.get("t", "normal")
         text = f.text or ""
         if kind == "dataTable":
@@ -511,12 +585,20 @@ class _Workbook:
             shared[si] = (text, row, col)
             return "=" + text
         if si not in shared:
-            raise Unreadable(f"unreadable (cell {ref} fills a shared formula never given)")
+            raise Unreadable(
+                f"unreadable (cell {ref} fills a shared formula never given)"
+            )
         master, mrow, mcol = shared[si]
         return "=" + shift(master, row - mrow, col - mcol)
 
-    def _cell(self, node: ET.Element, ref: str, row: int, col: int,
-              shared: dict[str, tuple[str, int, int]]) -> dict | None:
+    def _cell(
+        self,
+        node: ET.Element,
+        ref: str,
+        row: int,
+        col: int,
+        shared: dict[str, tuple[str, int, int]],
+    ) -> dict | None:
         main = self.main
         t = node.get("t", "n")
         f = node.find(f"{main}f")
@@ -528,15 +610,25 @@ class _Workbook:
         if t == "inlineStr":
             inline = node.find(f"{main}is")
             if inline is None:
-                return None if formula is None else region(ref, None, "", formula, shows, indent)
+                return (
+                    None
+                    if formula is None
+                    else region(ref, None, "", formula, shows, indent)
+                )
             return region(ref, "s", _text(inline, main), formula, shows, indent)
         if raw is None or (raw == "" and t not in ("str", "s")):
             # no stored value: a formula never calculated, or a styled empty cell
-            return None if formula is None else region(ref, None, "", formula, shows, indent)
+            return (
+                None
+                if formula is None
+                else region(ref, None, "", formula, shows, indent)
+            )
         if t == "s":
             i = _int(raw, "a shared string index")
             if not 0 <= i < len(self.strings):
-                raise Unreadable(f"unreadable (cell {ref} names string {i} of {len(self.strings)})")
+                raise Unreadable(
+                    f"unreadable (cell {ref} names string {i} of {len(self.strings)})"
+                )
             kind, text = "s", self.strings[i]
         elif t == "str":
             kind, text = "s", unescape(raw)
@@ -550,14 +642,20 @@ class _Workbook:
             try:
                 kind, text = shown(dt.datetime.fromisoformat(raw))
             except ValueError as exc:
-                raise Unreadable(f"unreadable (cell {ref} holds {raw!r} as a date)") from exc
+                raise Unreadable(
+                    f"unreadable (cell {ref} holds {raw!r} as a date)"
+                ) from exc
         elif t == "n":
             try:
                 number = float(raw)
             except ValueError as exc:
-                raise Unreadable(f"unreadable (cell {ref} holds {raw!r} as a number)") from exc
+                raise Unreadable(
+                    f"unreadable (cell {ref} holds {raw!r} as a number)"
+                ) from exc
             fmt = self.formats.kind(style)
-            kind, text = shown(_date(number, self.date1904, fmt) if fmt.date else number)
+            kind, text = shown(
+                _date(number, self.date1904, fmt) if fmt.date else number
+            )
         else:
             raise Unreadable(f"unreadable (cell {ref} has an unknown type {t!r})")
         return region(ref, kind, text, formula, shows, indent)
@@ -576,6 +674,9 @@ def open_book(path: Path) -> Iterator[_Workbook]:
 def read(path: Path) -> dict[str, dict]:
     """Every sheet's reading whole, by name, in workbook order."""
     with open_book(path) as book:
-        return {name: READER | book.found
-                | {"regions": [c for _, row in book.rows(name) for c in row]}
-                for name in book.names}
+        return {
+            name: READER
+            | book.found
+            | {"regions": [c for _, row in book.rows(name) for c in row]}
+            for name in book.names
+        }

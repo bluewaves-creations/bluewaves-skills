@@ -12,14 +12,23 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-SCRIPTS_DIR = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
-              / "scripts" / "engine")
+SCRIPTS_DIR = (
+    Path(__file__).resolve().parents[5]
+    / "plugins"
+    / "fusion"
+    / "skills"
+    / "fusion-intake"
+    / "scripts"
+    / "engine"
+)
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import read  # noqa: E402
 from readers import apple_vision, textlayer  # noqa: E402
 
-needs_mac = pytest.mark.skipif(not apple_vision.is_mac(), reason="Apple Vision needs macOS")
+needs_mac = pytest.mark.skipif(
+    not apple_vision.is_mac(), reason="Apple Vision needs macOS"
+)
 
 WORD = "Métropole"
 
@@ -37,10 +46,13 @@ def _pdf(path: Path, pages: list[list[tuple[float, float, str]]]) -> Path:
 
 @pytest.fixture
 def two_page_pdf(tmp_path):
-    return _pdf(tmp_path / "two.pdf", [
-        [(60, 120, WORD), (60, 700, "Total -4,9 %")],
-        [(300, 400, "Page deux")],
-    ])
+    return _pdf(
+        tmp_path / "two.pdf",
+        [
+            [(60, 120, WORD), (60, 700, "Total -4,9 %")],
+            [(300, 400, "Page deux")],
+        ],
+    )
 
 
 def _iou(a, b) -> float:
@@ -127,22 +139,32 @@ class TestReadingsRecord:
                     assert set(g) == {"bbox", "text"}
 
     @needs_mac
-    def test_on_this_mac_every_page_has_two_lineages(self, two_page_pdf, tmp_path, capsys):
+    def test_on_this_mac_every_page_has_two_lineages(
+        self, two_page_pdf, tmp_path, capsys
+    ):
         out = tmp_path / "r.json"
         self._run(["--input", str(two_page_pdf), "--out", str(out)], capsys)
         rec = read.load_record(out)
         for u in rec["units"]:
-            assert sorted(r["lineage"] for r in u["readings"]) == ["apple-vision-ocr", "pdf-text"]
+            assert sorted(r["lineage"] for r in u["readings"]) == [
+                "apple-vision-ocr",
+                "pdf-text",
+            ]
 
-    def test_off_mac_one_reading_and_silence(self, two_page_pdf, tmp_path, capsys, monkeypatch):
+    def test_off_mac_one_reading_and_silence(
+        self, two_page_pdf, tmp_path, capsys, monkeypatch
+    ):
         monkeypatch.setattr(apple_vision, "is_mac", lambda: False)
         out = tmp_path / "r.json"
-        code, streams = self._run(["--input", str(two_page_pdf), "--out", str(out)], capsys)
+        code, streams = self._run(
+            ["--input", str(two_page_pdf), "--out", str(out)], capsys
+        )
         assert code == 0
         assert streams.out == "" and streams.err == ""
         rec = read.load_record(out)
-        assert all([r["lineage"] for r in u["readings"]] == ["pdf-text"] for u in rec["units"])
-
+        assert all(
+            [r["lineage"] for r in u["readings"]] == ["pdf-text"] for u in rec["units"]
+        )
 
     def test_a_type_without_a_reader_is_refused_by_name(self, tmp_path, capsys):
         src = tmp_path / "interview.m4a"
@@ -175,7 +197,9 @@ class TestReadingsRecord:
         assert "Traceback" not in streams.err
         assert not out.exists()
 
-    def test_a_page_no_reader_could_read_is_still_listed(self, tmp_path, capsys, monkeypatch):
+    def test_a_page_no_reader_could_read_is_still_listed(
+        self, tmp_path, capsys, monkeypatch
+    ):
         monkeypatch.setattr(apple_vision, "is_mac", lambda: False)
         pdf = _pdf(tmp_path / "blank.pdf", [[(60, 120, "x")], []])
         out = tmp_path / "r.json"
@@ -183,9 +207,14 @@ class TestReadingsRecord:
         units = read.load_record(out)["units"]
         assert [(u["id"], len(u["readings"])) for u in units] == [("p1", 1), ("p2", 0)]
 
-    def test_the_hash_is_the_source_bytes_and_no_temp_file_remains(self, two_page_pdf, tmp_path, capsys):
+    def test_the_hash_is_the_source_bytes_and_no_temp_file_remains(
+        self, two_page_pdf, tmp_path, capsys
+    ):
         out = tmp_path / "r.json"
         self._run(["--input", str(two_page_pdf), "--out", str(out)], capsys)
         rec = read.load_record(out)
-        assert rec["source"]["sha256"] == hashlib.sha256(two_page_pdf.read_bytes()).hexdigest()
+        assert (
+            rec["source"]["sha256"]
+            == hashlib.sha256(two_page_pdf.read_bytes()).hexdigest()
+        )
         assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []

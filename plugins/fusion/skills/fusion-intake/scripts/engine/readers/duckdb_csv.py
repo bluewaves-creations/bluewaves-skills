@@ -48,8 +48,13 @@ import duckdb
 from readers import Unreadable, label, picks
 from readers.cells import Shape, letters, region
 
-READER = {"reader": "duckdb", "engine": "duckdb", "version": duckdb.__version__,
-          "lineage": "duckdb", "decoder": f"charset-normalizer {charset_normalizer.__version__}"}
+READER = {
+    "reader": "duckdb",
+    "engine": "duckdb",
+    "version": duckdb.__version__,
+    "lineage": "duckdb",
+    "decoder": f"charset-normalizer {charset_normalizer.__version__}",
+}
 
 _MAX_COL, _MAX_ROW = 16_384, 1_048_576
 # what charset-normalizer is shown: enough text to tell, cut on a line
@@ -74,17 +79,23 @@ def _line_end(head: bytes, data: bytes) -> int | None:
     wide = head[2::4].count(0) * 2 > len(head[2::4])
     at = len(head)
     while (at := head.rfind(b"\n", 0, at)) >= 0:
-        if at % 4 == 0 and data[at + 1:at + 4] == b"\0\0\0":
+        if at % 4 == 0 and data[at + 1 : at + 4] == b"\0\0\0":
             return at + 4
-        if (wide and at % 4 == 0 and len(data) > at + 3 and data[at + 1] == 0
-                and data[at + 3] == 0 and 1 <= data[at + 2] <= 16):
+        if (
+            wide
+            and at % 4 == 0
+            and len(data) > at + 3
+            and data[at + 1] == 0
+            and data[at + 3] == 0
+            and 1 <= data[at + 2] <= 16
+        ):
             # UTF-32 LE's U+X000A (`0A 00 0X 00`, X a plane from 1 to 16:
             # U+2000A among them) is a character, not UTF-16's newline
             # before a control or a tab (RR15c-2); `0A 00 41 00` is `\nA`
             continue
-        if at % 2 == 0 and data[at + 1:at + 2] == b"\0":
+        if at % 2 == 0 and data[at + 1 : at + 2] == b"\0":
             return at + 2
-        if at % 2 and head[at - 1:at] == b"\0" or bare:
+        if at % 2 and head[at - 1 : at] == b"\0" or bare:
             return at + 1
     return None
 
@@ -105,8 +116,16 @@ def _sample(path: Path) -> bytes:
 # the encodings charset-normalizer may find: a file that is no UTF has a
 # code page no byte tells, which judgment picks (ruled, review R15-1) —
 # asked freely, it read a cp1252 French file as Mac Iceland
-_UTF = ["ascii", "utf_8", "utf_16", "utf_16_le", "utf_16_be", "utf_32", "utf_32_le",
-        "utf_32_be"]
+_UTF = [
+    "ascii",
+    "utf_8",
+    "utf_16",
+    "utf_16_le",
+    "utf_16_be",
+    "utf_32",
+    "utf_32_le",
+    "utf_32_be",
+]
 _JUDGED = "no UTF reads it: a code page no byte tells, which waits for judgment"
 
 
@@ -120,7 +139,11 @@ def _codec(path: Path) -> tuple[str, str]:
         raise Unreadable(f"unreadable ({_JUDGED})")
     # an ASCII sample is UTF-8's: a later accent must decode as UTF-8 (R15-5)
     found = "utf_8" if best.encoding == "ascii" else best.encoding
-    if found.startswith(("utf_16", "utf_32")) and not best.bom and b"\0" not in _sample(path):
+    if (
+        found.startswith(("utf_16", "utf_32"))
+        and not best.bom
+        and b"\0" not in _sample(path)
+    ):
         # a delimiter or a newline in UTF-16 or UTF-32 holds a zero byte: a
         # short single-byte file read as UTF-16 holds none (RR15b-6)
         raise Unreadable(f"unreadable ({_JUDGED})")
@@ -149,10 +172,17 @@ def _transcode(path: Path, codec: str, out: Path, picked: bool = False) -> bool:
                 done += len(chunk)
             held, _ = _written(dst, decoder.decode(b"", final=True), held, tail)
         except UnicodeDecodeError as exc:
-            raise Unreadable(f"unreadable ({codec}, " + (
-                "the code page picked, fails at " if picked else
-                "which charset-normalizer found, fails at ")
-                + f"byte {done + exc.start}" + ("" if picked else f": {_JUDGED}") + ")") from exc
+            raise Unreadable(
+                f"unreadable ({codec}, "
+                + (
+                    "the code page picked, fails at "
+                    if picked
+                    else "which charset-normalizer found, fails at "
+                )
+                + f"byte {done + exc.start}"
+                + ("" if picked else f": {_JUDGED}")
+                + ")"
+            ) from exc
     return held
 
 
@@ -165,18 +195,23 @@ def _scan(width: int, rejects: bool, nulls: bool = True) -> str:
     """`nulls`: an empty field reads null, as padding does; otherwise only
     padding does."""
     columns = "{" + ", ".join(f"'c{i}': 'VARCHAR'" for i in range(1, width + 1)) + "}"
-    return (f"read_csv($path, auto_detect=false, columns={columns}, delim=$delim, "
-            "quote=$quote, escape=$escape, header=false, skip=0, encoding='utf-8', "
-            "null_padding=true, parallel=false, strict_mode=true"
-            + ("" if nulls else f", nullstr='{_ABSENT}', allow_quoted_nulls=false")
-            + (", store_rejects=true" if rejects else "") + ")")
+    return (
+        f"read_csv($path, auto_detect=false, columns={columns}, delim=$delim, "
+        "quote=$quote, escape=$escape, header=false, skip=0, encoding='utf-8', "
+        "null_padding=true, parallel=false, strict_mode=true"
+        + ("" if nulls else f", nullstr='{_ABSENT}', allow_quoted_nulls=false")
+        + (", store_rejects=true" if rejects else "")
+        + ")"
+    )
 
 
 def _duckdb(what: str, run):
     try:
         return run()
     except duckdb.Error as exc:
-        raise Unreadable(f"unreadable (DuckDB {what}: {str(exc).splitlines()[0]})") from exc
+        raise Unreadable(
+            f"unreadable (DuckDB {what}: {str(exc).splitlines()[0]})"
+        ) from exc
 
 
 class _File:
@@ -211,19 +246,29 @@ class _File:
             try:
                 told = ", delim=$told" if "delimiter" in given else ""
                 params = self._params | ({"told": given["delimiter"]} if told else {})
-                delim, quote, escape, columns = _duckdb("sniffs no dialect", lambda: con.execute(
-                    "SELECT Delimiter, Quote, Escape, Columns FROM sniff_csv($path, "
-                    f"ignore_errors=true, header=false, skip=0, sample_size=-1{told})",
-                    params).fetchone())
+                delim, quote, escape, columns = _duckdb(
+                    "sniffs no dialect",
+                    lambda: con.execute(
+                        "SELECT Delimiter, Quote, Escape, Columns FROM sniff_csv($path, "
+                        f"ignore_errors=true, header=false, skip=0, sample_size=-1{told})",
+                        params,
+                    ).fetchone(),
+                )
             finally:
                 con.close()
-            self._params |= {"delim": _option(delim), "quote": _option(quote),
-                             "escape": _option(escape)}
+            self._params |= {
+                "delim": _option(delim),
+                "quote": _option(quote),
+                "escape": _option(escape),
+            }
             # one column stays one: a blank line is then its empty value
-            self._width = self._widened(1 if len(columns) == 1 else
-                                        min(max(2 * len(columns), _WIDE), _MAX_COL))
-        self.found: dict[str, object] = {"encoding": found,
-                                         "delimiter": self._params.get("delim", ",")}
+            self._width = self._widened(
+                1 if len(columns) == 1 else min(max(2 * len(columns), _WIDE), _MAX_COL)
+            )
+        self.found: dict[str, object] = {
+            "encoding": found,
+            "delimiter": self._params.get("delim", ","),
+        }
         if given:
             self.found["told"] = [label(kind, value) for kind, value in given.items()]
 
@@ -232,10 +277,16 @@ class _File:
         number, with why)."""
         con = duckdb.connect()
         try:
-            (count,) = _duckdb("cannot read it", lambda: con.execute(
-                f"SELECT count(*) FROM {_scan(width, rejects=True)}", self._params).fetchone())
-            rejected = con.execute("SELECT line, first(error_type ORDER BY column_idx) "
-                                   "FROM reject_errors GROUP BY line ORDER BY line").fetchall()
+            (count,) = _duckdb(
+                "cannot read it",
+                lambda: con.execute(
+                    f"SELECT count(*) FROM {_scan(width, rejects=True)}", self._params
+                ).fetchone(),
+            )
+            rejected = con.execute(
+                "SELECT line, first(error_type ORDER BY column_idx) "
+                "FROM reject_errors GROUP BY line ORDER BY line"
+            ).fetchall()
         finally:
             con.close()
         return count, dict(rejected)
@@ -245,15 +296,22 @@ class _File:
         rejects makes it abstain, saying which and why."""
         while True:
             self._count, rejected = self._rejected(width)
-            other = [(line, kind) for line, kind in rejected.items()
-                     if kind != "TOO MANY COLUMNS"]
+            other = [
+                (line, kind)
+                for line, kind in rejected.items()
+                if kind != "TOO MANY COLUMNS"
+            ]
             if other:
                 line, kind = other[0]
-                raise Unreadable(f"unreadable (DuckDB rejects record {line}: {kind.lower()})")
+                raise Unreadable(
+                    f"unreadable (DuckDB rejects record {line}: {kind.lower()})"
+                )
             if not rejected:
                 return width
             if width >= _MAX_COL:
-                raise Unreadable(f"unreadable (a row lies past a sheet's {_MAX_COL:,} columns)")
+                raise Unreadable(
+                    f"unreadable (a row lies past a sheet's {_MAX_COL:,} columns)"
+                )
             width = min(width * 2, _MAX_COL)
 
     def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
@@ -262,17 +320,26 @@ class _File:
             return
         con = duckdb.connect()
         try:
-            result = _duckdb("cannot read it", lambda: con.execute(
-                f"SELECT * FROM {_scan(self._width, rejects=False)}", self._params))
+            result = _duckdb(
+                "cannot read it",
+                lambda: con.execute(
+                    f"SELECT * FROM {_scan(self._width, rejects=False)}", self._params
+                ),
+            )
             row = 0
             while batch := _duckdb("cannot read it", lambda: result.fetchmany(_FETCH)):
                 for values in batch:
                     row += 1
                     if row > _MAX_ROW:
-                        raise Unreadable(f"unreadable (row {row} lies past a sheet's "
-                                         f"{_MAX_ROW:,} rows)")
-                    found = [region(f"{letters(c)}{row}", "s", value, None)
-                             for c, value in enumerate(values, 1) if value]
+                        raise Unreadable(
+                            f"unreadable (row {row} lies past a sheet's "
+                            f"{_MAX_ROW:,} rows)"
+                        )
+                    found = [
+                        region(f"{letters(c)}{row}", "s", value, None)
+                        for c, value in enumerate(values, 1)
+                        if value
+                    ]
                     if found:
                         yield row, found
         finally:
@@ -291,15 +358,22 @@ class _File:
             return Shape(unplaced=True)
         con = duckdb.connect()
         try:
-            result = _duckdb("cannot read it", lambda: con.execute(
-                f"SELECT * FROM {_scan(self._width, rejects=False, nulls=False)}", self._params))
+            result = _duckdb(
+                "cannot read it",
+                lambda: con.execute(
+                    f"SELECT * FROM {_scan(self._width, rejects=False, nulls=False)}",
+                    self._params,
+                ),
+            )
             row, width, longer, shorter = 0, 0, set(), set()
             while batch := _duckdb("cannot read it", lambda: result.fetchmany(_FETCH)):
                 for values in batch:
                     row += 1
                     if row == 1:
-                        width = max((c for c, v in enumerate(values, 1) if v is not None),
-                                    default=0)
+                        width = max(
+                            (c for c, v in enumerate(values, 1) if v is not None),
+                            default=0,
+                        )
                     elif width and values[width - 1] is None:
                         shorter.add(row)
                     elif any(values[width:]):

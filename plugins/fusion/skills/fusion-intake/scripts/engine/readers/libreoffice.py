@@ -27,7 +27,9 @@ def available() -> bool:
 def _soffice() -> str:
     exe = shutil.which("soffice") or shutil.which("libreoffice")
     if exe is None:
-        raise Unreadable("unreadable (LibreOffice is not installed: no soffice on PATH)")
+        raise Unreadable(
+            "unreadable (LibreOffice is not installed: no soffice on PATH)"
+        )
     return exe
 
 
@@ -48,9 +50,21 @@ def convert(path: Path, out: Path, to: str) -> Path:
     exe = _soffice()
     profile = out / "profile"
     try:
-        run = subprocess.run([exe, f"-env:UserInstallation={profile.as_uri()}", "--headless",
-                              "--convert-to", to, "--outdir", str(out), str(path)],
-                             capture_output=True, text=True, timeout=_TIMEOUT)
+        run = subprocess.run(
+            [
+                exe,
+                f"-env:UserInstallation={profile.as_uri()}",
+                "--headless",
+                "--convert-to",
+                to,
+                "--outdir",
+                str(out),
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=_TIMEOUT,
+        )
     except subprocess.TimeoutExpired as exc:
         raise Unreadable(f"unreadable (LibreOffice took over {_TIMEOUT} s)") from exc
     written = out / f"{path.stem}.{to}"

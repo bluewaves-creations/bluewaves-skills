@@ -28,12 +28,23 @@ def read_pdf(path: Path) -> dict[int, dict]:
                 text = text.strip()
                 if kind != 0 or not text:
                     continue
-                regions.append({
-                    "bbox": clamp_box((x0 - rect.x0) / rect.width, (y0 - rect.y0) / rect.height,
-                                      (x1 - rect.x0) / rect.width, (y1 - rect.y0) / rect.height),
-                    "text": text,
-                })
+                regions.append(
+                    {
+                        "bbox": clamp_box(
+                            (x0 - rect.x0) / rect.width,
+                            (y0 - rect.y0) / rect.height,
+                            (x1 - rect.x0) / rect.width,
+                            (y1 - rect.y0) / rect.height,
+                        ),
+                        "text": text,
+                    }
+                )
             if regions:
-                out[number] = {"reader": READER, "engine": ENGINE, "version": pymupdf.VersionBind,
-                               "lineage": LINEAGE, "regions": regions}
+                out[number] = {
+                    "reader": READER,
+                    "engine": ENGINE,
+                    "version": pymupdf.VersionBind,
+                    "lineage": LINEAGE,
+                    "regions": regions,
+                }
     return out

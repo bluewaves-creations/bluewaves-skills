@@ -37,14 +37,27 @@ def read(path: Path) -> dict[int, dict]:
     out: dict[int, dict] = {}
     with open_source(path) as source:
         for number in range(1, len(source) + 1):
-            lines = ocrmac.text_from_image(source.picture(number, DPI), recognition_level="accurate",
-                                           language_preference=LANGUAGES)
+            lines = ocrmac.text_from_image(
+                source.picture(number, DPI),
+                recognition_level="accurate",
+                language_preference=LANGUAGES,
+            )
             regions = []
             for text, _confidence, (x, y, w, h) in lines:
                 text = text.strip()
                 if text:
-                    regions.append({"bbox": clamp_box(x, 1.0 - y - h, x + w, 1.0 - y), "text": text})
+                    regions.append(
+                        {
+                            "bbox": clamp_box(x, 1.0 - y - h, x + w, 1.0 - y),
+                            "text": text,
+                        }
+                    )
             if regions:
-                out[number] = {"reader": READER, "engine": ENGINE, "version": version,
-                               "lineage": LINEAGE, "regions": regions}
+                out[number] = {
+                    "reader": READER,
+                    "engine": ENGINE,
+                    "version": version,
+                    "lineage": LINEAGE,
+                    "regions": regions,
+                }
     return out

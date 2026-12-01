@@ -37,8 +37,12 @@ from pathlib import Path
 from readers import NotAPick, Unreadable, label, picks
 from readers.cells import Shape, letters, region
 
-READER = {"reader": "own delimited", "engine": "delimited", "version": "1",
-          "lineage": "delimited"}
+READER = {
+    "reader": "own delimited",
+    "engine": "delimited",
+    "version": "1",
+    "lineage": "delimited",
+}
 
 # what a delimiter can be: a comma, a semicolon (a comma-decimal locale's
 # csv), a tab and a pipe
@@ -49,9 +53,13 @@ _MAX_COL, _MAX_ROW = 16_384, 1_048_576
 _SAMPLE = 1 << 16
 _CHUNK = 1 << 20
 # UTF-32's marks come first: UTF-32 LE's begins with UTF-16 LE's
-_BOMS = ((codecs.BOM_UTF32_LE, "utf-32-le"), (codecs.BOM_UTF32_BE, "utf-32-be"),
-         (codecs.BOM_UTF8, "utf-8"), (codecs.BOM_UTF16_LE, "utf-16-le"),
-         (codecs.BOM_UTF16_BE, "utf-16-be"))
+_BOMS = (
+    (codecs.BOM_UTF32_LE, "utf-32-le"),
+    (codecs.BOM_UTF32_BE, "utf-32-be"),
+    (codecs.BOM_UTF8, "utf-8"),
+    (codecs.BOM_UTF16_LE, "utf-16-le"),
+    (codecs.BOM_UTF16_BE, "utf-16-be"),
+)
 
 # what a file that is no UTF may be read as (ruled 2026-10-06, review R15-1):
 # no byte tells these apart, so judgment picks among those reading it
@@ -104,8 +112,10 @@ def encoding(path: Path) -> tuple[str, int] | None:
     for mark, codec in _BOMS:
         if head.startswith(mark):
             if not _decodes(path, len(mark), codec):
-                raise Unreadable(f"unreadable (its {codec} mark is followed by bytes {codec} "
-                                 "does not decode)")
+                raise Unreadable(
+                    f"unreadable (its {codec} mark is followed by bytes {codec} "
+                    "does not decode)"
+                )
             return codec, len(mark)
     for codec in (_utf16(head), "utf-8"):
         if codec is not None and _decodes(path, 0, codec):
@@ -142,7 +152,7 @@ def _lines_of(path: Path) -> Iterator[bytes]:
         for chunk in iter(lambda: f.read(_CHUNK), b""):
             start = 0
             for m in _LINE.finditer(chunk):
-                pieces.append(chunk[start:m.start()])
+                pieces.append(chunk[start : m.start()])
                 yield b"".join(pieces)
                 pieces, start = [], m.end()
             pieces.append(chunk[start:])
@@ -181,7 +191,9 @@ def code_pages(path: Path) -> list[dict]:
         parts = {(i, j) for i, j in unparted if read[i] != read[j]}
         if not parts and len(apart) < PREVIEW_ROWS and len(set(read)) > 1:
             # the preview is short: any line read apart fills it
-            apart.append(_window(read, min(_parting(read[0], r) for r in read if r != read[0])))
+            apart.append(
+                _window(read, min(_parting(read[0], r) for r in read if r != read[0]))
+            )
         while parts:
             # a window where this pair parts: a pair counts as parted only
             # where the window shown parts it (RR15c-1)
@@ -191,18 +203,22 @@ def code_pages(path: Path) -> list[dict]:
             seen = {(a, b) for a, b in parts if shown[a] != shown[b]}
             parts -= seen
             unparted -= seen
-    return [{"encoding": c, "preview": [lines[i] for lines in apart]}
-            for i, c in enumerate(pages)]
+    return [
+        {"encoding": c, "preview": [lines[i] for lines in apart]}
+        for i, c in enumerate(pages)
+    ]
 
 
 def _records(text: str, delimiter: str) -> list[list[str]]:
     # loose: the sample may end inside a quoted field
-    return list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=False))
+    return list(
+        csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=False)
+    )
 
 
 def _whole(sample: str, cut: bool) -> str:
     # the last record may be cut short
-    return sample[:sample.rindex("\n") + 1] if cut and "\n" in sample else sample
+    return sample[: sample.rindex("\n") + 1] if cut and "\n" in sample else sample
 
 
 def sniff(sample: str, cut: bool) -> list[str]:
@@ -222,7 +238,7 @@ def sniff(sample: str, cut: bool) -> list[str]:
 
 
 def _shown(line: str) -> str:
-    return line if len(line) <= PREVIEW_WIDTH else line[:PREVIEW_WIDTH - 1] + "…"
+    return line if len(line) <= PREVIEW_WIDTH else line[: PREVIEW_WIDTH - 1] + "…"
 
 
 class _File:
@@ -245,8 +261,10 @@ class _File:
         if len(pages) > 1:
             if "encoding" not in given and "delimiter" in given:
                 # a delimiter is found in text, and the text waits for its code page
-                raise NotAPick("its code page waits for judgment first: pick it, then the "
-                               "delimiter if the file still waits for one")
+                raise NotAPick(
+                    "its code page waits for judgment first: pick it, then the "
+                    "delimiter if the file still waits for one"
+                )
             if "encoding" not in given:
                 self._candidates = pages
                 self.found: dict[str, object] = {"candidates": pages}
@@ -262,13 +280,31 @@ class _File:
         if "delimiter" in given and len(fits) < 2:
             raise NotAPick("it waits for no pick of its delimiter")
         # fields shown apart by a mark no delimiter is, blank records left out
-        tied = [{"delimiter": d, "preview": [
-            _shown(" ┆ ".join(r)) for r in [r for r in _records(_whole(sample, cut), d)
-                                            if r][:PREVIEW_ROWS]]}
-            for d in fits] if len(fits) > 1 else []
-        self._delimiter = (self._pick("delimiter", given["delimiter"], tied) if tied and
-                           "delimiter" in given else fits[0] if fits
-                           else "\t" if path.suffix.lower() == ".tsv" else ",")
+        tied = (
+            [
+                {
+                    "delimiter": d,
+                    "preview": [
+                        _shown(" ┆ ".join(r))
+                        for r in [r for r in _records(_whole(sample, cut), d) if r][
+                            :PREVIEW_ROWS
+                        ]
+                    ],
+                }
+                for d in fits
+            ]
+            if len(fits) > 1
+            else []
+        )
+        self._delimiter = (
+            self._pick("delimiter", given["delimiter"], tied)
+            if tied and "delimiter" in given
+            else fits[0]
+            if fits
+            else "\t"
+            if path.suffix.lower() == ".tsv"
+            else ","
+        )
         # one column only while no record holds a value past it, as DuckDB
         # widens on the first that does — then a blank line is no row (R15-6)
         self._one_column = not fits and not self._split()
@@ -288,7 +324,9 @@ class _File:
     def _split(self) -> bool:
         """Whether any record holds a value past its first field."""
         with self._text() as text:
-            records = csv.reader(self._lines(text), delimiter=self._delimiter, strict=True)
+            records = csv.reader(
+                self._lines(text), delimiter=self._delimiter, strict=True
+            )
             row = 0
             try:
                 for record in records:
@@ -305,7 +343,9 @@ class _File:
         with self._path.open("rb") as raw:
             raw.seek(self._start)
             # newline="": a newline inside a quoted field stays as written
-            text = io.TextIOWrapper(raw, encoding=self._codec, errors="strict", newline="")
+            text = io.TextIOWrapper(
+                raw, encoding=self._codec, errors="strict", newline=""
+            )
             try:
                 yield text
             finally:
@@ -321,7 +361,9 @@ class _File:
         """(row number, its fields) for every record that is a row."""
         row = 0
         with self._text() as text:
-            records = csv.reader(self._lines(text), delimiter=self._delimiter, strict=True)
+            records = csv.reader(
+                self._lines(text), delimiter=self._delimiter, strict=True
+            )
             while True:
                 try:
                     record = next(records)
@@ -336,8 +378,10 @@ class _File:
                     record = [""]
                 row += 1
                 if row > _MAX_ROW or len(record) > _MAX_COL:
-                    raise Unreadable(f"unreadable (row {row} lies past a sheet's grid of "
-                                     f"{_MAX_ROW:,} rows and {_MAX_COL:,} columns)")
+                    raise Unreadable(
+                        f"unreadable (row {row} lies past a sheet's grid of "
+                        f"{_MAX_ROW:,} rows and {_MAX_COL:,} columns)"
+                    )
                 yield row, record
 
     def rows(self, name: str) -> Iterator[tuple[int, list[dict]]]:
@@ -346,8 +390,11 @@ class _File:
         if self._candidates:
             return
         for row, record in self._numbered():
-            found = [region(f"{letters(c)}{row}", "s", value, None)
-                     for c, value in enumerate(record, 1) if value]
+            found = [
+                region(f"{letters(c)}{row}", "s", value, None)
+                for c, value in enumerate(record, 1)
+                if value
+            ]
             if found:
                 yield row, found
 

@@ -25,8 +25,16 @@ from pathlib import Path
 from sheets_md import RecordError, text as cell_text
 
 # the readers whose structure is rendered, first to last
-STRUCTURAL = ("ooxml-docx", "ooxml-pptx", "odf-text", "pandoc", "python-docx", "python-pptx",
-              "libreoffice", "striprtf")
+STRUCTURAL = (
+    "ooxml-docx",
+    "ooxml-pptx",
+    "odf-text",
+    "pandoc",
+    "python-docx",
+    "python-pptx",
+    "libreoffice",
+    "striprtf",
+)
 # a unit's marker word, by its kind; its number is its id's
 _MARKERS = {"document": ("document", "d"), "slide": ("slide", "sl")}
 _CELL = re.compile(r"cell r([1-9][0-9]*)c([1-9][0-9]*)")
@@ -64,7 +72,7 @@ def _line(line: str) -> str:
     if _OPENS.match(line):
         return "\\" + line
     if m := _ORDERED.match(line):
-        return f"{m[1]}\\{line[len(m[1]):]}"
+        return f"{m[1]}\\{line[len(m[1]) :]}"
     return line
 
 
@@ -74,8 +82,11 @@ def _paragraph(value: str, indent: str = "") -> str:
 
 
 def _heading(level: int, value: str) -> str:
-    title = " ".join(_IMAGE.sub("!\\\\[", _escaped(x.strip()))
-                     for x in value.splitlines() if x.strip())
+    title = " ".join(
+        _IMAGE.sub("!\\\\[", _escaped(x.strip()))
+        for x in value.splitlines()
+        if x.strip()
+    )
     # a closing run of `#` would be read as the heading's end, not its text
     title = _CLOSING.sub(lambda m: f"{m[1]}{m[2][:-1]}\\#", title)
     return f"{'#' * level} {title}"
@@ -92,8 +103,14 @@ def _table(cells: list[dict]) -> str:
     lines = []
     for r in range(1, rows + 1):
         # an image is fetched on view, in a cell as anywhere (R21b-7)
-        lines.append("| " + " | ".join(_IMAGE.sub("!\\\\[", cell_text(grid.get((r, c), "")))
-                                       for c in range(1, cols + 1)) + " |")
+        lines.append(
+            "| "
+            + " | ".join(
+                _IMAGE.sub("!\\\\[", cell_text(grid.get((r, c), "")))
+                for c in range(1, cols + 1)
+            )
+            + " |"
+        )
         if r == 1:
             lines.append("| " + " | ".join(["---"] * cols) + " |")
     return "\n".join(lines)
@@ -108,8 +125,11 @@ def _chunks(regions: list[dict], slide: bool) -> Iterator[tuple[str, str]]:
         if _CELL.fullmatch(role):
             table = region["ref"].split(".")[0]
             j = i
-            while (j < len(regions) and _CELL.fullmatch(regions[j]["role"])
-                   and regions[j]["ref"].split(".")[0] == table):
+            while (
+                j < len(regions)
+                and _CELL.fullmatch(regions[j]["role"])
+                and regions[j]["ref"].split(".")[0] == table
+            ):
                 j += 1
             yield "table", _table(regions[i:j])
             i = j
@@ -135,7 +155,13 @@ def _rendered(regions: list[dict], slide: bool = False) -> str:
             continue
         # a list's items follow each other: a blank line would loosen it; a
         # note's paragraphs stay in one quote
-        joint = "\n" if kind == last == "list" else "\n>\n" if kind == last == "note" else "\n\n"
+        joint = (
+            "\n"
+            if kind == last == "list"
+            else "\n>\n"
+            if kind == last == "note"
+            else "\n\n"
+        )
         out += ("" if last is None else joint) + chunk
         last = kind
     return out
@@ -143,9 +169,15 @@ def _rendered(regions: list[dict], slide: bool = False) -> str:
 
 def _shown(unit: dict) -> dict | None:
     """The reading rendered: the one that reads structure, first to last."""
-    return min(unit.get("readings") or [], default=None,
-               key=lambda r: STRUCTURAL.index(r["lineage"])
-               if r.get("lineage") in STRUCTURAL else len(STRUCTURAL))
+    return min(
+        unit.get("readings") or [],
+        default=None,
+        key=lambda r: (
+            STRUCTURAL.index(r["lineage"])
+            if r.get("lineage") in STRUCTURAL
+            else len(STRUCTURAL)
+        ),
+    )
 
 
 def rendered_from(record: Path) -> str | None:

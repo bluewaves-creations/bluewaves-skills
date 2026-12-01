@@ -27,8 +27,12 @@ from pathlib import Path
 from readers import Unreadable
 from readers.sheetml import _broken, _part, _rels, _xml
 
-READER = {"reader": "own WordprocessingML", "engine": "ooxml-docx", "version": "1",
-          "lineage": "ooxml-docx"}
+READER = {
+    "reader": "own WordprocessingML",
+    "engine": "ooxml-docx",
+    "version": "1",
+    "lineage": "ooxml-docx",
+}
 
 _TRANSITIONAL = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 # the Strict flavour of ECMA-376 names the same parts under its own namespace
@@ -65,9 +69,17 @@ class _Styles:
             if level is not None:
                 return level
             name = style.find(f"{self.w}name")
-            words = (name.get(f"{self.w}val", "") if name is not None else "").lower().split()
+            words = (
+                (name.get(f"{self.w}val", "") if name is not None else "")
+                .lower()
+                .split()
+            )
             # a built-in heading by its name alone, as docx-js writes one
-            if len(words) == 2 and words[0] == "heading" and words[1] in tuple("123456789"):
+            if (
+                len(words) == 2
+                and words[0] == "heading"
+                and words[1] in tuple("123456789")
+            ):
                 return int(words[1])
         return None
 
@@ -131,7 +143,9 @@ class _Document:
         boxes: list[ET.Element] = []
         text = "".join(self._inline(node, boxes))
         if text.strip():
-            self.regions.append({"ref": self._ref(), "role": self._role(node), "text": text})
+            self.regions.append(
+                {"ref": self._ref(), "role": self._role(node), "text": text}
+            )
         # a text box is read after the paragraph that anchors it, once
         for box in boxes:
             self._blocks(box)
@@ -170,8 +184,15 @@ class _Document:
             elif tag == f"{_MATH}t":
                 yield child.text or ""
             elif tag.startswith(_MATH) or tag in (
-                    f"{w}hyperlink", f"{w}smartTag", f"{w}fldSimple", f"{w}ins", f"{w}moveTo",
-                    f"{w}customXml", f"{w}dir", f"{w}bdo"):
+                f"{w}hyperlink",
+                f"{w}smartTag",
+                f"{w}fldSimple",
+                f"{w}ins",
+                f"{w}moveTo",
+                f"{w}customXml",
+                f"{w}dir",
+                f"{w}bdo",
+            ):
                 yield from self._inline(child, boxes)
 
     def _run(self, run: ET.Element, boxes: list[ET.Element]) -> Iterator[str]:
@@ -184,7 +205,11 @@ class _Document:
                 yield "\t"
             elif tag == f"{w}br":
                 # a page or column break moves the text, it adds none
-                yield "\n" if child.get(f"{w}type", "textWrapping") == "textWrapping" else ""
+                yield (
+                    "\n"
+                    if child.get(f"{w}type", "textWrapping") == "textWrapping"
+                    else ""
+                )
             elif tag == f"{w}cr":
                 yield "\n"
             elif tag == f"{w}noBreakHyphen":
@@ -197,17 +222,27 @@ class _Document:
         table = f"t{self._ref()}"
         for r, row in enumerate(_rows(node, w), 1):
             trpr = row.find(f"{w}trPr")
-            col = 1 + _val(trpr.find(f"{w}gridBefore") if trpr is not None else None, w, 0)
+            col = 1 + _val(
+                trpr.find(f"{w}gridBefore") if trpr is not None else None, w, 0
+            )
             for cell in _cells(row, w):
                 tcpr = cell.find(f"{w}tcPr")
-                span = max(1, _val(tcpr.find(f"{w}gridSpan") if tcpr is not None else None, w, 1))
+                span = max(
+                    1,
+                    _val(tcpr.find(f"{w}gridSpan") if tcpr is not None else None, w, 1),
+                )
                 merge = tcpr.find(f"{w}vMerge") if tcpr is not None else None
                 # a continued vertical merge holds nothing of its own: the cell above shows
                 if merge is None or merge.get(f"{w}val") == "restart":
                     text = self._cell_text(cell)
                     if text.strip():
-                        self.regions.append({"ref": f"{table}.r{r}c{col}",
-                                             "role": f"cell r{r}c{col}", "text": text})
+                        self.regions.append(
+                            {
+                                "ref": f"{table}.r{r}c{col}",
+                                "role": f"cell r{r}c{col}",
+                                "text": text,
+                            }
+                        )
                 col += span
 
     def _cell_text(self, cell: ET.Element) -> str:
@@ -261,14 +296,18 @@ def read(path: Path) -> dict:
         # what zipfile raises on a file that is no zip, or a cut one
         raise _broken(exc, path.name) from exc
     with z:
-        office = next((p for t, p in _rels(z, "").values() if t.endswith("/officeDocument")),
-                      None)
+        office = next(
+            (p for t, p in _rels(z, "").values() if t.endswith("/officeDocument")), None
+        )
         if office is None or office not in z.NameToInfo:
             raise Unreadable("unreadable (no document in the package)")
         root = _xml(_part(z, office), office)
         w = _STRICT if root.tag.startswith(_STRICT) else _TRANSITIONAL
         by_type = {t.rsplit("/", 1)[-1]: p for t, p in _rels(z, office).values()}
         styles = by_type.get("styles")
-        styled = (_xml(_part(z, styles), styles)
-                  if styles is not None and styles in z.NameToInfo else None)
+        styled = (
+            _xml(_part(z, styles), styles)
+            if styles is not None and styles in z.NameToInfo
+            else None
+        )
         return READER | {"regions": _Document(root, _Styles(styled, w), w).body()}

@@ -21,9 +21,17 @@ SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 def front_matter(content: str) -> dict:
     return yaml.safe_load(content.split("---\n")[1])
 
+
 # Add the converter scripts directory to path
-SCRIPTS_DIR = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
-              / "scripts" / "engine")
+SCRIPTS_DIR = (
+    Path(__file__).resolve().parents[5]
+    / "plugins"
+    / "fusion"
+    / "skills"
+    / "fusion-intake"
+    / "scripts"
+    / "engine"
+)
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 from render import (  # noqa: E402
@@ -38,6 +46,7 @@ from render import (  # noqa: E402
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def reset_results():
@@ -60,6 +69,7 @@ def tmp_project(tmp_path):
 # ---------------------------------------------------------------------------
 # Test sanitize_filename
 # ---------------------------------------------------------------------------
+
 
 class TestSanitizeFilename:
     def test_basic(self):
@@ -91,6 +101,7 @@ class TestSanitizeFilename:
 # Test infer_source_category
 # ---------------------------------------------------------------------------
 
+
 class TestInferSourceCategory:
     def test_from_directory(self):
         base = Path("/project/sources")
@@ -107,6 +118,7 @@ class TestInferSourceCategory:
 # Test classify_type
 # ---------------------------------------------------------------------------
 
+
 class TestClassifyType:
     def test_pptx(self):
         assert classify_type(Path("slides.pptx"), "reference") == "presentation"
@@ -122,9 +134,11 @@ class TestClassifyType:
 # End-to-end tests
 # ---------------------------------------------------------------------------
 
+
 class TestEndToEndXLSX:
     def test_basic_xlsx(self, tmp_project):
         import openpyxl
+
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = "Data"
@@ -143,8 +157,10 @@ class TestEndToEndXLSX:
         fv = front_matter(content)["format_version"]
         assert isinstance(fv, str) and SEMVER_RE.match(fv), fv
         # C89: read.py's readings, rendered — never openpyxl's four-decimal display
-        assert ("<!-- sheet 1 -->\n\n## Data\n\n| | A | B |\n|---|---|---|\n"
-                "| 1 | Name | Score |\n| 2 | Alice | 95 |\n| 3 | Bob | 0.123456789 |\n") in content
+        assert (
+            "<!-- sheet 1 -->\n\n## Data\n\n| | A | B |\n|---|---|---|\n"
+            "| 1 | Name | Score |\n| 2 | Alice | 95 |\n| 3 | Bob | 0.123456789 |\n"
+        ) in content
 
 
 class TestEndToEndCSV:
@@ -157,7 +173,10 @@ class TestEndToEndCSV:
 
         content = (output_dir / "test.md").read_text()
         # C93 (twin C80, ruled at the batch-15 review): no code page is guessed
-        assert "Not converted: its code page waits for judgment (candidates: cp1252" in content
+        assert (
+            "Not converted: its code page waits for judgment (candidates: cp1252"
+            in content
+        )
         assert "MÃ©tropole" not in content and "Métropole" not in content
 
     def test_a_utf16_tab_file_reads_as_its_utf8_twin(self, tmp_project):
@@ -169,31 +188,56 @@ class TestEndToEndCSV:
         out = tmp_project / "library" / "data"
         assert convert_sheets(utf16, out, tmp_project), results["errors"]
         assert convert_sheets(utf8, out, tmp_project), results["errors"]
-        body = [(out / n).read_text().split("<!-- sheet 1 -->")[1].split("\n", 3)[3]
-                for n in ("u16.md", "u8.md")]
+        body = [
+            (out / n).read_text().split("<!-- sheet 1 -->")[1].split("\n", 3)[3]
+            for n in ("u16.md", "u8.md")
+        ]
         assert body[0] == body[1] and "| 2 | Île-de-France | Métropole |" in body[0]
 
 
 def _record(source: Path, units: list[dict]) -> list[str]:
     import hashlib
     import json
-    head = {"schema": "fusion.readings/1", "space": "page-unit-tl",
-            "source": {"path": source.name, "sha256": hashlib.sha256(source.read_bytes()).hexdigest()}}
+
+    head = {
+        "schema": "fusion.readings/1",
+        "space": "page-unit-tl",
+        "source": {
+            "path": source.name,
+            "sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+        },
+    }
     return [json.dumps(x) + "\n" for x in [head, *units, {"units": len(units)}]]
 
 
 class TestGivenReadings:
-    UNIT = {"id": "s1", "kind": "sheet", "name": "S", "readings": [
-        {"reader": "own SpreadsheetML", "engine": "sheetml", "version": "1", "lineage": "sheetml",
-         "regions": [{"ref": "A1", "type": "e", "text": "#REF!"}]}]}
+    UNIT = {
+        "id": "s1",
+        "kind": "sheet",
+        "name": "S",
+        "readings": [
+            {
+                "reader": "own SpreadsheetML",
+                "engine": "sheetml",
+                "version": "1",
+                "lineage": "sheetml",
+                "regions": [{"ref": "A1", "type": "e", "text": "#REF!"}],
+            }
+        ],
+    }
 
-    def test_the_record_given_is_rendered_and_never_read_again(self, tmp_project, monkeypatch):
+    def test_the_record_given_is_rendered_and_never_read_again(
+        self, tmp_project, monkeypatch
+    ):
         import render as convert
+
         src = tmp_project / "sources" / "data" / "given.xlsx"
         src.write_bytes(b"not even a workbook")
         record = tmp_project / "given.readings.jsonl"
         record.write_text("".join(_record(src, [self.UNIT])))
-        monkeypatch.setattr(convert, "read_record", lambda *a: pytest.fail("read again"))
+        monkeypatch.setattr(
+            convert, "read_record", lambda *a: pytest.fail("read again")
+        )
         out = tmp_project / "library" / "data"
         assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
         assert "| 1 | #REF! |" in (out / "given.md").read_text()
@@ -201,6 +245,7 @@ class TestGivenReadings:
     def test_the_document_names_the_record_it_was_rendered_from(self, tmp_project):
         # R16-8: `shaping verify` refuses to stamp it from another reading
         import hashlib
+
         src = tmp_project / "sources" / "data" / "given.xlsx"
         src.write_bytes(b"one")
         record = tmp_project / "given.readings.jsonl"
@@ -208,7 +253,9 @@ class TestGivenReadings:
         out = tmp_project / "library" / "data"
         assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
         front = yaml.safe_load((out / "given.md").read_text().split("---\n")[1])
-        assert front["readings_sha256"] == hashlib.sha256(record.read_bytes()).hexdigest()
+        assert (
+            front["readings_sha256"] == hashlib.sha256(record.read_bytes()).hexdigest()
+        )
 
     def test_a_record_of_another_file_is_refused_and_writes_nothing(self, tmp_project):
         src = tmp_project / "sources" / "data" / "given.xlsx"
@@ -245,19 +292,44 @@ class TestGivenReadings:
         record = tmp_project / "given.readings.jsonl"
         record.write_text("".join(_record(src, [self.UNIT])))
         src.write_bytes(b"two")
-        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "render.py"),
-                              "--input", str(src), "--readings", str(record),
-                              "--output", str(tmp_project / "out"), "--no-report"],
-                             capture_output=True, text=True)
+        run = subprocess.run(
+            [
+                "uv",
+                "run",
+                "--quiet",
+                str(SCRIPTS_DIR / "render.py"),
+                "--input",
+                str(src),
+                "--readings",
+                str(record),
+                "--output",
+                str(tmp_project / "out"),
+                "--no-report",
+            ],
+            capture_output=True,
+            text=True,
+        )
         assert run.returncode == 1, run.stdout
 
     def test_a_file_asked_for_by_name_and_not_a_sheet_fails_the_run(self, tmp_project):
         # R16-12: "Successful: 0" with exit 0 was a green run that converted nothing
         src = tmp_project / "sources" / "data" / "memo.docx"
         src.write_bytes(b"PK")
-        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "render.py"),
-                              "--input", str(src), "--output", str(tmp_project / "out"),
-                              "--no-report"], capture_output=True, text=True)
+        run = subprocess.run(
+            [
+                "uv",
+                "run",
+                "--quiet",
+                str(SCRIPTS_DIR / "render.py"),
+                "--input",
+                str(src),
+                "--output",
+                str(tmp_project / "out"),
+                "--no-report",
+            ],
+            capture_output=True,
+            text=True,
+        )
         assert run.returncode == 1, run.stdout
 
     def test_a_file_name_cannot_open_a_marker(self, tmp_project):
@@ -269,7 +341,9 @@ class TestGivenReadings:
         out = tmp_project / "library" / "data"
         assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
         (doc,) = out.glob("*.md")
-        body = doc.read_text().split("\n---\n", 1)[1]  # the front matter holds it as written
+        body = doc.read_text().split("\n---\n", 1)[
+            1
+        ]  # the front matter holds it as written
         assert "# &lt;!-- sheet 1 -->\n" in body and body.count("<!--") == 1
 
     def test_source_date_epoch_fixes_the_converted_date(self, tmp_project):
@@ -277,25 +351,48 @@ class TestGivenReadings:
         src.write_bytes(b"one")
         record = tmp_project / "given.readings.jsonl"
         record.write_text("".join(_record(src, [self.UNIT])))
-        run = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS_DIR / "render.py"),
-                              "--input", str(src), "--readings", str(record),
-                              "--output", str(tmp_project / "out"), "--no-report"],
-                             capture_output=True, text=True,
-                             env=os.environ | {"SOURCE_DATE_EPOCH": "1791244800"})
+        run = subprocess.run(
+            [
+                "uv",
+                "run",
+                "--quiet",
+                str(SCRIPTS_DIR / "render.py"),
+                "--input",
+                str(src),
+                "--readings",
+                str(record),
+                "--output",
+                str(tmp_project / "out"),
+                "--no-report",
+            ],
+            capture_output=True,
+            text=True,
+            env=os.environ | {"SOURCE_DATE_EPOCH": "1791244800"},
+        )
         assert run.returncode == 0, run.stderr
         meta = front_matter((tmp_project / "out" / "given.md").read_text())
         assert str(meta["converted_date"]) == "2026-10-06"
 
 
 def _orders(rows=range(2, 52)):
-    cells = [{"ref": "A1", "type": "s", "text": "Commande"}, {"ref": "B1", "type": "s", "text": "Montant"}]
+    cells = [
+        {"ref": "A1", "type": "s", "text": "Commande"},
+        {"ref": "B1", "type": "s", "text": "Montant"},
+    ]
     for r in rows:
-        cells += [{"ref": f"A{r}", "type": "s", "text": f"CMD-{r:04d}"},
-                  {"ref": f"B{r}", "type": "n", "text": f"{r}.5"}]
+        cells += [
+            {"ref": f"A{r}", "type": "s", "text": f"CMD-{r:04d}"},
+            {"ref": f"B{r}", "type": "n", "text": f"{r}.5"},
+        ]
     return cells
 
 
-OWN = {"reader": "own SpreadsheetML", "engine": "sheetml", "version": "1", "lineage": "sheetml"}
+OWN = {
+    "reader": "own SpreadsheetML",
+    "engine": "sheetml",
+    "version": "1",
+    "lineage": "sheetml",
+}
 
 
 class TestClassification:
@@ -312,18 +409,40 @@ class TestClassification:
         assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
         return (out / "book.md").read_text()
 
-
     def test_an_ambiguous_sheet_is_shown_whole_until_judged(self, tmp_project):
-        cells = _orders() + [{"ref": "B52", "type": "n", "text": "1", "formula": "=SUM(B2:B51)"}]
-        doc = self._convert(tmp_project, [
-            {"id": "s1", "kind": "sheet", "name": "Commandes", "readings": [OWN | {"regions": cells}]}])
+        cells = _orders() + [
+            {"ref": "B52", "type": "n", "text": "1", "formula": "=SUM(B2:B51)"}
+        ]
+        doc = self._convert(
+            tmp_project,
+            [
+                {
+                    "id": "s1",
+                    "kind": "sheet",
+                    "name": "Commandes",
+                    "readings": [OWN | {"regions": cells}],
+                }
+            ],
+        )
         assert front_matter(doc)["classification"][0]["form"] == "ambiguous"
         assert "| 2 | CMD-0002 | 2.5 |" in doc
 
     def test_a_file_waiting_for_its_pick_records_no_form(self, tmp_project):
-        waiting = {"id": "s1", "kind": "sheet", "name": "tie.csv", "readings": [
-            {"reader": "own delimited", "engine": "delimited", "version": "1", "lineage": "delimited",
-             "candidates": [{"delimiter": ","}, {"delimiter": ";"}], "regions": []}]}
+        waiting = {
+            "id": "s1",
+            "kind": "sheet",
+            "name": "tie.csv",
+            "readings": [
+                {
+                    "reader": "own delimited",
+                    "engine": "delimited",
+                    "version": "1",
+                    "lineage": "delimited",
+                    "candidates": [{"delimiter": ","}, {"delimiter": ";"}],
+                    "regions": [],
+                }
+            ],
+        }
         doc = self._convert(tmp_project, [waiting])
         assert front_matter(doc)["classification"] == []
 
@@ -335,7 +454,7 @@ class TestScriptHeader:
         # conversion. --help exercises exactly that startup path.
         result = subprocess.run(
             ["uv", "run", str(SCRIPTS_DIR / "render.py"), "--help"],
-            capture_output=True, text=True)
+            capture_output=True,
+            text=True,
+        )
         assert result.returncode == 0, result.stderr
-
-

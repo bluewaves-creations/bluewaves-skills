@@ -16,8 +16,15 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS_DIR = (Path(__file__).resolve().parents[5] / "plugins" / "fusion" / "skills" / "fusion-intake"
-              / "scripts" / "engine")
+SCRIPTS_DIR = (
+    Path(__file__).resolve().parents[5]
+    / "plugins"
+    / "fusion"
+    / "skills"
+    / "fusion-intake"
+    / "scripts"
+    / "engine"
+)
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import read  # noqa: E402
@@ -26,9 +33,9 @@ from readers import Unreadable, delimited, duckdb_csv  # noqa: E402
 from readers.cells import written  # noqa: E402
 
 READERS = (delimited, duckdb_csv)
-MARKET = ("Région;Ville;Montant\r\n"
-          "Île-de-France;Métropole;1 234,5 €\r\n"
-          "Sud;L’Isle;12 €\r\n")
+MARKET = (
+    "Région;Ville;Montant\r\nÎle-de-France;Métropole;1 234,5 €\r\nSud;L’Isle;12 €\r\n"
+)
 
 
 def cells(reader, path: Path) -> dict[str, str]:
@@ -68,15 +75,20 @@ class TestEncodings:
         assert "Œle-de-France;MÈtropole;1 234,5 Ä" in pages["mac_roman"]
         assert not any("MÃ©tropole" in line for p in pages.values() for line in p)
 
-    def test_the_semicolon_utf8_twin_reads_its_accents_euro_and_apostrophe(self, tmp_path):
+    def test_the_semicolon_utf8_twin_reads_its_accents_euro_and_apostrophe(
+        self, tmp_path
+    ):
         got = both(write(tmp_path, "ventes.csv", MARKET.encode()))
         assert (got["B2"], got["C2"], got["B3"]) == ("Métropole", "1 234,5 €", "L’Isle")
 
     def test_utf16_tab_reads_as_its_utf8_twin(self, tmp_path):
         tabbed = MARKET.replace(";", "\t")
         # Excel's "Unicode text": UTF-16 little-endian with its BOM, tab, CRLF
-        twin16 = write(tmp_path, "unicode.txt.tsv", "﻿".encode("utf-16-le")
-                       + tabbed.encode("utf-16-le"))
+        twin16 = write(
+            tmp_path,
+            "unicode.txt.tsv",
+            "﻿".encode("utf-16-le") + tabbed.encode("utf-16-le"),
+        )
         twin8 = write(tmp_path, "plain.tsv", tabbed.encode())
         assert both(twin16) == both(twin8)
         assert both(twin8)["A1"] == "Région"
@@ -92,8 +104,17 @@ class TestEncodings:
 
     def test_a_pipe_file_has_its_columns(self, tmp_path):
         path = write(tmp_path, "export.csv", b"id|name|city\n1|Ada|Paris\n2|Bo|Lyon\n")
-        assert both(path) == {"A1": "id", "B1": "name", "C1": "city", "A2": "1", "B2": "Ada",
-                              "C2": "Paris", "A3": "2", "B3": "Bo", "C3": "Lyon"}
+        assert both(path) == {
+            "A1": "id",
+            "B1": "name",
+            "C1": "city",
+            "A2": "1",
+            "B2": "Ada",
+            "C2": "Paris",
+            "A3": "2",
+            "B3": "Bo",
+            "C3": "Lyon",
+        }
 
     def test_each_reader_says_what_it_found(self, tmp_path):
         path = write(tmp_path, "ventes.csv", MARKET.encode())
@@ -128,8 +149,16 @@ class TestText:
 
     def test_text_is_kept_exactly(self, tmp_path):
         path = write(tmp_path, "t.csv", b'a,b,c\n"  lead",0012,"q""x"\n1e3,=SUM(A1),\n')
-        assert both(path) == {"A1": "a", "B1": "b", "C1": "c", "A2": "  lead", "B2": "0012",
-                              "C2": 'q"x', "A3": "1e3", "B3": "=SUM(A1)"}
+        assert both(path) == {
+            "A1": "a",
+            "B1": "b",
+            "C1": "c",
+            "A2": "  lead",
+            "B2": "0012",
+            "C2": 'q"x',
+            "A3": "1e3",
+            "B3": "=SUM(A1)",
+        }
 
     def test_an_empty_field_is_no_cell(self, tmp_path):
         path = write(tmp_path, "t.csv", b'a,b,c\n1,,3\n,"",\n')
@@ -139,7 +168,14 @@ class TestText:
         # DuckDB drops a blank line in a file of several columns: both read
         # it as no row, so the rows after it keep their numbers alike
         path = write(tmp_path, "t.csv", b"a;b\n\n1;2\n\n\n3;4\n")
-        assert both(path) == {"A1": "a", "B1": "b", "A2": "1", "B2": "2", "A3": "3", "B3": "4"}
+        assert both(path) == {
+            "A1": "a",
+            "B1": "b",
+            "A2": "1",
+            "B2": "2",
+            "A3": "3",
+            "B3": "4",
+        }
 
     def test_a_blank_line_in_one_column_is_an_empty_row(self, tmp_path):
         path = write(tmp_path, "t.csv", b"h\n\nx\n\ny\n")
@@ -147,8 +183,17 @@ class TestText:
 
     def test_a_longer_row_moves_no_row_after_it(self, tmp_path):
         path = write(tmp_path, "t.csv", b"a;b\n1;2;3;4;5\n6;7\n")
-        assert both(path) == {"A1": "a", "B1": "b", "A2": "1", "B2": "2", "C2": "3",
-                              "D2": "4", "E2": "5", "A3": "6", "B3": "7"}
+        assert both(path) == {
+            "A1": "a",
+            "B1": "b",
+            "A2": "1",
+            "B2": "2",
+            "C2": "3",
+            "D2": "4",
+            "E2": "5",
+            "A3": "6",
+            "B3": "7",
+        }
 
 
 class TestRefusals:
@@ -163,9 +208,13 @@ class TestRefusals:
         path = write(tmp_path, "t.csv", b"a,b;c\n1,2;3\n4,5;6\n")
         with delimited.open_book(path) as book:
             assert list(book.rows(book.names[0])) == []
-            assert book.found == {"encoding": "utf-8", "candidates": [
-                {"delimiter": ",", "preview": ["a ┆ b;c", "1 ┆ 2;3", "4 ┆ 5;6"]},
-                {"delimiter": ";", "preview": ["a,b ┆ c", "1,2 ┆ 3", "4,5 ┆ 6"]}]}
+            assert book.found == {
+                "encoding": "utf-8",
+                "candidates": [
+                    {"delimiter": ",", "preview": ["a ┆ b;c", "1 ┆ 2;3", "4 ┆ 5;6"]},
+                    {"delimiter": ";", "preview": ["a,b ┆ c", "1,2 ┆ 3", "4,5 ┆ 6"]},
+                ],
+            }
 
 
 class TestJudgment:
@@ -177,7 +226,10 @@ class TestJudgment:
         where two guessing readers both read `Kšln`."""
         mac = write(tmp_path, "mac.csv", "Name;Stadt\nMeier;Köln\n".encode("mac_roman"))
         pl = write(tmp_path, "pl.csv", "Imię;Miasto\nAnna;Łódź\n".encode("cp1250"))
-        for path, page, line in ((mac, "mac_roman", "Meier;Köln"), (pl, "cp1250", "Anna;Łódź")):
+        for path, page, line in (
+            (mac, "mac_roman", "Meier;Köln"),
+            (pl, "cp1250", "Anna;Łódź"),
+        ):
             with delimited.open_book(path) as book:
                 pages = {c["encoding"]: c["preview"] for c in book.found["candidates"]}
             assert line in pages[page]
@@ -197,8 +249,11 @@ class TestJudgment:
         assert "iso8859-15" not in pages and "cp1252" in pages
 
     def test_an_encoding_preview_shows_the_first_lines_that_differ(self, tmp_path):
-        lines = [b"n;v"] + [f"{i};x".encode() for i in range(50)] + [
-            b"a;\xbd", b"b;\xbc", b"c;\xa4", b"d;\xbe"]
+        lines = (
+            [b"n;v"]
+            + [f"{i};x".encode() for i in range(50)]
+            + [b"a;\xbd", b"b;\xbc", b"c;\xa4", b"d;\xbe"]
+        )
         path = write(tmp_path, "t.csv", b"\n".join(lines) + b"\n")
         with delimited.open_book(path) as book:
             pages = {c["encoding"]: c["preview"] for c in book.found["candidates"]}
@@ -249,8 +304,11 @@ class TestRecord:
         assert "duckdb abstains" in capsys.readouterr().err
 
     def test_a_long_file_is_read_in_row_blocks(self, tmp_path):
-        path = write(tmp_path, "long.csv",
-                     b"n,sq\n" + b"".join(f"{i},{i * i}\n".encode() for i in range(1, 2500)))
+        path = write(
+            tmp_path,
+            "long.csv",
+            b"n,sq\n" + b"".join(f"{i},{i * i}\n".encode() for i in range(1, 2500)),
+        )
         out = tmp_path / "long.readings.jsonl"
         assert read.main(["--input", str(path), "--out", str(out)]) == 0
         units = read.load_record(out)["units"]
@@ -285,11 +343,19 @@ def shape(reader, path: Path) -> dict:
 class TestQuotedNewlines:
     """C92 (twin C79): a quoted newline stays in its field, in its row."""
 
-    @pytest.mark.parametrize("newline", [b"\n", b"\r\n", b"\r"], ids=["LF", "CRLF", "CR"])
+    @pytest.mark.parametrize(
+        "newline", [b"\n", b"\r\n", b"\r"], ids=["LF", "CRLF", "CR"]
+    )
     def test_a_quoted_newline_is_one_field_in_one_row(self, tmp_path, newline):
         path = write(tmp_path, "t.csv", b'a,b\n1,"x' + newline + b'y"\n2,z\n')
-        assert both(path) == {"A1": "a", "B1": "b", "A2": "1",
-                              "B2": "x" + newline.decode() + "y", "A3": "2", "B3": "z"}
+        assert both(path) == {
+            "A1": "a",
+            "B1": "b",
+            "A2": "1",
+            "B2": "x" + newline.decode() + "y",
+            "A3": "2",
+            "B3": "z",
+        }
 
     def test_a_blank_line_inside_quotes_is_text(self, tmp_path):
         path = write(tmp_path, "t.csv", b'a;b\n1;"x\n\ny"\n2;3\n')
@@ -303,11 +369,26 @@ class TestRaggedRows:
 
     def test_longer_and_shorter_rows_are_kept_and_flagged(self, tmp_path):
         path = write(tmp_path, "t.csv", b"a;b;c\n1;2\n3;4;5;6\n7;8;9\n10\n")
-        assert both(path) == {"A1": "a", "B1": "b", "C1": "c", "A2": "1", "B2": "2",
-                              "A3": "3", "B3": "4", "C3": "5", "D3": "6",
-                              "A4": "7", "B4": "8", "C4": "9", "A5": "10"}
+        assert both(path) == {
+            "A1": "a",
+            "B1": "b",
+            "C1": "c",
+            "A2": "1",
+            "B2": "2",
+            "A3": "3",
+            "B3": "4",
+            "C3": "5",
+            "D3": "6",
+            "A4": "7",
+            "B4": "8",
+            "C4": "9",
+            "A5": "10",
+        }
         for reader in READERS:
-            assert shape(reader, path) == {"longer_rows": ["3"], "shorter_rows": ["2", "5"]}
+            assert shape(reader, path) == {
+                "longer_rows": ["3"],
+                "shorter_rows": ["2", "5"],
+            }
 
     def test_a_trailing_delimiter_is_an_empty_field_not_a_short_row(self, tmp_path):
         path = write(tmp_path, "t.csv", b"a;b;c\n1;2;\n;;\n")
@@ -321,8 +402,16 @@ class TestRaggedRows:
 
     def test_rows_after_blank_lines_are_flagged_where_their_cells_are(self, tmp_path):
         path = write(tmp_path, "t.csv", b"\na;b\n\n1\n\n\n2;3;4\n5;6\n")
-        assert both(path) == {"A1": "a", "B1": "b", "A2": "1", "A3": "2", "B3": "3",
-                              "C3": "4", "A4": "5", "B4": "6"}
+        assert both(path) == {
+            "A1": "a",
+            "B1": "b",
+            "A2": "1",
+            "A3": "2",
+            "B3": "3",
+            "C3": "4",
+            "A4": "5",
+            "B4": "6",
+        }
         for reader in READERS:
             assert shape(reader, path) == {"longer_rows": ["3"], "shorter_rows": ["2"]}
 
@@ -333,15 +422,21 @@ class TestRaggedRows:
             assert shape(reader, path) == {"shorter_rows": ["3"]}
 
     def test_extra_empty_fields_are_no_longer_row(self, tmp_path):
-        path = write(tmp_path, "t.csv", b"a;b;;\n1;2;3;4\n5;6\n7;8;\n9;10;;\n11;12;;;\n13;;\n;\n")
+        path = write(
+            tmp_path, "t.csv", b"a;b;;\n1;2;3;4\n5;6\n7;8;\n9;10;;\n11;12;;;\n13;;\n;\n"
+        )
         for reader in READERS:
             assert shape(reader, path) == {"shorter_rows": ["3:4", "7:8"]}
 
-    def test_a_field_holding_duckdbs_null_string_leaves_its_rows_unplaced(self, tmp_path):
+    def test_a_field_holding_duckdbs_null_string_leaves_its_rows_unplaced(
+        self, tmp_path
+    ):
         # DuckDB is told no field reads as this string: one that does would
         # read as padding, so its ragged rows are never guessed
         # (French beside it: these bytes alone read as Greek cp737)
-        path = write(tmp_path, "t.csv", "Région;Ville\n\ue000\ue001;Métropole\n1\n".encode())
+        path = write(
+            tmp_path, "t.csv", "Région;Ville\n\ue000\ue001;Métropole\n1\n".encode()
+        )
         assert shape(delimited, path) == {"shorter_rows": ["3"]}
         assert shape(duckdb_csv, path) == {"unplaced": ["longer_rows", "shorter_rows"]}
 
@@ -359,7 +454,9 @@ class TestRaggedRows:
         units = {u["id"]: u for u in read.load_record(out)["units"]}
         for unit_id, unit in units.items():
             for reading in unit["readings"]:
-                assert reading.get("shorter_rows") == (["1500"] if unit_id == "s1r1001" else None)
+                assert reading.get("shorter_rows") == (
+                    ["1500"] if unit_id == "s1r1001" else None
+                )
 
 
 class TestReviewBatch15:
@@ -367,14 +464,19 @@ class TestReviewBatch15:
         """R15-4: sniffing its first 20,480 rows, DuckDB found no quote and
         split `"Smith, John"` and a quoted line break into invented rows."""
         body = "".join(f"{i},x{i}\n" for i in range(30_000))
-        path = write(tmp_path, "late.csv",
-                     ("n,name\n" + body + '30000,"Smith, John"\n30001,"two\nlines"\n').encode())
+        path = write(
+            tmp_path,
+            "late.csv",
+            ("n,name\n" + body + '30000,"Smith, John"\n30001,"two\nlines"\n').encode(),
+        )
         got = both(path)
         assert (got["B30002"], got["B30003"]) == ("Smith, John", "two\nlines")
         for reader in READERS:
             assert shape(reader, path) == {}
 
-    def test_a_one_column_file_with_one_split_row_numbers_its_rows_alike(self, tmp_path):
+    def test_a_one_column_file_with_one_split_row_numbers_its_rows_alike(
+        self, tmp_path
+    ):
         """R15-6: a single row holding a delimiter made DuckDB read two
         columns (dropping the blank line) while ours read one (keeping it):
         every row after the blank line moved apart."""
@@ -388,7 +490,9 @@ class TestReviewBatch15:
         path = write(tmp_path, "t.csv", b"x\n\ny,\n")
         assert both(path) == {"A1": "x", "A3": "y"}
 
-    def test_the_null_string_straddling_two_chunks_is_still_seen(self, tmp_path, monkeypatch):
+    def test_the_null_string_straddling_two_chunks_is_still_seen(
+        self, tmp_path, monkeypatch
+    ):
         """R15-15 (U3): read a byte at a time, the marker spans chunks."""
         monkeypatch.setattr(duckdb_csv, "_CHUNK", 1)
         path = write(tmp_path, "t.csv", "Région;Ville\n;Métropole\n1\n".encode())
@@ -400,13 +504,18 @@ class TestReviewBatch15:
         with duckdb_csv.open_book(path) as book:
             book._count += 1
             assert written(book.shape(book.names[0])) == {
-                "unplaced": ["longer_rows", "shorter_rows"]}
+                "unplaced": ["longer_rows", "shorter_rows"]
+            }
 
-    def test_any_record_duckdb_rejects_but_a_long_one_makes_it_abstain(self, tmp_path,
-                                                                          monkeypatch):
+    def test_any_record_duckdb_rejects_but_a_long_one_makes_it_abstain(
+        self, tmp_path, monkeypatch
+    ):
         """R15-15 (U10): a rejected record is a row missing from its cells."""
-        monkeypatch.setattr(duckdb_csv._File, "_rejected",
-                            lambda self, width: (2, {2: "UNQUOTED VALUE"}))
+        monkeypatch.setattr(
+            duckdb_csv._File,
+            "_rejected",
+            lambda self, width: (2, {2: "UNQUOTED VALUE"}),
+        )
         path = write(tmp_path, "t.csv", b"a;b\n1;2\n")
         with pytest.raises(Unreadable, match="DuckDB rejects record 2: unquoted value"):
             duckdb_csv.open_book(path).__enter__()
@@ -415,12 +524,24 @@ class TestReviewBatch15:
         """R15-16: a leading blank line gave an empty preview line."""
         path = write(tmp_path, "t.csv", b"\na,b;c\n1,2;3\n")
         with delimited.open_book(path) as book:
-            assert [c["preview"][0] for c in book.found["candidates"]] == ["a ┆ b;c", "a,b ┆ c"]
+            assert [c["preview"][0] for c in book.found["candidates"]] == [
+                "a ┆ b;c",
+                "a,b ┆ c",
+            ]
 
-    @pytest.mark.parametrize(("codec", "next_line"), [
-        ("utf-16-be", "1,22"), ("utf-16-le", "一,22"), ("utf-16-le", "1,22"),
-        ("utf-32-le", "1,22"), ("utf-32-be", "1,22")])
-    def test_the_sample_ends_on_a_whole_character(self, tmp_path, monkeypatch, codec, next_line):
+    @pytest.mark.parametrize(
+        ("codec", "next_line"),
+        [
+            ("utf-16-be", "1,22"),
+            ("utf-16-le", "一,22"),
+            ("utf-16-le", "1,22"),
+            ("utf-32-le", "1,22"),
+            ("utf-32-be", "1,22"),
+        ],
+    )
+    def test_the_sample_ends_on_a_whole_character(
+        self, tmp_path, monkeypatch, codec, next_line
+    ):
         """RR15-1: kept zero bytes past a newline ate the next character's
         high byte (UTF-16 BE `00 0A`, or LE before U+4E00)."""
         text = "a,b\n" + f"{next_line}\n" * 40
@@ -453,21 +574,28 @@ class TestReviewBatch15Round2:
         pages = self._pages(tmp_path, ("a;" + "x" * 130 + "é\nb;c\n").encode("cp1252"))
         assert all(p for p in pages.values())
         assert len({p[0] for p in pages.values()}) == len(pages)
-        assert all(len(line) <= delimited.PREVIEW_WIDTH for p in pages.values() for line in p)
+        assert all(
+            len(line) <= delimited.PREVIEW_WIDTH for p in pages.values() for line in p
+        )
 
     def test_classic_mac_line_endings_are_lines(self, tmp_path):
         """RR15b-1: a CR-only file was one line, its preview empty."""
-        pages = self._pages(tmp_path, ("Name;Stadt\r" + "Meier;Berlin\r" * 20
-                                       + "Meier;Köln\r").encode("mac_roman"))
+        pages = self._pages(
+            tmp_path,
+            ("Name;Stadt\r" + "Meier;Berlin\r" * 20 + "Meier;Köln\r").encode(
+                "mac_roman"
+            ),
+        )
         assert pages["mac_roman"] == ["Meier;Köln"]
 
     def test_every_two_candidates_differ_in_some_preview_line(self, tmp_path):
         """RR15b-2: cp1252 and cp1250 agree on `ö`: three `Köln` lines showed
         them alike, and `Bèze`, where they part, was never shown."""
-        pages = self._pages(tmp_path, "ville;prix\nKöln0;1\nKöln1;1\nKöln2;1\nBèze;2\n"
-                            .encode("cp1252"))
+        pages = self._pages(
+            tmp_path, "ville;prix\nKöln0;1\nKöln1;1\nKöln2;1\nBèze;2\n".encode("cp1252")
+        )
         shown = list(pages.values())
-        assert all(a != b for i, a in enumerate(shown) for b in shown[i + 1:])
+        assert all(a != b for i, a in enumerate(shown) for b in shown[i + 1 :])
         assert "Bèze;2" in pages["cp1252"] and "Bčze;2" in pages["cp1250"]
 
     @pytest.mark.parametrize("pad", range(5))
@@ -486,13 +614,16 @@ class TestReviewBatch15Round2:
         with pytest.raises(Unreadable, match="waits for judgment"):
             duckdb_csv.open_book(path).__enter__()
 
-    def test_two_pages_parting_past_the_window_get_a_window_of_their_own(self, tmp_path):
+    def test_two_pages_parting_past_the_window_get_a_window_of_their_own(
+        self, tmp_path
+    ):
         """RR15c-1: a window on where the Mac page parts early cut off where
         cp1252 and ISO-8859-15 part, 490 characters on, and showed them alike."""
-        pages = self._pages(tmp_path, b"h;v\na;" + b"x" * 8 + b"\xe8" + b"y" * 489
-                            + b"\xa4z\n")
+        pages = self._pages(
+            tmp_path, b"h;v\na;" + b"x" * 8 + b"\xe8" + b"y" * 489 + b"\xa4z\n"
+        )
         shown = list(pages.values())
-        assert all(a != b for i, a in enumerate(shown) for b in shown[i + 1:])
+        assert all(a != b for i, a in enumerate(shown) for b in shown[i + 1 :])
         assert any("¤" in line for line in pages["cp1252"])
         assert any("€" in line for line in pages["iso8859-15"])
 
@@ -517,9 +648,13 @@ class TestReviewBatch15Round2:
         """RR15d-1: `\n\t` is `0A 00 09 00`, as UTF-32's U+9000A would be:
         only a sample that is UTF-32 reads it so."""
         data = ("ab\tc\n" * 3 + "\tx").encode("utf-16-le")
-        assert duckdb_csv._line_end(data, data) == len(("ab\tc\n" * 3).encode("utf-16-le"))
+        assert duckdb_csv._line_end(data, data) == len(
+            ("ab\tc\n" * 3).encode("utf-16-le")
+        )
 
-    def test_a_utf32_character_holding_0a_00_is_no_utf16_newline(self, tmp_path, monkeypatch):
+    def test_a_utf32_character_holding_0a_00_is_no_utf16_newline(
+        self, tmp_path, monkeypatch
+    ):
         """RR15c-2: U+2000A is `0A 00 02 00` in UTF-32 LE."""
         text = "a;b\n" + "𠀊;1\n" * 40
         width = 4
@@ -548,22 +683,42 @@ class TestPicked:
         path = write(tmp_path, "t.csv", self.TIE)
         for reader in READERS:
             with reader.open_book(path, ("delimiter ';'",)) as book:
-                got = {c["ref"]: c["text"] for _, row in book.rows("t.csv") for c in row}
-                assert got == {"A1": "a,b", "B1": "c", "A2": "1,2", "B2": "3", "A3": "4,5",
-                               "B3": "6"}, reader
+                got = {
+                    c["ref"]: c["text"] for _, row in book.rows("t.csv") for c in row
+                }
+                assert got == {
+                    "A1": "a,b",
+                    "B1": "c",
+                    "A2": "1,2",
+                    "B2": "3",
+                    "A3": "4,5",
+                    "B3": "6",
+                }, reader
 
     def test_both_readers_read_a_code_page_under_the_pick(self, tmp_path):
         path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
         for reader in READERS:
             with reader.open_book(path, ("encoding cp1252",)) as book:
-                got = {c["ref"]: c["text"] for _, row in book.rows("ventes.csv") for c in row}
-                assert (got["B2"], got["C2"], got["B3"]) == ("Métropole", "1 234,5 €", "L’Isle")
+                got = {
+                    c["ref"]: c["text"]
+                    for _, row in book.rows("ventes.csv")
+                    for c in row
+                }
+                assert (got["B2"], got["C2"], got["B3"]) == (
+                    "Métropole",
+                    "1 234,5 €",
+                    "L’Isle",
+                )
 
     def test_the_record_names_the_pick_beside_its_candidates(self, tmp_path):
         path = write(tmp_path, "t.csv", self.TIE)
         out = tmp_path / "t.readings.jsonl"
-        assert read.main(["--input", str(path), "--out", str(out),
-                          "--dialect", "delimiter ';'"]) == 0
+        assert (
+            read.main(
+                ["--input", str(path), "--out", str(out), "--dialect", "delimiter ';'"]
+            )
+            == 0
+        )
         (unit,) = read.load_record(out)["units"]
         ours, duck = unit["readings"]
         (pick,) = ours["chosen"]
@@ -572,13 +727,19 @@ class TestPicked:
         assert "candidates" not in ours and ours["regions"]
         assert duck["told"] == ["delimiter ';'"] and duck["regions"]
 
-    @pytest.mark.parametrize(("data", "pick", "why"), [
-        (TIE, "delimiter '|'", "none of its candidates"),
-        (MARKET.encode(), "encoding cp1252", "waits for no pick of its encoding"),
-        (b"a;b\n1;2\n", "delimiter ';'", "waits for no pick of its delimiter"),
-        (TIE, "colour blue", "not a pick"),
-    ], ids=["not a candidate", "a UTF file", "no tie", "no such pick"])
-    def test_a_pick_the_file_does_not_wait_for_is_refused(self, tmp_path, data, pick, why):
+    @pytest.mark.parametrize(
+        ("data", "pick", "why"),
+        [
+            (TIE, "delimiter '|'", "none of its candidates"),
+            (MARKET.encode(), "encoding cp1252", "waits for no pick of its encoding"),
+            (b"a;b\n1;2\n", "delimiter ';'", "waits for no pick of its delimiter"),
+            (TIE, "colour blue", "not a pick"),
+        ],
+        ids=["not a candidate", "a UTF file", "no tie", "no such pick"],
+    )
+    def test_a_pick_the_file_does_not_wait_for_is_refused(
+        self, tmp_path, data, pick, why
+    ):
         path = write(tmp_path, "t.csv", data)
         with pytest.raises(Unreadable, match=why):
             with delimited.open_book(path, (pick,)):
@@ -586,9 +747,21 @@ class TestPicked:
 
     def test_a_workbook_takes_no_dialect(self, tmp_path, capsys):
         from test_sheets import C76, workbook
+
         out = tmp_path / "b.readings.jsonl"
-        assert read.main(["--input", str(workbook(tmp_path / "b.xlsx", {"S": C76})),
-                          "--out", str(out), "--dialect", "delimiter ';'"]) == 2
+        assert (
+            read.main(
+                [
+                    "--input",
+                    str(workbook(tmp_path / "b.xlsx", {"S": C76})),
+                    "--out",
+                    str(out),
+                    "--dialect",
+                    "delimiter ';'",
+                ]
+            )
+            == 2
+        )
         assert "--dialect is for delimited text" in capsys.readouterr().err
 
 
@@ -597,8 +770,12 @@ class TestReviewBatch16:
         # R16-4: `delimiter ";"` is `delimiter ';'` to both readers
         path = write(tmp_path, "t.csv", TestPicked.TIE)
         out = tmp_path / "t.readings.jsonl"
-        assert read.main(["--input", str(path), "--out", str(out),
-                          "--dialect", 'delimiter ";"']) == 0
+        assert (
+            read.main(
+                ["--input", str(path), "--out", str(out), "--dialect", 'delimiter ";"']
+            )
+            == 0
+        )
         (unit,) = read.load_record(out)["units"]
         ours, duck = unit["readings"]
         assert ours["chosen"][0]["label"] == duck["told"][0] == "delimiter ';'"
@@ -607,6 +784,10 @@ class TestReviewBatch16:
         # R16-10: the file waits for its code page first; the pick was ignored
         path = write(tmp_path, "ventes.csv", MARKET.encode("cp1252"))
         out = tmp_path / "v.readings.jsonl"
-        assert read.main(["--input", str(path), "--out", str(out),
-                          "--dialect", "delimiter '|'"]) == 2
+        assert (
+            read.main(
+                ["--input", str(path), "--out", str(out), "--dialect", "delimiter '|'"]
+            )
+            == 2
+        )
         assert "its code page waits for judgment first" in capsys.readouterr().err

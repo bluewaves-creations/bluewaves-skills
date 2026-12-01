@@ -33,11 +33,18 @@ from pptx.shapes.group import GroupShape
 
 from readers import Unreadable, libreoffice
 
-READER = {"reader": "python-pptx", "engine": "python-pptx",
-          "version": getattr(pptx, "__version__", "unknown"), "lineage": "python-pptx"}
+READER = {
+    "reader": "python-pptx",
+    "engine": "python-pptx",
+    "version": getattr(pptx, "__version__", "unknown"),
+    "lineage": "python-pptx",
+}
 
-_HEADINGS = {PP_PLACEHOLDER.TITLE: "heading 1", PP_PLACEHOLDER.CENTER_TITLE: "heading 1",
-             PP_PLACEHOLDER.SUBTITLE: "heading 2"}
+_HEADINGS = {
+    PP_PLACEHOLDER.TITLE: "heading 1",
+    PP_PLACEHOLDER.CENTER_TITLE: "heading 1",
+    PP_PLACEHOLDER.SUBTITLE: "heading 2",
+}
 
 
 def _text(value: str) -> str:
@@ -67,9 +74,13 @@ class _Slide:
                 for paragraph in shape.text_frame.paragraphs:
                     if paragraph.text.strip():
                         self.count += 1
-                        self.regions.append({"ref": f"b{self.count}",
-                                             "role": _role(shape, paragraph),
-                                             "text": _text(paragraph.text)})
+                        self.regions.append(
+                            {
+                                "ref": f"b{self.count}",
+                                "role": _role(shape, paragraph),
+                                "text": _text(paragraph.text),
+                            }
+                        )
 
     def _table(self, table) -> None:
         self.count += 1
@@ -78,8 +89,13 @@ class _Slide:
             for c, cell in enumerate(row.cells, 1):
                 if cell.is_spanned or not cell.text.strip():
                     continue
-                self.regions.append({"ref": f"{name}.r{r}c{c}", "role": f"cell r{r}c{c}",
-                                     "text": _text(cell.text)})
+                self.regions.append(
+                    {
+                        "ref": f"{name}.r{r}c{c}",
+                        "role": f"cell r{r}c{c}",
+                        "text": _text(cell.text),
+                    }
+                )
 
 
 def _slides(presentation) -> list[list[dict]]:
@@ -90,8 +106,10 @@ def _slides(presentation) -> list[list[dict]]:
         # has_notes_slide asks; notes_slide would make one
         frame = slide.notes_slide.notes_text_frame if slide.has_notes_slide else None
         texts = [p.text for p in frame.paragraphs] if frame is not None else []
-        reading.regions += [{"ref": f"n{i}", "role": "paragraph", "text": _text(t)}
-                            for i, t in enumerate((t for t in texts if t.strip()), 1)]
+        reading.regions += [
+            {"ref": f"n{i}", "role": "paragraph", "text": _text(t)}
+            for i, t in enumerate((t for t in texts if t.strip()), 1)
+        ]
         out.append(reading.regions)
     return out
 
@@ -104,9 +122,17 @@ def read(path: Path) -> dict:
         # error on a cut part: the file's fault
         presentation = pptx.Presentation(str(path))
         slides = _slides(presentation)
-    except (ValueError, KeyError, OSError, zipfile.BadZipFile, PythonPptxError,
-            etree.LxmlError) as exc:
-        raise Unreadable(f"unreadable (python-pptx: {exc.__class__.__name__}: {exc})") from exc
+    except (
+        ValueError,
+        KeyError,
+        OSError,
+        zipfile.BadZipFile,
+        PythonPptxError,
+        etree.LxmlError,
+    ) as exc:
+        raise Unreadable(
+            f"unreadable (python-pptx: {exc.__class__.__name__}: {exc})"
+        ) from exc
     return READER | {"slides": slides}
 
 
@@ -116,5 +142,9 @@ def read_through_libreoffice(path: Path) -> dict:
         written = libreoffice.convert(path.resolve(), Path(tmp), "pptx")
         version = libreoffice.version(written)
         reading = read(written)
-    return reading | {"reader": "LibreOffice", "engine": "libreoffice", "version": version,
-                      "lineage": "libreoffice"}
+    return reading | {
+        "reader": "LibreOffice",
+        "engine": "libreoffice",
+        "version": version,
+        "lineage": "libreoffice",
+    }

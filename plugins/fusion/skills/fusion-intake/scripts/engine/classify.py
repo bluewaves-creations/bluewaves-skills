@@ -72,18 +72,24 @@ _YEAR = re.compile(r"19\d\d|20\d\d|2100")
 # a formula read token by token (R18c-4): a string, a quoted sheet, an
 # external book, an error literal, a structured reference, a word — and what
 # follows a word says what it is: `(` a function, `!` a sheet, `[` a table
-_TOKEN = re.compile(r"""(?P<string>"(?:[^"]|"")*")
+_TOKEN = re.compile(
+    r"""(?P<string>"(?:[^"]|"")*")
     |(?P<quoted>'(?:[^']|'')+'!)
     |(?P<book>\[[0-9]+\](?:[^\W\d][\w.]*)?!)
     |(?P<error>\#(?:NULL!|DIV/0!|VALUE!|REF!|NAME\?|NUM!|N/A|SPILL!|CALC!|GETTING_DATA))
     |(?P<word>[\w.\\$]+)
-    |(?P<other>.)""", re.VERBOSE | re.DOTALL | re.IGNORECASE)
+    |(?P<other>.)""",
+    re.VERBOSE | re.DOTALL | re.IGNORECASE,
+)
 _PREFIXES = re.compile(r"_xl(?:fn|ws|pm)\.", re.IGNORECASE)
 _CELL_WORD = re.compile(r"\$?[A-Za-z]{1,3}\$?[0-9]+")
 # an R1C1 reference: `R1C1`, `R[-1]C`, `RC[2]` (R18d-3)
 _R1C1 = re.compile(r"R(?:\[-?[0-9]+\]|[0-9]+)?C(?:\[-?[0-9]+\]|[0-9]+)?(?![\w.(!\[])")
 _COLUMN_WORD = re.compile(r"\$?[A-Za-z]{1,3}")
-_BINDERS = {"LET": 2, "LAMBDA": 1}  # every 2nd argument of LET binds, every one of LAMBDA but the last
+_BINDERS = {
+    "LET": 2,
+    "LAMBDA": 1,
+}  # every 2nd argument of LET binds, every one of LAMBDA but the last
 
 
 def _skip_brackets(formula: str, at: int) -> int:
@@ -116,8 +122,8 @@ def _labels(formula: str) -> set[str]:
             continue
         if kind == "word":
             word = _PREFIXES.sub("", value)
-            nxt = formula[at:at + 1]
-            prev = formula[m.start() - 1:m.start()]
+            nxt = formula[at : at + 1]
+            prev = formula[m.start() - 1 : m.start()]
             starts = bool(calls) and not calls[-1][2]
             if calls:
                 calls[-1][2] = 1
@@ -129,16 +135,27 @@ def _labels(formula: str) -> set[str]:
                 continue
             elif nxt == "[" and not _R1C1.match(formula, m.start()):
                 at = _skip_brackets(formula, at)
-            elif (starts and nxt == "," and calls[-1][0]
-                  and calls[-1][1] % calls[-1][0] == 0):
+            elif (
+                starts
+                and nxt == ","
+                and calls[-1][0]
+                and calls[-1][1] % calls[-1][0] == 0
+            ):
                 calls[-1][3].add(word)
             elif r1c1 := _R1C1.match(formula, m.start()):
                 at = r1c1.end()
-            elif not (word[:1].isdigit() or word[:1] in "$." and word[1:2].isdigit()
-                      or _CELL_WORD.fullmatch(word) or word.upper() in _BOOLEANS
-                      or (_COLUMN_WORD.fullmatch(word) and ":" in (nxt, prev))
-                      or prev == ":" or nxt == ":"
-                      or not sheet and any(word in call[3] for call in calls)):
+            elif not (
+                word[:1].isdigit()
+                or word[:1] in "$."
+                and word[1:2].isdigit()
+                or _CELL_WORD.fullmatch(word)
+                or word.upper() in _BOOLEANS
+                or (_COLUMN_WORD.fullmatch(word) and ":" in (nxt, prev))
+                or prev == ":"
+                or nxt == ":"
+                or not sheet
+                and any(word in call[3] for call in calls)
+            ):
                 found.add(sheet + word)
             sheet = ""
             continue
@@ -168,7 +185,8 @@ _STRING = re.compile(r'"(?:[^"]|"")*"')
 # `$B$2`, `Hypothèses!B2`, `'Mes taux'!$B$2`, `B3:B9` — never a function's name (`LOG10(`)
 _REFERENCE = re.compile(
     r"(?<![\w.$!])((?:'(?:[^']|'')+'|[^\W\d][\w.]*)!)?\$?([A-Z]{1,3})\$?([1-9]\d*)"
-    r"(?::\$?([A-Z]{1,3})\$?([1-9]\d*))?(?![\w(!])")
+    r"(?::\$?([A-Z]{1,3})\$?([1-9]\d*))?(?![\w(!])"
+)
 _TOTAL = re.compile(r"\b(?:SUM|SUBTOTAL|AGGREGATE)\(", re.IGNORECASE)
 
 Rows = dict[int, list[tuple[int, dict]]]
@@ -213,8 +231,16 @@ def _years(cells: list[tuple[int, dict]], delimited: bool, headed: set[int]) -> 
     under `Début | Fin` is a span, the first record (R20-2); a title or a
     group label over some of them labels none alone (R20b-1)."""
     found = [(col, c) for col, c in cells if _kind(c, delimited) not in ("s", None)]
-    if len(found) < 2 or all(col in headed for col, _ in found) or any(c.get("formula") is not None or c.get("type") not in ("n", "s")
-                             or not _YEAR.fullmatch(c.get("text") or "") for _, c in found):
+    if (
+        len(found) < 2
+        or all(col in headed for col, _ in found)
+        or any(
+            c.get("formula") is not None
+            or c.get("type") not in ("n", "s")
+            or not _YEAR.fullmatch(c.get("text") or "")
+            for _, c in found
+        )
+    ):
         return False
     years = [int(c["text"]) for _, c in sorted(found, key=lambda x: x[0])]
     return all(b == a + 1 for a, b in zip(years, years[1:]))
@@ -319,13 +345,16 @@ class _Reading:
             if self.first_value is not None:
                 continue
             kinds = [_kind(c, self.delimited) for _, c in rows[row]]
-            if any(k not in ("s", None) for k in kinds) and not _years(rows[row], self.delimited,
-                                                                       self.headed):
+            if any(k not in ("s", None) for k in kinds) and not _years(
+                rows[row], self.delimited, self.headed
+            ):
                 self.first_value = row
             elif any(kinds):
                 self.content += 1
                 self.first_content = self.first_content or row
-                self.headed |= {col for col, c in rows[row] if _kind(c, self.delimited) == "s"}
+                self.headed |= {
+                    col for col, c in rows[row] if _kind(c, self.delimited) == "s"
+                }
                 self.last_content = row
 
     def _names(self, row: int, formula: str) -> None:
@@ -355,8 +384,9 @@ class _Reading:
 
     def take(self, rows: Rows) -> None:
         """Pass 2: every row below the header."""
-        last_header = (self.last_content if self.first_value is not None
-                       else self.first_content)
+        last_header = (
+            self.last_content if self.first_value is not None else self.first_content
+        )
         for row in sorted(rows):
             cells = rows[row]
             self._block(row, cells)
@@ -364,7 +394,10 @@ class _Reading:
             for col, cell in cells:
                 if cell.get("formula") is not None:
                     subtotal |= self._subtotal(row, col, cell["formula"])
-                elif cell.get("type") == "n" and self.named.get(name := f"{_letters(col)}{row}") == -1:
+                elif (
+                    cell.get("type") == "n"
+                    and self.named.get(name := f"{_letters(col)}{row}") == -1
+                ):
                     self.constants.add(name)
             if row <= last_header:
                 continue
@@ -373,8 +406,9 @@ class _Reading:
             else:
                 self.records += 1
             for col, cell in cells:
-                self.columns.setdefault(col, _Column()).see(cell, _kind(cell, self.delimited),
-                                                             not subtotal)
+                self.columns.setdefault(col, _Column()).see(
+                    cell, _kind(cell, self.delimited), not subtotal
+                )
 
     def _block(self, row: int, cells: list[tuple[int, dict]]) -> None:
         kinds = [_kind(c, self.delimited) for _, c in cells]
@@ -414,32 +448,58 @@ class _Reading:
         if not _TOTAL.search(bare):
             return False
         here = _letters(col)
-        return any(m[1] is None and m[2] == m[4] == here and not int(m[3]) <= row <= int(m[5])
-                   for m in _REFERENCE.finditer(bare) if m[4] is not None)
+        return any(
+            m[1] is None and m[2] == m[4] == here and not int(m[3]) <= row <= int(m[5])
+            for m in _REFERENCE.finditer(bare)
+            if m[4] is not None
+        )
 
     def form(self) -> Form:
         if not self.columns and not self.content:
             return Form("knowledge", ["no cells"])
         header = self.header
-        signals = ["one header row" if header == 1 else
-                   f"header rows: {header}" if header else "no header row"]
+        signals = [
+            "one header row"
+            if header == 1
+            else f"header rows: {header}"
+            if header
+            else "no header row"
+        ]
         mixed = [c for c, col in self.columns.items() if len(col.kinds) > 1]
-        signals.append(f"mixed columns: {_columns(mixed)}" if mixed else "uniform columns")
-        keys = sorted(c for c, col in self.columns.items()
-                      if self.records >= KEY_ROWS and col.unique(self.records))
+        signals.append(
+            f"mixed columns: {_columns(mixed)}" if mixed else "uniform columns"
+        )
+        keys = sorted(
+            c
+            for c, col in self.columns.items()
+            if self.records >= KEY_ROWS and col.unique(self.records)
+        )
         signals.append(f"unique IDs: {_letters(keys[0])}" if keys else "no unique IDs")
         if self.subtotals:
             signals.append(f"subtotal rows: {_shown([str(r) for r in self.subtotals])}")
-        if indented := [c for c, col in self.columns.items() if col.indented >= 2 and col.flush]:
+        if indented := [
+            c for c, col in self.columns.items() if col.indented >= 2 and col.flush
+        ]:
             signals.append(f"indented labels: {_columns(indented)}")
-        assumed = sorted((n for n, first in self.named.items()
-                          if first == -1 and ("!" in n or n in self.constants)), key=_order)
+        assumed = sorted(
+            (
+                n
+                for n, first in self.named.items()
+                if first == -1 and ("!" in n or n in self.constants)
+            ),
+            key=_order,
+        )
         assumed += sorted(n for n, first in self.labels.items() if first == -1)
         if assumed:
             signals.append(f"assumption cells: {_shown(assumed)}")
-        prose = [c for c, col in self.columns.items() if col.prose * 2 > self.records > 0]
-        phrases = [c for c, col in self.columns.items()
-                   if col.phrases * 2 > self.records > 0 and c not in prose]
+        prose = [
+            c for c, col in self.columns.items() if col.prose * 2 > self.records > 0
+        ]
+        phrases = [
+            c
+            for c, col in self.columns.items()
+            if col.phrases * 2 > self.records > 0 and c not in prose
+        ]
         if phrases:
             signals.append(f"phrases: {_columns(phrases)}")
         knowledge = bool(self.subtotals or indented or assumed or phrases)
@@ -461,11 +521,20 @@ def _cells(unit: dict) -> list[list[dict]]:
     the first reader that reads them."""
     readings = unit.get("readings") or []
     reader = next((r for r in readings if "formula" not in r.get("abstains", [])), {})
-    formulas = {c["ref"]: c["formula"] for c in reader.get("regions", [])
-                if c.get("formula") is not None}
-    return [[c | {"formula": formulas[c["ref"]]} if c["ref"] in formulas else c
-             for c in r.get("regions", [])] if "formula" in r.get("abstains", [])
-            else r.get("regions", []) for r in readings]
+    formulas = {
+        c["ref"]: c["formula"]
+        for c in reader.get("regions", [])
+        if c.get("formula") is not None
+    }
+    return [
+        [
+            c | {"formula": formulas[c["ref"]]} if c["ref"] in formulas else c
+            for c in r.get("regions", [])
+        ]
+        if "formula" in r.get("abstains", [])
+        else r.get("regions", [])
+        for r in readings
+    ]
 
 
 def _by_row(cells: list[dict]) -> Rows:

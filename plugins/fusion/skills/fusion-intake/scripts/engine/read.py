@@ -122,7 +122,9 @@ def units_of(path: Path) -> tuple[Family, int]:
         raise Refused("no reader for this type")
     if fam is SHEETS:
         # its units are sheets, read by read_sheets
-        raise Refused("a workbook has no pages or frames to count: its units are its sheets")
+        raise Refused(
+            "a workbook has no pages or frames to count: its units are its sheets"
+        )
     return fam, (page_count(path) if fam.text_layer else frame_count(path))
 
 
@@ -151,8 +153,9 @@ class Abstains(Exception):
         self.reader, self.cause = reader, cause
 
 
-def _blocks(reader: str, rows: Iterable[tuple[int, list[dict]]],
-            size: int) -> Iterator[tuple[int, list[dict]]]:
+def _blocks(
+    reader: str, rows: Iterable[tuple[int, list[dict]]], size: int
+) -> Iterator[tuple[int, list[dict]]]:
     """(first row, cells) for each block of `size` rows holding a cell. A
     row coming after a later one would land in a block already written."""
     first, cells, last = 0, [], 0
@@ -173,8 +176,9 @@ def _blocks(reader: str, rows: Iterable[tuple[int, list[dict]]],
         yield first, cells
 
 
-def _merged(mine: list[tuple[dict, Iterator[tuple[int, list[dict]]]]]
-            ) -> Iterator[tuple[int, list[dict]]]:
+def _merged(
+    mine: list[tuple[dict, Iterator[tuple[int, list[dict]]]]],
+) -> Iterator[tuple[int, list[dict]]]:
     """Each block any reader holds a cell in, with every reader's reading of
     it: a reader that read the sheet and found nothing there read it empty.
     A stream moves on only once its block is handed over, so one block at a
@@ -183,13 +187,17 @@ def _merged(mine: list[tuple[dict, Iterator[tuple[int, list[dict]]]]]
     while any(h is not None for h in heads):
         start = min(h[0] for h in heads if h is not None)
         taken = [h is not None and h[0] == start for h in heads]
-        readings = [meta | {"regions": heads[i][1] if taken[i] else []}
-                    for i, (meta, _) in enumerate(mine)]
+        readings = [
+            meta | {"regions": heads[i][1] if taken[i] else []}
+            for i, (meta, _) in enumerate(mine)
+        ]
         heads = [None if t else h for h, t in zip(heads, taken, strict=True)]
         yield start, readings
         del readings
-        heads = [next(stream, None) if t else h
-                 for (_, stream), h, t in zip(mine, heads, taken, strict=True)]
+        heads = [
+            next(stream, None) if t else h
+            for (_, stream), h, t in zip(mine, heads, taken, strict=True)
+        ]
 
 
 def sheet_units(books: list[tuple[dict, Book]], size: int = BLOCK) -> Iterator[dict]:
@@ -204,34 +212,64 @@ def sheet_units(books: list[tuple[dict, Book]], size: int = BLOCK) -> Iterator[d
         mine = [(meta, book) for meta, book in books if name in book.names]
         # what each reader found the sheet hides and merges, before any cell
         shapes = [_shape(meta["reader"], book, name) for meta, book in mine]
-        blocks = _merged([(meta, _blocks(meta["reader"], book.rows(name), size))
-                          for meta, book in mine])
+        blocks = _merged(
+            [
+                (meta, _blocks(meta["reader"], book.rows(name), size))
+                for meta, book in mine
+            ]
+        )
         pending = [head] if (head := next(blocks, None)) else []
         if head is not None and head[0] == 1 and (after := next(blocks, None)):
             pending.append(after)
             del after
         del head
         if len(pending) < 2 and (not pending or pending[0][0] == 1):
-            readings = pending[0][1] if pending else [meta | {"regions": []} for meta, _ in mine]
-            yield {"id": f"{SHEETS.prefix}{n}", "kind": SHEETS.kind, "name": name,
-                   "readings": [r | written(s) for r, s in zip(readings, shapes, strict=True)]}
+            readings = (
+                pending[0][1]
+                if pending
+                else [meta | {"regions": []} for meta, _ in mine]
+            )
+            yield {
+                "id": f"{SHEETS.prefix}{n}",
+                "kind": SHEETS.kind,
+                "name": name,
+                "readings": [
+                    r | written(s) for r, s in zip(readings, shapes, strict=True)
+                ],
+            }
             continue
         # a block where no cell sits may still hide a row or start a merge
-        starts = sorted({(r - 1) // size * size + 1 for shape in shapes
-                         for r in (*shape.hidden_rows, *(m[0] for m in shape.merged),
-                                   *shape.longer_rows, *shape.shorter_rows)})
+        starts = sorted(
+            {
+                (r - 1) // size * size + 1
+                for shape in shapes
+                for r in (
+                    *shape.hidden_rows,
+                    *(m[0] for m in shape.merged),
+                    *shape.longer_rows,
+                    *shape.shorter_rows,
+                )
+            }
+        )
         empty = [meta | {"regions": []} for meta, _ in mine]
         for start, readings in _with_starts(_drain(pending, blocks), starts, empty):
             # the grid ends at row 1,048,576, inside the last block
             rows = (start, min(start + size - 1, _MAX_ROW))
-            yield {"id": f"{SHEETS.prefix}{n}r{start}", "kind": SHEETS.kind, "name": name,
-                   "rows": list(rows),
-                   "readings": [r | written(s, rows) for r, s in zip(readings, shapes, strict=True)]}
+            yield {
+                "id": f"{SHEETS.prefix}{n}r{start}",
+                "kind": SHEETS.kind,
+                "name": name,
+                "rows": list(rows),
+                "readings": [
+                    r | written(s, rows) for r, s in zip(readings, shapes, strict=True)
+                ],
+            }
             del readings
 
 
-def _with_starts(blocks: Iterator[tuple[int, list[dict]]], starts: list[int],
-                 empty: list[dict]) -> Iterator[tuple[int, list[dict]]]:
+def _with_starts(
+    blocks: Iterator[tuple[int, list[dict]]], starts: list[int], empty: list[dict]
+) -> Iterator[tuple[int, list[dict]]]:
     """The blocks holding a cell, with an empty block, in order, for each
     start among `starts` none of them has."""
     pending = list(starts)
@@ -270,16 +308,18 @@ def sheet_readers(path: Path) -> list:
     return [sheetml, openpyxl_reader]
 
 
-def read_sheets(path: Path, readers: Sequence | None = None,
-                chosen: tuple[str, ...] = ()) -> Iterator[dict]:
+def read_sheets(
+    path: Path, readers: Sequence | None = None, chosen: tuple[str, ...] = ()
+) -> Iterator[dict]:
     """Every unit of a workbook, streamed, read by each of `readers`; a
     delimited file under a person's picks (`chosen`, 16.4)."""
     with contextlib.ExitStack() as stack:
         books = []
         for reader in sheet_readers(path) if readers is None else readers:
             try:
-                book = stack.enter_context(reader.open_book(path, chosen) if chosen
-                                           else reader.open_book(path))
+                book = stack.enter_context(
+                    reader.open_book(path, chosen) if chosen else reader.open_book(path)
+                )
             except NotAPick as exc:
                 # the person's pick is wrong, not the reader: nothing is read
                 raise Refused(f"--dialect: {exc}") from exc
@@ -294,23 +334,30 @@ def document_readers(path: Path) -> list[tuple[str, Callable[[Path], dict]]]:
     in the order their readings are listed: pandoc and LibreOffice only
     where they are installed."""
     suffix = path.suffix.lower()
-    first = {".docx": ("own WordprocessingML", ooxml_docx.read),
-             ".odt": ("own ODF", odf_text.read), ".rtf": ("striprtf", striprtf_reader.read),
-             ".pptx": ("own PresentationML", ooxml_pptx.read),
-             ".odp": ("own ODF", odf_text.read)}[suffix]
+    first = {
+        ".docx": ("own WordprocessingML", ooxml_docx.read),
+        ".odt": ("own ODF", odf_text.read),
+        ".rtf": ("striprtf", striprtf_reader.read),
+        ".pptx": ("own PresentationML", ooxml_pptx.read),
+        ".odp": ("own ODF", odf_text.read),
+    }[suffix]
     if suffix == ".docx":
         return [first, ("python-docx", python_docx_reader.read)]
     if suffix == ".pptx":
         return [first, ("python-pptx", python_pptx_reader.read)]
     if suffix == ".odp":
         if not libreoffice.available():
-            print(f"read.py: {path.name}: LibreOffice is not installed: {first[0]} reads it alone",
-                  file=sys.stderr)
+            print(
+                f"read.py: {path.name}: LibreOffice is not installed: {first[0]} reads it alone",
+                file=sys.stderr,
+            )
             return [first]
         return [first, ("LibreOffice", python_pptx_reader.read_through_libreoffice)]
     if not pandoc.available():
-        print(f"read.py: {path.name}: pandoc is not installed: {first[0]} reads it alone",
-              file=sys.stderr)
+        print(
+            f"read.py: {path.name}: pandoc is not installed: {first[0]} reads it alone",
+            file=sys.stderr,
+        )
         return [first]
     return [first, ("pandoc", pandoc.read)]
 
@@ -330,20 +377,33 @@ def read_document(path: Path) -> list[dict]:
     if not readings:
         raise failed[0]
     if family(path) is DOCUMENTS:
-        return [{"id": f"{DOCUMENTS.prefix}1", "kind": DOCUMENTS.kind, "readings": readings}]
+        return [
+            {"id": f"{DOCUMENTS.prefix}1", "kind": DOCUMENTS.kind, "readings": readings}
+        ]
     counts = [len(r["slides"]) for r in readings]
     if not max(counts):
         raise Unreadable("unreadable (no slide to read)")
     if len(set(counts)) > 1:
         (first, n), *others = zip((r["reader"] for r in readings), counts, strict=True)
-        print(f"read.py: {path.name}: {first} reads {n} slide{'' if n == 1 else 's'}, "
-              + ", ".join(f"{name} {m}" for name, m in others)
-              + ": a slide one reader lacks is read by the others alone", file=sys.stderr)
-    return [{"id": f"{PRESENTATIONS.prefix}{n}", "kind": PRESENTATIONS.kind,
-             "readings": [{k: v for k, v in r.items() if k != "slides"}
-                          | {"regions": r["slides"][n - 1]}
-                          for r in readings if n <= len(r["slides"])]}
-            for n in range(1, max(counts) + 1)]
+        print(
+            f"read.py: {path.name}: {first} reads {n} slide{'' if n == 1 else 's'}, "
+            + ", ".join(f"{name} {m}" for name, m in others)
+            + ": a slide one reader lacks is read by the others alone",
+            file=sys.stderr,
+        )
+    return [
+        {
+            "id": f"{PRESENTATIONS.prefix}{n}",
+            "kind": PRESENTATIONS.kind,
+            "readings": [
+                {k: v for k, v in r.items() if k != "slides"}
+                | {"regions": r["slides"][n - 1]}
+                for r in readings
+                if n <= len(r["slides"])
+            ],
+        }
+        for n in range(1, max(counts) + 1)
+    ]
 
 
 def frame_count(path: Path) -> int:
@@ -363,8 +423,11 @@ def read_source(path: Path) -> list[dict]:
     if apple_vision.available():
         per_reader.append(apple_vision.read(path))
     return [
-        {"id": f"{fam.prefix}{n}", "kind": fam.kind,
-         "readings": [r[n] for r in per_reader if n in r]}
+        {
+            "id": f"{fam.prefix}{n}",
+            "kind": fam.kind,
+            "readings": [r[n] for r in per_reader if n in r],
+        }
         for n in range(1, count + 1)
     ]
 
@@ -395,7 +458,9 @@ def write_record(out: Path, header: dict, units: Iterable[dict]) -> None:
         tmp.unlink(missing_ok=True)
 
 
-def write_sheets(out: Path, header: dict, path: Path, chosen: tuple[str, ...] = ()) -> None:
+def write_sheets(
+    out: Path, header: dict, path: Path, chosen: tuple[str, ...] = ()
+) -> None:
     """A workbook's record. A reader that fails on the file abstains, saying
     why, and the record starts over without it: its readings of the sheets
     before the fault are withdrawn too. Only when every reader fails is the
@@ -420,7 +485,9 @@ def load_record(path: Path) -> dict:
     head, *units, end, _ = path.read_bytes().split(b"\n")
     found = [json.loads(u) for u in units]
     if json.loads(end) != {"units": len(found)}:
-        raise ValueError(f"{path.name}: its last line does not count its {len(found)} units")
+        raise ValueError(
+            f"{path.name}: its last line does not count its {len(found)} units"
+        )
     return json.loads(head) | {"units": found}
 
 
@@ -435,10 +502,14 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--input", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--dialect", action="append", default=[],
-                    help="read a delimited file under the delimiter or code page a person "
-                         "picked: \"delimiter ';'\" or "
-                         "\"encoding cp1252\"; repeatable")
+    ap.add_argument(
+        "--dialect",
+        action="append",
+        default=[],
+        help="read a delimited file under the delimiter or code page a person "
+        "picked: \"delimiter ';'\" or "
+        '"encoding cp1252"; repeatable',
+    )
     args = ap.parse_args(argv)
 
     fam = family(args.input)
@@ -447,9 +518,14 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         if args.dialect and args.input.suffix.lower() not in DELIMITED:
-            raise Refused("--dialect is for delimited text: a workbook says how it is read")
-        header = {"schema": SCHEMA, "space": SPACE,
-                  "source": {"path": str(args.input), "sha256": sha256(args.input)}}
+            raise Refused(
+                "--dialect is for delimited text: a workbook says how it is read"
+            )
+        header = {
+            "schema": SCHEMA,
+            "space": SPACE,
+            "source": {"path": str(args.input), "sha256": sha256(args.input)},
+        }
         if fam is SHEETS:
             write_sheets(args.out, header, args.input, tuple(args.dialect))
         elif fam in (DOCUMENTS, PRESENTATIONS):
@@ -462,7 +538,12 @@ def main(argv: list[str] | None = None) -> int:
     except Unreadable as exc:
         print(f"read.py: {args.input.name}: {exc}", file=sys.stderr)
         return 1
-    except (pymupdf.FileDataError, pymupdf.EmptyFileError, FileNotFoundError, IsADirectoryError) as exc:
+    except (
+        pymupdf.FileDataError,
+        pymupdf.EmptyFileError,
+        FileNotFoundError,
+        IsADirectoryError,
+    ) as exc:
         print(f"read.py: {args.input.name}: unreadable ({exc})", file=sys.stderr)
         return 1
     return 0

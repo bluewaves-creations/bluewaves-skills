@@ -41,8 +41,9 @@ def available() -> bool:
 
 
 def _version() -> str:
-    run = subprocess.run(["pandoc", "--version"], capture_output=True, text=True,
-                         encoding="utf-8")
+    run = subprocess.run(
+        ["pandoc", "--version"], capture_output=True, text=True, encoding="utf-8"
+    )
     words = run.stdout.split()
     return words[1] if len(words) > 1 and words[0] == "pandoc" else "unknown"
 
@@ -56,8 +57,15 @@ def _inlines(items: list) -> Iterator[str]:
             yield " "
         elif kind == "LineBreak":
             yield "\n"
-        elif kind in ("Emph", "Strong", "Underline", "Strikeout", "Superscript", "Subscript",
-                      "SmallCaps"):
+        elif kind in (
+            "Emph",
+            "Strong",
+            "Underline",
+            "Strikeout",
+            "Superscript",
+            "Subscript",
+            "SmallCaps",
+        ):
             yield from _inlines(c)
         elif kind in ("Span", "Cite"):
             yield from _inlines(c[1])
@@ -92,8 +100,10 @@ class _Blocks:
         for block in blocks:
             kind, c = block["t"], block.get("c")
             if kind in ("Para", "Plain"):
-                self._add(f"list {min(depth, _DEEPEST)}" if depth else "paragraph",
-                          "".join(_inlines(c)))
+                self._add(
+                    f"list {min(depth, _DEEPEST)}" if depth else "paragraph",
+                    "".join(_inlines(c)),
+                )
             elif kind == "Header":
                 self._add(f"heading {min(c[0], _DEEPEST)}", "".join(_inlines(c[2])))
             elif kind in ("BulletList", "OrderedList"):
@@ -138,8 +148,13 @@ class _Blocks:
                     col += 1
                 text = _text(blocks)
                 if text.strip():
-                    self.regions.append({"ref": f"{table}.r{r}c{col}",
-                                         "role": f"cell r{r}c{col}", "text": text})
+                    self.regions.append(
+                        {
+                            "ref": f"{table}.r{r}c{col}",
+                            "role": f"cell r{r}c{col}",
+                            "text": text,
+                        }
+                    )
                 for dr in range(rowspan):
                     for dc in range(colspan):
                         taken[(r + dr, col + dc)] = True
@@ -155,13 +170,19 @@ def read(path: Path) -> dict:
         raise Unreadable("unreadable (pandoc reads a tracked deletion as struck text)")
     try:
         # an absolute path: one starting with `-` would read as an option (R21-14)
-        run = subprocess.run(["pandoc", "--from", fmt, "--to", "json", str(path.resolve())],
-                             capture_output=True, text=True, encoding="utf-8",
-                             timeout=_TIMEOUT)
+        run = subprocess.run(
+            ["pandoc", "--from", fmt, "--to", "json", str(path.resolve())],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=_TIMEOUT,
+        )
     except subprocess.TimeoutExpired as exc:
         raise Unreadable(f"too large to read (pandoc ran past {_TIMEOUT} s)") from exc
     if m := _CODE_PAGE.search(run.stderr):
-        raise Unreadable(f"unreadable (pandoc: unsupported code page {m[1]}, read as another)")
+        raise Unreadable(
+            f"unreadable (pandoc: unsupported code page {m[1]}, read as another)"
+        )
     if run.returncode != 0:
         why = (run.stderr.strip().splitlines() or [f"exit {run.returncode}"])[-1]
         raise Unreadable(f"unreadable (pandoc: {why})")
@@ -169,5 +190,10 @@ def read(path: Path) -> dict:
         tree = json.loads(run.stdout)
     except json.JSONDecodeError as exc:
         raise Unreadable(f"unreadable (pandoc wrote no document tree: {exc})") from exc
-    return {"reader": "pandoc", "engine": "pandoc", "version": _version(), "lineage": LINEAGE,
-            "regions": _Blocks(tree["blocks"]).regions}
+    return {
+        "reader": "pandoc",
+        "engine": "pandoc",
+        "version": _version(),
+        "lineage": LINEAGE,
+        "regions": _Blocks(tree["blocks"]).regions,
+    }

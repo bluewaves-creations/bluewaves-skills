@@ -88,8 +88,12 @@ def text(value: str) -> str:
     open a marker or a tag. A backslash is doubled, so one before a `|`
     never escapes it away; a `&` is written `&amp;`, so a stored `&lt;`
     never reads as `<` (R16-9)."""
-    value = (value.replace("&", "&amp;").replace("\\", "\\\\").replace("|", "\\|")
-             .replace("<", "&lt;"))
+    value = (
+        value.replace("&", "&amp;")
+        .replace("\\", "\\\\")
+        .replace("|", "\\|")
+        .replace("<", "&lt;")
+    )
     return _NEWLINE.sub("<br>", value)
 
 
@@ -130,14 +134,26 @@ def _picked(reading: dict) -> Iterator[str]:
     for pick in reading.get("chosen", []):
         among = pick["candidates"]
         kind = "delimiter" if "delimiter" in among[0] else "encoding"
-        mine = next((c for c in among
-                     if pick["label"] == (f"delimiter {c['delimiter']!r}" if kind == "delimiter"
-                                          else f"encoding {c['encoding']}")), None)
+        mine = next(
+            (
+                c
+                for c in among
+                if pick["label"]
+                == (
+                    f"delimiter {c['delimiter']!r}"
+                    if kind == "delimiter"
+                    else f"encoding {c['encoding']}"
+                )
+            ),
+            None,
+        )
         if mine is None:
             raise RecordError(f"{pick['label']} is none of its candidates")
-        yield (f"Read under {'delimiter' if kind == 'delimiter' else 'code page'} "
-               f"{_named(mine)}, as a person picked it among "
-               f"{', '.join(_named(c) for c in among)}.\n\n")
+        yield (
+            f"Read under {'delimiter' if kind == 'delimiter' else 'code page'} "
+            f"{_named(mine)}, as a person picked it among "
+            f"{', '.join(_named(c) for c in among)}.\n\n"
+        )
 
 
 def _judgment(reading: dict) -> str:
@@ -179,8 +195,9 @@ def _units(path: Path) -> Iterator[dict]:
             units += 1
             yield entry | {"_sheet": n}
     if count != units:
-        raise RecordError(f"{path.name}: the record is cut short "
-                          f"({units} units, counted {count})")
+        raise RecordError(
+            f"{path.name}: the record is cut short ({units} units, counted {count})"
+        )
 
 
 def sha256(path: Path) -> str:
@@ -206,14 +223,18 @@ def check_source(record: Path, source: Path) -> None:
 def is_delimited(path: Path) -> bool:
     """Read by a delimited file's reader — ours or DuckDB, which reads nothing
     else (R17b-2) — whatever the file's suffix (a `.txt` of tab text, 18.4)."""
-    return any(r.get("engine") in ("delimited", "duckdb")
-               for unit in _units(path) for r in unit.get("readings") or [])
+    return any(
+        r.get("engine") in ("delimited", "duckdb")
+        for unit in _units(path)
+        for r in unit.get("readings") or []
+    )
 
 
 class _Sheet(NamedTuple):
     """What one pass over a sheet's units finds before any row is written:
     its width, the columns it hides, and every merge of it — a merge may
     cover rows of a later block than the one its first cell sits in."""
+
     width: int
     hidden_columns: frozenset[int]
     merges: tuple[tuple[int, int, int, int, str], ...]
@@ -221,6 +242,7 @@ class _Sheet(NamedTuple):
 
 class _Rows(NamedTuple):
     """One unit's rows to write, in order, and what its cells hold."""
+
     rows: list[int]
     cells: dict[tuple[int, int], dict]
     formulas: dict[tuple[int, int], str]
@@ -249,11 +271,17 @@ def _unit_rows(unit: dict) -> _Rows:
     first = readings[0]
     cells = {_ref(c["ref"]): c for c in first.get("regions", [])}
     reader = next((r for r in readings if "formula" not in r.get("abstains", [])), {})
-    formulas = {key: c["formula"] for c in reader.get("regions", [])
-                if c.get("formula") is not None and (key := _ref(c["ref"])) in cells}
+    formulas = {
+        key: c["formula"]
+        for c in reader.get("regions", [])
+        if c.get("formula") is not None and (key := _ref(c["ref"])) in cells
+    }
     flags: dict[int, list[str]] = {}
-    for flag, key in (("hidden", "hidden_rows"), ("fewer fields", "shorter_rows"),
-                      ("more fields", "longer_rows")):
+    for flag, key in (
+        ("hidden", "hidden_rows"),
+        ("fewer fields", "shorter_rows"),
+        ("more fields", "longer_rows"),
+    ):
         for row in sorted(_rows(first.get(key, []))):
             flags.setdefault(row, []).append(flag)
     starts = {top for top, *_ in _merges(first)}
@@ -272,10 +300,15 @@ def _plan(path: Path) -> dict[int, _Sheet]:
         hidden = frozenset(_columns(first.get("hidden_columns", [])))
         # what is hidden past the last cell widens nothing: Excel hides F:XFD
         # to tidy a sheet, and the table would run 16,384 columns (R16-3)
-        width = max([c for _, c in found.cells] + [right for *_, right, _ in merges], default=0)
+        width = max(
+            [c for _, c in found.cells] + [right for *_, right, _ in merges], default=0
+        )
         before = plans.get(unit["_sheet"], _Sheet(0, frozenset(), ()))
-        plans[unit["_sheet"]] = _Sheet(max(width, before.width), hidden | before.hidden_columns,
-                                       before.merges + tuple(merges))
+        plans[unit["_sheet"]] = _Sheet(
+            max(width, before.width),
+            hidden | before.hidden_columns,
+            before.merges + tuple(merges),
+        )
     return plans
 
 
@@ -287,8 +320,10 @@ def _runs(columns: list[int]) -> str:
             out[-1].append(c)
         else:
             out.append([c])
-    return ", ".join(_letters(r[0]) if len(r) == 1 else f"{_letters(r[0])}:{_letters(r[-1])}"
-                     for r in out)
+    return ", ".join(
+        _letters(r[0]) if len(r) == 1 else f"{_letters(r[0])}:{_letters(r[-1])}"
+        for r in out
+    )
 
 
 def _line(values: list[str]) -> str:
@@ -312,8 +347,9 @@ class _Sweep:
         return self._over
 
 
-def _covering(over: list[tuple[int, int, int, int, str]], row: int, col: int
-              ) -> tuple[str | None, str | None]:
+def _covering(
+    over: list[tuple[int, int, int, int, str]], row: int, col: int
+) -> tuple[str | None, str | None]:
     """(the merge whose first cell this is, the merge covering it otherwise)."""
     for top, left, _, right, span in over:
         if (row, col) == (top, left):
@@ -336,8 +372,15 @@ def _body(unit: dict, sheet: _Sheet, sweep: _Sweep, blocked: bool) -> Iterator[s
     if not found.rows:
         yield "No cells in these rows.\n" if blocked else "No cells.\n"
         return
-    yield _line(["", *(_letters(c) + (" (hidden)" if c in sheet.hidden_columns else "")
-                       for c in range(1, sheet.width + 1))])
+    yield _line(
+        [
+            "",
+            *(
+                _letters(c) + (" (hidden)" if c in sheet.hidden_columns else "")
+                for c in range(1, sheet.width + 1)
+            ),
+        ]
+    )
     yield "|---" * (sheet.width + 1) + "|\n"
     for row in found.rows:
         flags = found.flags.get(row)
@@ -363,13 +406,25 @@ def render(path: Path) -> Iterator[str]:
     for unit in _units(path):
         n = unit["_sheet"]
         rows = unit.get("rows")
-        marker = f"<!-- sheet {n}" + (f" rows {rows[0]}–{rows[1]}" if rows else "") + " -->\n\n"
+        marker = (
+            f"<!-- sheet {n}"
+            + (f" rows {rows[0]}–{rows[1]}" if rows else "")
+            + " -->\n\n"
+        )
         if n != current:
-            yield ("" if current is None else "\n") + marker + f"## {text(unit.get('name', ''))}\n\n"
+            yield (
+                ("" if current is None else "\n")
+                + marker
+                + f"## {text(unit.get('name', ''))}\n\n"
+            )
             first = (unit.get("readings") or [{}])[0]
             state = first.get("state", "visible")
             if state != "visible":
-                yield "Hidden sheet.\n\n" if state == "hidden" else "Very hidden sheet.\n\n"
+                yield (
+                    "Hidden sheet.\n\n"
+                    if state == "hidden"
+                    else "Very hidden sheet.\n\n"
+                )
             if first.get("default_rows") == "hidden":
                 yield "Rows hidden by default: a row the sheet does not list is hidden.\n\n"
             yield from _picked(first)
