@@ -24,6 +24,13 @@ packages = ["src/fusion"]
 path = "../../plugins/fusion/.claude-plugin/plugin.json"
 pattern = '"version": "(?P<version>[^"]+)"'
 
+[tool.uv]
+# the version lives in plugin.json: a bump there rebuilds the CLI in uv run
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "../../plugins/fusion/.claude-plugin/plugin.json" },
+]
+
 [dependency-groups]
 dev = [
     "mypy>=2.3.0",
