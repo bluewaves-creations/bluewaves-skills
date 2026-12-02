@@ -35,7 +35,7 @@ Constraints:
 ## Batch 3 — told and checked (C60, C66, C67, C68)
 - [x] 3.1 A README per plugin (C60), disclosure table of runs/installs/hosts.
 - [x] 3.2 Factory gate `directory-ready` (C66), tests first, run for bluewaves-skills.
-- [ ] 3.3 `claude plugin validate` clean (C67); release each plugin + tags (C68); runway 0.
+- [x] 3.3 `claude plugin validate` clean (C67); release each plugin + tags (C68); runway 0.
 
 ## State
 C60–C68 frozen 2026-12-02. Batch 1 closed: archive 18.6 MiB (was 45.8), Griffe all suites
@@ -47,6 +47,9 @@ pass from a fresh state. 2.2 done: Fusion's 533 intake tests, librarian and boot
   (e935dbd), READMEs and icons (121a3e6), factory gate directory-ready (skills-factory
   ccaaa65) → pass after its two findings were fixed (953677e). The Fusion CLI stays pinned by
   its release tag (ADR).
+- 3.3 done: craftsman-v3.0.1, fusion-v1.5.3, griffe-studio-v1.1.2 on f00bc79, pushed
+  atomically; claude plugin validate passes each; factory check 12/12; the site's runway
+  0 findings. Next: the series review (c3f4f7e..f00bc79), then the owner validates C60–C68.
 - Decided: shipped examples keep their own images (Griffe reads images only inside a
   document's folder, by design); only workshop copies are stored once.
 - Learned: locked scripts fetch the lock's URLs whatever the index, so Fusion's offline
