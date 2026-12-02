@@ -210,6 +210,10 @@ Rejected: carrying the room service (a notary and model endpoints inside a skill
 the readers for Fusion (loses the proven bar); keeping the room's schema name.
 
 ## 2026-12-01 — The fusion CLI installs from the plugin's release tag, and installs no skills
+
+Superseded in part by: 2026-12-02 — The Fusion CLI installs from a commit (the bootstrap
+installs the release's commit, not its tag). The CLI installing no skills still stands.
+
 Context: Fusion 1.4.3 shipped install.sh/install.ps1, a PyPI package, and `fusion setup` /
 `fusion update`, which copied skills bundled in the wheel into every agent's folder. Here
 the skills install through the marketplace or `npx skills add` (factory C29: no installer;
@@ -288,20 +292,14 @@ install.sh and package.sh (C29). Craftsman's SPEC/PLAN/ADR stay in its source re
 the consolidation leaves untouched (C28).
 Rejected: a fresh copy without history; keeping the mirror for Xcode import (a non-goal).
 
-## The Fusion CLI is pinned by its release tag, not a commit SHA (2026-12-02, C62)
+## 2026-12-02 — The Fusion CLI pinned by its release tag, not a commit SHA [C62]
 
-Superseded by the next entry: the reason below was wrong, and C62 as frozen asks a commit.
+Superseded by: 2026-12-02 — The Fusion CLI installs from a commit. Tried for 1.5.3: keep
+`@fusion-v<VERSION>`, on the reason that the script cannot name the commit it ships in;
+wrong against C62 as frozen, and the two-commit release answers it. Rejected then: a SHA one
+release behind (skills and CLI out of step); a PyPI package (a second release channel).
 
-Context: C62 asks that nothing a plugin downloads be unpinned; the plan said "ensure-fusion.sh
-at the tag's commit SHA". Decision: keep `@fusion-v<VERSION>`. The script ships in the very
-commit the tag marks, so it cannot name that commit's SHA; pinning an older SHA would install
-a CLI older than its skills. The tag is a fixed release, pushed atomically with the commit,
-and the bootstrap tests prove the version it installs. Rejected: a SHA one release behind
-(skills and notary out of step); a PyPI package (a second release channel to keep).
-Also: the README install line pins the skills CLI (`npx skills@1.9.1`), and the uv bootstrap
-installs uv 0.13.12; both are raised with the house's toolchain, from the factory.
-
-## The Fusion CLI installs from a commit, everything it fetches pinned (2026-12-02, C62)
+## 2026-12-02 — The Fusion CLI installs from a commit, everything it fetches pinned [C62]
 
 Context: C62 says the CLI installs "from a commit, not a moving tag". Fusion 1.5.3 shipped
 with the tag instead, under a wrong reason recorded here first ("the script cannot name its
@@ -316,7 +314,7 @@ every requirement is `==`. Rejected: a constraints file written by the bootstrap
 command it prints for the user would lose the pins). Also pinned: the skills CLI in each
 README (`npx skills@1.9.1`) and uv 0.13.12 in the bootstrap, both raised from the factory.
 
-## Holds a directory reviewer will clear (2026-12-02, C66)
+## 2026-12-02 — Holds a directory reviewer will clear [C66]
 
 The checklist holds, for a reviewer, two things these plugins do on purpose; the factory's
 directory-ready gate does not check them. Griffe's example documents name their images in
@@ -325,7 +323,7 @@ images only from the document's folder, and the examples are what an agent copie
 launcher may run a pinned package (`npx skills@1.9.1`, `uvx --from skills-ref==0.1.1`): the
 checklist holds every pinned launcher by design. Each is answered in the submission notes.
 
-## 2026-12-02 — The engine speaks for both skills (C70)
+## 2026-12-02 — The engine speaks for both skills [C70]
 
 `engine/stage.py` is shared by fusion-intake and fusion-converter, so its refusals name no
 skill's command: "run the conversion again" (was "re-run prepare"), a multi-frame tiff
