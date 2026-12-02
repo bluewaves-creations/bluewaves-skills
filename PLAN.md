@@ -21,20 +21,20 @@ Constraints:
 - [x] 1.4 Icons (C63). Done: skills-factory f256db5 (`tools/icons.py`), 1024 px each.
 
 ## Batch 2 — locked and pinned (C61, C62)
-- [ ] 2.1 Griffe: every `uv run` it gives runs `--frozen` against its uv.lock (SKILL.md,
+- [x] 2.1 Griffe: every `uv run` it gives runs `--frozen` against its uv.lock (SKILL.md,
       docs, core docstrings). Doc: uv "Locking and syncing". Done: `git grep -n "uv run"
       plugins/griffe-studio | grep -v -- "--frozen\|--locked"` → nothing; test_all green.
 - [x] 2.2 Fusion: each PEP 723 script gets `uv lock --script` → committed `*.py.lock`; every
       `uv run` it gives is `--locked`; render.py's `uv sync --script` locked too.
       Done: same grep → nothing; Fusion gates green.
-- [ ] 2.3 Pinned downloads (C62): ensure-uv.sh fetches the versioned installer
+- [x] 2.3 Pinned downloads (C62): ensure-uv.sh fetches the versioned installer
       (`astral.sh/uv/<x.y.z>/install.sh`, latest stable), all copies identical;
       ensure-fusion.sh installs the CLI at the release tag's commit SHA. Done: grep shows
       no unversioned installer URL; bootstrap tests green.
 
 ## Batch 3 — told and checked (C60, C66, C67, C68)
-- [ ] 3.1 A README per plugin (C60), disclosure table of runs/installs/hosts.
-- [ ] 3.2 Factory gate `directory-ready` (C66), tests first, run for bluewaves-skills.
+- [x] 3.1 A README per plugin (C60), disclosure table of runs/installs/hosts.
+- [x] 3.2 Factory gate `directory-ready` (C66), tests first, run for bluewaves-skills.
 - [ ] 3.3 `claude plugin validate` clean (C67); release each plugin + tags (C68); runway 0.
 
 ## State
@@ -43,6 +43,10 @@ pass from a fresh state. 2.2 done: Fusion's 533 intake tests, librarian and boot
 - Note: f800f19 carries both 2.2 (C61) and 1.3 (C65, the workshop images stored once): a
   parallel git lock failed the first commit and the second took the whole index; pushed,
   so left as is rather than force-pushed.
+- Batch 2 and 3.1–3.2 done: Griffe frozen (8eb1a7a), uv 0.13.12 pinned from the factory
+  (e935dbd), READMEs and icons (121a3e6), factory gate directory-ready (skills-factory
+  ccaaa65) → pass after its two findings were fixed (953677e). The Fusion CLI stays pinned by
+  its release tag (ADR).
 - Decided: shipped examples keep their own images (Griffe reads images only inside a
   document's folder, by design); only workshop copies are stored once.
 - Learned: locked scripts fetch the lock's URLs whatever the index, so Fusion's offline
