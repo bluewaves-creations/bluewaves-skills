@@ -113,7 +113,8 @@ Finish (2026-12-02): C69–C73 ticked and validated. Batch 5 review (2 rounds): 
 (F022 in intake's description), 6 minor, all fixed with tests first (f54a0ad, 01bf66d,
 7b46395, 0a1df33); round 4 of the boundary set: C72's 16 queries 3/3 on Sonnet and Opus.
 Full QA fresh on the final tree, CI green on 9cd7d12. Deferred: two gaps (ADR, 2026-12-02).
-Shipped: fusion-v1.6.0; the finish fixes wait for the owner's delivery pick (1.6.1).
+Shipped: fusion-v1.6.0, then fusion-v1.6.1 with the finish fixes (9ed2008; prove-update
+1.6.0 → 1.6.1, prove-flat 44, CI green, this machine on 1.6.1). ADR consolidated (b0e1853).
 Suggested next spec: a librarian trigger pass on its own query set (ADR deferral).
 
 ## Gaps
