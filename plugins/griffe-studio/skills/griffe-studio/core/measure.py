@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the measured criteria of the design standard, read from a printed PDF.
 
-    uv run python core/measure.py file.pdf [file.pdf …] [--list]
+    uv run --frozen python core/measure.py file.pdf [file.pdf …] [--list]
 
 The audit (core/audit.py) answers pass or fail on what can never be allowed. This tool measures what a jury
 judges by eye but a printed file can answer in points: where each page's first ink stands against the hang line,

@@ -32,20 +32,20 @@ Run every command from this skill's folder (it is a uv project) and give the doc
 4. **Check** until it prints `ok`. Every issue has its line and its fix; there are no warnings.
 
    ```bash
-   uv run python core/document.py <folder>/document.md
+   uv run --frozen python core/document.py <folder>/document.md
    ```
 
 5. **Build.** The PDFs are written to `<folder>/build/`, one a format.
 
    ```bash
-   uv run python core/build.py <folder>/document.md
+   uv run --frozen python core/build.py <folder>/document.md
    ```
 
 6. **Act on what the build prints** (table below), then build again. The document is finished when no `✗` and no `· copy` line is left.
 7. **Look at the pages.** This writes one picture of the whole document and prints its path; open it if you can see images.
 
    ```bash
-   uv run python core/preview.py <folder>/build/document-a4.pdf
+   uv run --frozen python core/preview.py <folder>/build/document-a4.pdf
    ```
 
 8. **Hand over** the PDFs in `<folder>/build/`, and say which copy notes or thin pages you left, if any.
@@ -148,13 +148,13 @@ When content does not fit, change one of four things, in this order: the copy, t
 `brand: neutral` is built in. Any other brand is a folder kept outside this skill and found by name. Name where it is kept on both commands: the folder that holds the brand, or the brand's own skill folder.
 
 ```bash
-uv run python core/document.py <folder>/document.md --brands <where-the-brand-is-kept>
-uv run python core/build.py <folder>/document.md --brands <where-the-brand-is-kept>
+uv run --frozen python core/document.py <folder>/document.md --brands <where-the-brand-is-kept>
+uv run --frozen python core/build.py <folder>/document.md --brands <where-the-brand-is-kept>
 ```
 
 If the validator says a brand is not found, add `--brands`; do not switch to another brand.
 
-To make a brand (colours, typefaces, logo, what it allows), read `docs/brands.md`. It starts with one command, `uv run python core/brand.py --new <name> --into <folder>`, and ends with the brand's contract check.
+To make a brand (colours, typefaces, logo, what it allows), read `docs/brands.md`. It starts with one command, `uv run --frozen python core/brand.py --new <name> --into <folder>`, and ends with the brand's contract check.
 
 ## References
 
@@ -168,7 +168,7 @@ To make a brand (colours, typefaces, logo, what it allows), read `docs/brands.md
 
 ## If a command cannot run
 
-- **No uv:** `bash scripts/ensure-uv.sh` installs it for this user (no sudo, no shell profile changed) and prints its path; use that path in place of `uv`. Exit 3 means offline: it prints the install command for the user. Where uv cannot be installed, create a virtual environment and install the pinned packages, then use its Python in place of `uv run python`.
+- **No uv:** `bash scripts/ensure-uv.sh` installs it for this user (no sudo, no shell profile changed) and prints its path; use that path in place of `uv`. Exit 3 means offline: it prints the install command for the user. Where uv cannot be installed, create a virtual environment and install the pinned packages, then use its Python in place of `uv run --frozen python`.
 
   ```bash
   python3 -m venv .venv
@@ -177,4 +177,4 @@ To make a brand (colours, typefaces, logo, what it allows), read `docs/brands.md
   ```
 
 - **No network and no installed packages:** the document can still be written and checked by reading `docs/pages.md`; say that it could not be built, and why.
-- **Run from another folder:** `uv run --project <this-skill-folder> python <this-skill-folder>/core/build.py <folder>/document.md`.
+- **Run from another folder:** `uv run --frozen --project <this-skill-folder> python <this-skill-folder>/core/build.py <folder>/document.md`.

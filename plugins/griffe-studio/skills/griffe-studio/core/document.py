@@ -669,7 +669,7 @@ def check(path):
 
 USAGE = """Check a Griffe document without building it: every issue with its line, the page concerned and the fix.
 
-    uv run python core/document.py report/document.md [more.md ...] [--brands DIR] [--json]
+    uv run --frozen python core/document.py report/document.md [more.md ...] [--brands DIR] [--json]
 
 There are no warnings: whatever is printed must be fixed, and each line says how. --json prints the issues as data.
 Exit codes: 0 the document is ready to build, 1 it has issues, 2 usage or a file that cannot be read."""

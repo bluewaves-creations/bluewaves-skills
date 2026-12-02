@@ -1,7 +1,7 @@
 """Bluewaves — Griffe Studio · pages as pictures, to look at what was built.
 
-    uv run python core/preview.py report/build/document-a4.pdf                  # every page on one contact sheet
-    uv run python core/preview.py report/build/document-a4.pdf --pages 3,4      # chosen pages side by side, at reading size
+    uv run --frozen python core/preview.py report/build/document-a4.pdf                  # every page on one contact sheet
+    uv run --frozen python core/preview.py report/build/document-a4.pdf --pages 3,4      # chosen pages side by side, at reading size
 
 A build is checked by measurement; what the page looks like is still judged by an eye. The contact sheet shows a
 whole document at a glance (rhythm, thin pages, a title that reads badly); chosen pages show one page at the size

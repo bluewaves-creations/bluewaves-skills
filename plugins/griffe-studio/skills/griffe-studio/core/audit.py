@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · design audit: the measurable half of docs/design-standard.md.
 
-    uv run python core/audit.py build/document-a4.pdf [more.pdf ...] [--survey]
+    uv run --frozen python core/audit.py build/document-a4.pdf [more.pdf ...] [--survey]
 
 The format is read from the page size; the brand from the PDF's metadata, or neutral.
 Every finding carries the id of its criterion in docs/design-standard.md. Exit status 1 on any error.

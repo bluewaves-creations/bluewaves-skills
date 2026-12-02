@@ -1,7 +1,7 @@
 """Bluewaves — Griffe Studio · one static cut of a variable font, for a brand's fonts/ folder.
 
-    uv run python core/font_cut.py Source[opsz,wght].ttf out/Family-Style.ttf --family "Family Name" [--style Light] opsz=16 wght=450
-    uv run python core/font_cut.py … --kern-like W=V:0.75,w=v:0.8      # fill a letter's missing kerning from a letter of its shape
+    uv run --frozen python core/font_cut.py Source[opsz,wght].ttf out/Family-Style.ttf --family "Family Name" [--style Light] opsz=16 wght=450
+    uv run --frozen python core/font_cut.py … --kern-like W=V:0.75,w=v:0.8      # fill a letter's missing kerning from a letter of its shape
 
 The build sets a page from static font files: one file a cut, each named in brand.yaml. A typeface published as one
 variable file is cut here at the axis values the brand uses (every axis is pinned: name each, or it takes its

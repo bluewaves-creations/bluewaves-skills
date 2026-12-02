@@ -18,8 +18,8 @@
 A brand is a folder. Griffe ships one, `brands/neutral`. Every other brand lives where its owner keeps it, outside
 Griffe, and is found by name:
 
-    GRIFFE_BRANDS=/path/to/my-brands uv run python core/build.py report/document.md
-    uv run python core/build.py report/document.md --brands /path/to/my-brands
+    GRIFFE_BRANDS=/path/to/my-brands uv run --frozen python core/build.py report/document.md
+    uv run --frozen python core/build.py report/document.md --brands /path/to/my-brands
 
 `GRIFFE_BRANDS` holds one or more folders (separated as `PATH` is), and a document names its brand in its front
 matter (`brand: acme`). The document, the brand and Griffe may be in three different places. The folder named may be
@@ -40,8 +40,8 @@ any of three things, so one path finds every brand kept there:
 
 Start one from the neutral brand, edit it, and check it:
 
-    uv run python core/brand.py --new acme --into my-brands      # a copy of the neutral brand, to edit
-    uv run python core/brand.py acme --brands my-brands          # its contract: what fails, and what to change
+    uv run --frozen python core/brand.py --new acme --into my-brands      # a copy of the neutral brand, to edit
+    uv run --frozen python core/brand.py acme --brands my-brands          # its contract: what fails, and what to change
 
 Nothing in Griffe's code names a typeface, a colour or a brand folder: the build, the drawings, the validator, the
 audit and the measure tool all ask `core/brand.py`.
@@ -144,7 +144,7 @@ Every colour a page may print is a `#RRGGBB` token of this file: the audit refus
 
 The build sets a page from static font files, one a cut, and ignores the system's fonts.
 
-- **A variable font** is cut at the axis values the brand uses: `uv run python core/font_cut.py Source[opsz,wght].ttf
+- **A variable font** is cut at the axis values the brand uses: `uv run --frozen python core/font_cut.py Source[opsz,wght].ttf
   fonts/Family-Style.ttf --family "Family Name" opsz=16 wght=450`. The cut takes its own family name, so two optical
   sizes of one typeface are two families. Only where the licence allows a modified version under another name (the
   SIL Open Font License does, unless the name is reserved).
@@ -168,7 +168,7 @@ read.
 
 The contract is the first test, and the only one an installed copy of Griffe runs:
 
-    uv run python core/brand.py acme --brands my-brands
+    uv run --frozen python core/brand.py acme --brands my-brands
 
 It checks that each font file is the family `brand.yaml` says, that the logo files exist, and that every colour pair
 the brand's pages print meets its contrast (a failing pair is named, with the ratio it needs). Pairs of pages the brand does not
@@ -177,8 +177,8 @@ print are skipped. Then build a real document in the brand and look at it (`core
 Griffe's repository holds the workshop tools for the rest:
 
     export GRIFFE_BRANDS=my-brands
-    GRIFFE_BRAND=acme uv run python tools/check.py "note"    # every example in this brand, and the brand's own
-    GRIFFE_BRAND=acme uv run python tools/jigs.py            # the fixtures in this brand
+    GRIFFE_BRAND=acme uv run --frozen python tools/check.py "note"    # every example in this brand, and the brand's own
+    GRIFFE_BRAND=acme uv run --frozen python tools/jigs.py            # the fixtures in this brand
 
 1. **The scoreboard** builds Griffe's examples in the brand, from copies, then the brand's own documents. A
    document the brand cannot set (a photograph, in a brand with none) is listed apart and is no fault.

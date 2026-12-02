@@ -253,9 +253,9 @@ Markdown outside the blocks is body text. In portrait it flows across as many pa
 ## Validate, fix, build
 
 ```
-uv run python core/document.py my-report/document.md     # check: every issue with its line and fix (--json for data)
-uv run python core/build.py my-report/document.md        # check, then build a PDF for every format in the front matter
-uv run python core/preview.py my-report/build/document-a4.pdf   # the pages as one picture, to look at
+uv run --frozen python core/document.py my-report/document.md     # check: every issue with its line and fix (--json for data)
+uv run --frozen python core/build.py my-report/document.md        # check, then build a PDF for every format in the front matter
+uv run --frozen python core/preview.py my-report/build/document-a4.pdf   # the pages as one picture, to look at
 ```
 
 The build refuses a document that fails the check. Every issue states the line, the page, the problem and the fix:

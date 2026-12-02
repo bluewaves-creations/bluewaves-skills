@@ -1,8 +1,8 @@
 """Bluewaves — Griffe Studio · a brand: where it is found, what every part of the suite asks of it, and its contract.
 
-    uv run python core/brand.py                          # the contract of every brand found
-    uv run python core/brand.py acme --brands my-brands   # of one brand, kept in a folder of your own
-    uv run python core/brand.py --new acme --into my-brands   # start a brand: a copy of the neutral one, to edit
+    uv run --frozen python core/brand.py                          # the contract of every brand found
+    uv run --frozen python core/brand.py acme --brands my-brands   # of one brand, kept in a folder of your own
+    uv run --frozen python core/brand.py --new acme --into my-brands   # start a brand: a copy of the neutral one, to edit
 
 A brand is a folder: `brand.yaml` (what the build needs to know: the faces and their files, what the brand allows,
 its logo), `brand.css` (its colours and tracking, as role tokens, in one flat block), `fonts/`, and its logo files
@@ -280,7 +280,7 @@ def main(argv):
     if opt("--brands"): also(opt("--brands"))
     if "--new" in argv:
         dst = new(opt("--new"), opt("--into"))
-        print(f"{dst}: a copy of the neutral brand.\nEdit brand.yaml (name, type, logo) and brand.css (colours), put your font files in fonts/, then check it:\n  uv run python core/brand.py {opt('--new')} --brands {os.path.abspath(opt('--into'))}")
+        print(f"{dst}: a copy of the neutral brand.\nEdit brand.yaml (name, type, logo) and brand.css (colours), put your font files in fonts/, then check it:\n  uv run --frozen python core/brand.py {opt('--new')} --brands {os.path.abspath(opt('--into'))}")
         return 0
     taken = {i + 1 for i, a in enumerate(argv) if a in ("--brands", "--new", "--into")}
     wanted = [a for i, a in enumerate(argv) if not a.startswith("--") and i not in taken] or names()

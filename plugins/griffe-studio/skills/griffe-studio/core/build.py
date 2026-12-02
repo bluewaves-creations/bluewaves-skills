@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · the build: document.md to data, data to PDF.
 
-    uv run python core/build.py examples/proposition/document.md [--formats a4,pocket] [--strict]
+    uv run --frozen python core/build.py examples/proposition/document.md [--formats a4,pocket] [--strict]
 
 One pass: the document is parsed and checked by the existing validator (core/document.py), turned into plain data
 (one JSON file per format: the scale, the brand's tokens, the pages), and Typst compiles `templates/main.typ` on it once. Nothing
@@ -589,10 +589,10 @@ def build(path, formats=None, out=None, quiet=False, check=True, strict=False):
 
 USAGE = """Build a Griffe document: check it, lay it out, read the result back.
 
-    uv run python core/build.py report/document.md                     every format the document names
-    uv run python core/build.py report/document.md --formats a4,pocket only these
-    uv run python core/build.py report/document.md --brands ~/brands   a brand kept in a folder of your own
-    uv run python core/build.py report/document.md --strict            a copy note stops the build too
+    uv run --frozen python core/build.py report/document.md                     every format the document names
+    uv run --frozen python core/build.py report/document.md --formats a4,pocket only these
+    uv run --frozen python core/build.py report/document.md --brands ~/brands   a brand kept in a folder of your own
+    uv run --frozen python core/build.py report/document.md --strict            a copy note stops the build too
 
 The PDFs are written to build/ beside the document. Each format prints one line, then what to change:
   ✗  the build stops here: the page cannot hold its content, a drawing or a photograph failed its gate, or the

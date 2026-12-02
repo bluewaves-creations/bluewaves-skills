@@ -1,6 +1,6 @@
 """Bluewaves — Griffe Studio · brand-styled charts as SVG.
 
-    uv run python core/charts.py chart.yaml assets/chart.svg [--brand neutral] [--format a4] [--width column|full]
+    uv run --frozen python core/charts.py chart.yaml assets/chart.svg [--brand neutral] [--format a4] [--width column|full]
 
 A chart is a small YAML file: data only, no styling. Colours come from the brand (neutral bars, one accent
 highlight, no gridlines), sizes from the type scale of the format, widths from the grid.
