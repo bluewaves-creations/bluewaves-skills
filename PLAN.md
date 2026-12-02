@@ -1,11 +1,43 @@
 # Plan — Bluewaves Skills
 
 Adapts at every batch boundary. The spec never moves.
-Goal: carry the work of the open spec to green.
+Goal: craftsman, fusion and griffe-studio ready for Anthropic's plugin directory (C60–C68).
+Architecture: each plugin folder stands alone as a submission: its README discloses what it
+runs, its dependencies are locked inside it, its downloads pinned; a factory gate keeps the
+checklist's mechanical rules true on every push, so a later change cannot unready a plugin.
+Constraints:
+- Source of the rules: https://claude.com/docs/plugins/pre-submission-checklist (2026-12-02).
+- The root README is edited by another session; plugin READMEs are new files.
+- Releases: annotated `{plugin}-v{version}` tags, pushed atomically with main.
+- Griffe's measured records never worse (its test_all.py); Fusion's gates as AGENTS.md.
+
+## Batch 1 — what ships is clean and light (C63, C64, C65)
+- [x] 1.1 Two generated portraits and fictional names (C64). Done: 4e49ef8; no real name
+      outside the craft ledgers; Griffe test_all → all suites pass.
+- [x] 1.2 JPEGs optimized losslessly (C65). Done: 36e57cd; pixels identical for all 39.
+- [ ] 1.3 Workshop images stored once (C65). Files: dev/griffe-studio/shared-images.txt,
+      tools/where.py, tools/build_all.sh, .gitignore. Done: copies deleted then test_all →
+      all pass; `git archive` < 40 MiB.
+- [x] 1.4 Icons (C63). Done: skills-factory f256db5 (`tools/icons.py`), 1024 px each.
+
+## Batch 2 — locked and pinned (C61, C62)
+- [ ] 2.1 Griffe: every `uv run` it gives runs `--frozen` against its uv.lock (SKILL.md,
+      docs, core docstrings). Doc: uv "Locking and syncing". Done: `git grep -n "uv run"
+      plugins/griffe-studio | grep -v -- "--frozen\|--locked"` → nothing; test_all green.
+- [ ] 2.2 Fusion: each PEP 723 script gets `uv lock --script` → committed `*.py.lock`; every
+      `uv run` it gives is `--locked`; render.py's `uv sync --script` locked too.
+      Done: same grep → nothing; Fusion gates green.
+- [ ] 2.3 Pinned downloads (C62): ensure-uv.sh fetches the versioned installer
+      (`astral.sh/uv/<x.y.z>/install.sh`, latest stable), all copies identical;
+      ensure-fusion.sh installs the CLI at the release tag's commit SHA. Done: grep shows
+      no unversioned installer URL; bootstrap tests green.
+
+## Batch 3 — told and checked (C60, C66, C67, C68)
+- [ ] 3.1 A README per plugin (C60), disclosure table of runs/installs/hosts.
+- [ ] 3.2 Factory gate `directory-ready` (C66), tests first, run for bluewaves-skills.
+- [ ] 3.3 `claude plugin validate` clean (C67); release each plugin + tags (C68); runway 0.
 
 ## State
-No spec of this repo's own is open. The consolidation is planned in
-`bluewaves-creations/skills-factory` PLAN.md (batch 5: Craftsman; 6: Fusion; 7: Griffe Studio).
+C60–C68 frozen 2026-12-02. Batch 1 nearly closed (1.3 under test).
 
 ## Gaps
-- (none)
