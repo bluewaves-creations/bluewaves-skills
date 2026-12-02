@@ -16,7 +16,7 @@ propose → confirm → execute → sign.
    document is named by a MANIFEST `library` cell (it was converted from
    a source), repoint the cell with the intake writer — `MANIFEST.md` is
    single-writer, never hand-edited:
-   `uv run <fusion-intake>/scripts/convert.py relink --bucket <root>
+   `uv run --locked <fusion-intake>/scripts/convert.py relink --bucket <root>
    --source <cat>/<file> --from <old-path> --to <new-path>`
    (one call per moved document per source row that names it).
 4. **Sign.** One ledger entry for the operation:

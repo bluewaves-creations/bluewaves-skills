@@ -58,16 +58,16 @@ categories on basename collision, batch schema) before working a
 delivery.
 
 Containers (`.zip`, `.athena`) are delivery vehicles, not originals:
-`uv run <skill>/scripts/convert.py unpack --bucket <root> --file <name>`
+`uv run --locked <skill>/scripts/convert.py unpack --bucket <root> --file <name>`
 extracts one beside the container (`inbox/<stem>/` for top-level drops)
 and deletes the container — the members become the originals, signed
 `noted` in the ledger — then gate the contents normally (step 1).
 
-1. **Classify:** `uv run <skill>/scripts/gate.py --bucket <root>`
+1. **Classify:** `uv run --locked <skill>/scripts/gate.py --bucket <root>`
    → read the printed manifest path, then load `references/gate.md` and
    follow it to the intake report. Stop for confirmation where it says stop.
 2. **Admit** each approved file:
-   `uv run <skill>/scripts/convert.py admit --bucket <root> --file <name> --category <cat> --actor <you>`
+   `uv run --locked <skill>/scripts/convert.py admit --bucket <root> --file <name> --category <cat> --actor <you>`
    Category follows the bucket's filing rules (BUCKET.md), else a short
    plural noun (`reports`, `mails`, `gear`). The MANIFEST row is the
    script's job — never edit MANIFEST.md yourself.
@@ -80,7 +80,7 @@ and deletes the container — the members become the originals, signed
    immediately, same run: `fusion log noted "<note>" --bucket <root> --as
    <you>`.
 3. **Prepare:**
-   `uv run <skill>/scripts/convert.py prepare --bucket <root> --source <cat>/<name> [--dest …] [--slug …] [--type …] [--aurora …] [--reconcile] [--dialect "…"]`
+   `uv run --locked <skill>/scripts/convert.py prepare --bucket <root> --source <cat>/<name> [--dest …] [--slug …] [--type …] [--aurora …] [--reconcile] [--dialect "…"]`
    Workbooks, csv/tsv, docx/odt/rtf and pptx/odp come back `done: true`:
    the engine read each with every reader it has and rendered it — every cell as the file
    stores it, at its row and column; every heading, paragraph, list and
@@ -99,12 +99,12 @@ and deletes the container — the members become the originals, signed
 4. **Close** (per file): refine the document summary if it's the
    deterministic placeholder, then — admit already moved the original into
    `sources/`, so closing is just the register trail:
-   `uv run <skill>/scripts/convert.py link --bucket <root> --source <cat>/<name> --doc <zone-rel-doc>`
+   `uv run --locked <skill>/scripts/convert.py link --bucket <root> --source <cat>/<name> --doc <zone-rel-doc>`
    `fusion log converted "sources/<cat>/<name> → <doc>" --bucket <root> --as <you>`
    `fusion index <root>` · `fusion check <root>` — green, then
    `cleanup --run-dir <dir>`. Nothing remains in inbox for this file.
 5. **Relink** (only when a linked document later moves):
-   `uv run <skill>/scripts/convert.py relink --bucket <root> --source <cat>/<name> --from <old-doc> --to <new-doc>`
+   `uv run --locked <skill>/scripts/convert.py relink --bucket <root> --source <cat>/<name> --from <old-doc> --to <new-doc>`
    — repoints the cell value in place. MANIFEST.md is single-writer; a
    stale cell is never hand-edited.
 

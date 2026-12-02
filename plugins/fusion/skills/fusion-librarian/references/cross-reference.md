@@ -21,7 +21,7 @@ case: a link that used to resolve and no longer does (a document moved, a
 source got re-filed). It never guesses between candidates — the human
 gate stays in the middle.
 
-1. `uv run <skill>/scripts/link-repair.py scan --bucket <root> >
+1. `uv run --locked <skill>/scripts/link-repair.py scan --bucket <root> >
    proposals.json` — walks `library/` and `activities/`, tests every
    relative link from the doc's own directory, and for each broken one
    searches `sources/` and the doc zones by basename. JSON goes to
@@ -35,7 +35,7 @@ gate stays in the middle.
 3. Edit `proposals.json` down to the approved subset (delete the
    proposals nobody confirmed; `unrepairable` entries are informational,
    never fed to apply).
-4. `uv run <skill>/scripts/link-repair.py apply --bucket <root>
+4. `uv run --locked <skill>/scripts/link-repair.py apply --bucket <root>
    --proposals proposals.json` — rewrites only the approved pairs,
    bumps (or adds) `updated:` on the documents it touched, prints the
    count. It writes no ledger entry.

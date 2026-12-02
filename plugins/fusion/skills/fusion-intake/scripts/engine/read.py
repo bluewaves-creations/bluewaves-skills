@@ -18,7 +18,7 @@ then one unit per line — that the renderers turn into a document. Each
 available reader reads every unit alone; a unit no reader could read is
 still listed, with no readings, so nothing goes silently missing.
 
-    uv run engine/read.py --input budget.xlsx --out budget.readings.jsonl
+    uv run --locked engine/read.py --input budget.xlsx --out budget.readings.jsonl
 
 A workbook's units are its sheets (`s1`…, each naming its sheet), read cell by cell by our own SpreadsheetML reader and by
 openpyxl — a sheet past 1,000 rows as one unit per block of rows (`s1r1`,

@@ -73,7 +73,7 @@ resulting `sources/`-relative path (`<category>/<basename>`);
 `output/...`) — the document Stage 2 already wrote.
 
 ```bash
-uv run <skill>/scripts/convert.py batch --bucket <root> --ops <ops.json> --actor <you>
+uv run --locked <skill>/scripts/convert.py batch --bucket <root> --ops <ops.json> --actor <you>
 ```
 
 Prints `{"admitted": n, "linked": m}`.

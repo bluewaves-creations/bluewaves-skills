@@ -5,7 +5,7 @@
 2. Pipe through the script:
 
    ```bash
-   echo '<json>' | uv run <skill>/scripts/export.py --format xlsx \
+   echo '<json>' | uv run --locked <skill>/scripts/export.py --format xlsx \
      --output output/exports/<slug>.xlsx
    ```
 

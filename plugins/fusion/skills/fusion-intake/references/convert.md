@@ -96,13 +96,13 @@ admit already moved the original into `sources/` — closing is just the
 register trail; nothing remains in inbox for this file.
 
 ```bash
-uv run <skill>/scripts/convert.py link --bucket <root> --source <cat>/<file> --doc <output_file>
+uv run --locked <skill>/scripts/convert.py link --bucket <root> --source <cat>/<file> --doc <output_file>
 fusion log converted "sources/<cat>/<file> → <output_file>" --bucket <root> --as <you>
 fusion index <root>
 fusion check <root>
 ```
 
-Green check → `uv run <skill>/scripts/convert.py cleanup --run-dir <run_dir>`.
+Green check → `uv run --locked <skill>/scripts/convert.py cleanup --run-dir <run_dir>`.
 Files the engine converted (`done: true`: sheets, documents, slides) skip
 reconstruction but get the same close: refine their placeholder summary and
 title from the content first (Edit the document — that is a content change,

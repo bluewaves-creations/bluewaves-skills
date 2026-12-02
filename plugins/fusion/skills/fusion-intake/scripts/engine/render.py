@@ -66,10 +66,15 @@ def _bare(url: str) -> str:
 def _reachable(url: str) -> bool:
     """an answer of any status is a reachable index; no answer is offline"""
     try:
-        urllib.request.urlopen(url, timeout=10).close()
+        # a fresh opener reads the proxy settings now; urlopen keeps the first ones it saw
+        urllib.request.build_opener().open(url, timeout=10).close()
     except urllib.error.HTTPError:
         return True
-    except (urllib.error.URLError, OSError, ValueError):
+    except urllib.error.URLError as error:
+        # a proxy that refuses the tunnel answered too (http.client words it so); only
+        # silence, a refused connection or no route is offline
+        return str(error.reason).startswith("Tunnel connection failed:")
+    except (OSError, ValueError):
         return False
     return True
 
@@ -80,7 +85,7 @@ def _libraries() -> None:
     uv failing to fetch a URL that gives no answer; any other failure is uv's
     own reason."""
     run = subprocess.run(
-        ["uv", "sync", "--quiet", "--script", str(READ)],
+        ["uv", "sync", "--locked", "--quiet", "--script", str(READ)],
         capture_output=True,
         text=True,
         check=False,
@@ -90,7 +95,7 @@ def _libraries() -> None:
     fetched = _FETCH.search(run.stderr)
     if fetched and not _reachable(_bare(fetched[1])):
         index = urllib.parse.urlsplit(fetched[1]).hostname
-        command = f"uv sync --script {shlex.quote(str(READ))}"
+        command = f"uv sync --locked --script {shlex.quote(str(READ))}"
         raise Offline(
             f"the readers' libraries are not installed and {index} cannot be "
             f"reached. Once online, run: {command}"
@@ -108,6 +113,7 @@ def read_record(file_path: Path, out: Path, dialect: Sequence[str] = ()) -> Path
         [
             "uv",
             "run",
+            "--locked",
             "--quiet",
             str(READ),
             "--input",

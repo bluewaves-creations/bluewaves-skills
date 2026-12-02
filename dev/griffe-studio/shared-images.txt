@@ -1,0 +1,25 @@
+# Workshop images stored once. Each line: a copy the workshop needs, then its single source.
+# tools/where.py copies them in before any tool runs; git ignores the copies (.gitignore).
+# Sources from the skill are written from the repository root.
+examples/northwind/assets/field-team-3x2.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/field-team-3x2.jpg
+examples/northwind/assets/harbour.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/harbour.jpg
+examples/northwind/assets/workshop.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/workshop.jpg
+examples/proposition-l/assets/harbour.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/harbour.jpg
+examples/proposition-l/assets/lea.jpg  plugins/griffe-studio/skills/griffe-studio/examples/editorial/assets/lea.jpg
+examples/proposition-l/assets/tomas.jpg  plugins/griffe-studio/skills/griffe-studio/examples/editorial/assets/tomas.jpg
+tests/assets/harbour.jpg  dev/griffe-studio/examples/broken/assets/harbour.jpg
+tests/assets/portrait.jpg  dev/griffe-studio/examples/broken/assets/workshop.jpg
+tests/assets/workshop.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/workshop.jpg
+tests/library-l/assets/field-team-3x2.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/field-team-3x2.jpg
+tests/library-l/assets/harbour.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/harbour.jpg
+tests/library-l/assets/lea.jpg  plugins/griffe-studio/skills/griffe-studio/examples/editorial/assets/lea.jpg
+tests/library-l/assets/tomas.jpg  plugins/griffe-studio/skills/griffe-studio/examples/editorial/assets/tomas.jpg
+tests/library-l/assets/workshop.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/workshop.jpg
+tests/library/assets/field-team-3x2.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/field-team-3x2.jpg
+tests/library/assets/harbour.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/harbour.jpg
+tests/library/assets/lea.jpg  plugins/griffe-studio/skills/griffe-studio/examples/editorial/assets/lea.jpg
+tests/library/assets/tomas.jpg  plugins/griffe-studio/skills/griffe-studio/examples/editorial/assets/tomas.jpg
+tests/library/assets/workshop.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/workshop.jpg
+tests/stress/assets/harbour.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/harbour.jpg
+tests/stress/assets/odd.jpg  dev/griffe-studio/examples/broken/assets/odd.jpg
+tests/stress/assets/workshop.jpg  plugins/griffe-studio/skills/griffe-studio/examples/deck/assets/workshop.jpg

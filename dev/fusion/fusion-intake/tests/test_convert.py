@@ -1239,15 +1239,26 @@ def test_relink_cli(bucket):
 # ── offline on first use (factory C13) ───────────────────────────────────────
 
 
-def _first_use(monkeypatch, tmp_path, index: str) -> None:
-    """a machine that never ran the engine: uv's cache empty, its index `index`"""
+def _first_use(monkeypatch, tmp_path, proxy: str) -> None:
+    """a machine that never ran the engine: uv's cache empty, the network behind `proxy`.
+    The engine's dependencies are locked, so uv fetches the lock's own URLs whatever the
+    index setting; a proxy is what stands between them and the machine."""
     monkeypatch.setenv("UV_CACHE_DIR", str(tmp_path / "uv-cache"))
-    monkeypatch.setenv("UV_DEFAULT_INDEX", index)
+    for var in (
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "ALL_PROXY",
+        "https_proxy",
+        "http_proxy",
+        "all_proxy",
+    ):
+        monkeypatch.setenv(var, proxy)
+    for var in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("UV_NO_CONFIG", "1")
     monkeypatch.setenv(
         "UV_HTTP_RETRIES", "0"
     )  # a user's uv retries; the test needn't wait
-    monkeypatch.delenv("UV_INDEX_URL", raising=False)
 
 
 def test_offline_on_first_use_prepare_exits_3_with_the_command(
@@ -1255,11 +1266,11 @@ def test_offline_on_first_use_prepare_exits_3_with_the_command(
 ):
     put_inbox(bucket, "inventory.csv", fx.make_csv)
     rec = admit(bucket, "inventory.csv")
-    _first_use(monkeypatch, tmp_path, "http://127.0.0.1:9/simple")  # refused
+    _first_use(monkeypatch, tmp_path, "http://127.0.0.1:9")  # refused
     code = convert.main(["prepare", "--bucket", str(bucket), "--source", rec["source"]])
     err = capsys.readouterr().err
     assert code == 3
-    assert "uv sync --script" in err and str(convert.engine.READ) in err
+    assert "uv sync --locked --script" in err and str(convert.engine.READ) in err
 
 
 def test_an_index_that_answers_is_no_offline(bucket, tmp_path, monkeypatch, capsys):
@@ -1270,6 +1281,8 @@ def test_an_index_that_answers_is_no_offline(bucket, tmp_path, monkeypatch, caps
         def do_GET(self):
             self.send_error(404)
 
+        do_CONNECT = do_GET  # the proxy answers, with a refusal
+
         def log_message(self, *args):
             pass
 
@@ -1278,9 +1291,7 @@ def test_an_index_that_answers_is_no_offline(bucket, tmp_path, monkeypatch, caps
     try:
         put_inbox(bucket, "inventory.csv", fx.make_csv)
         rec = admit(bucket, "inventory.csv")
-        _first_use(
-            monkeypatch, tmp_path, f"http://127.0.0.1:{server.server_port}/simple"
-        )
+        _first_use(monkeypatch, tmp_path, f"http://127.0.0.1:{server.server_port}")
         code = convert.main(
             ["prepare", "--bucket", str(bucket), "--source", rec["source"]]
         )
@@ -1295,7 +1306,7 @@ def test_a_credentialed_index_offline_exits_3_without_its_secret(
 ):
     put_inbox(bucket, "inventory.csv", fx.make_csv)
     rec = admit(bucket, "inventory.csv")
-    _first_use(monkeypatch, tmp_path, "https://user:s3cret@127.0.0.1:9/simple")
+    _first_use(monkeypatch, tmp_path, "http://user:s3cret@127.0.0.1:9")
     code = convert.main(["prepare", "--bucket", str(bucket), "--source", rec["source"]])
     err = capsys.readouterr().err
     assert code == 3

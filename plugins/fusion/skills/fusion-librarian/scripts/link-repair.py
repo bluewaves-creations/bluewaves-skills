@@ -27,8 +27,8 @@ has the operator sign one `noted` for the pass and re-run `fusion
 index`/`fusion check`.
 
 Usage:
-    uv run link-repair.py scan --bucket <bucket-root> > proposals.json
-    uv run link-repair.py apply --bucket <bucket-root> --proposals <file.json>
+    uv run --locked link-repair.py scan --bucket <bucket-root> > proposals.json
+    uv run --locked link-repair.py apply --bucket <bucket-root> --proposals <file.json>
 """
 
 import argparse

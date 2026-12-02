@@ -13,7 +13,7 @@ library/. Stage 2 (the agent, references/gate.md) assigns the final
 class and asks the human where the locked rule requires it.
 
 Usage:
-    uv run <skill>/scripts/gate.py --bucket <bucket-root> [--out <path>]
+    uv run --locked <skill>/scripts/gate.py --bucket <bucket-root> [--out <path>]
 """
 
 import argparse

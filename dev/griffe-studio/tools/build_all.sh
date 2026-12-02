@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build every example (the skill's and the workshop's) and both page libraries, strictly (a copy note fails); print only problems. Exit 1 on any failure.
 cd "$(dirname "$0")/.." || exit 1
+python3 tools/where.py || exit 1   # the images stored once, copied in (shared-images.txt)
 skill=../../plugins/griffe-studio/skills/griffe-studio   # the skill builds from its own folder and its own locked environment
 set -o pipefail   # a failed build fails the run, even through the filter that hides uv's notices
 status=0

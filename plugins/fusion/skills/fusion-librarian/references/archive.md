@@ -6,7 +6,7 @@ Path is the truth, aurora is the signal — both, always, in one move.
    delegation in BUCKET.md `### Delegations` that covers this case
    (cite it in the note when you use it).
 2. Move the document to `<its-zone>/archive/<same-folder-structure>/`.
-3. Repair what pointed at it: run `uv run <skill>/scripts/link-repair.py
+3. Repair what pointed at it: run `uv run --locked <skill>/scripts/link-repair.py
    scan --bucket <root>` and apply exact-confidence repairs per the
    sweep protocol in [cross-reference.md](cross-reference.md) (or a
    standing delegation); fuzzy always asks.

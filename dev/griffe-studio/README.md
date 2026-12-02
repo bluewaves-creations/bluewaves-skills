@@ -41,6 +41,7 @@ Paths from the skill's folder (`plugins/griffe-studio/skills/griffe-studio/`) or
 | `examples/` | One worked document a template; the workshop's `northwind`, `proposition-l`, `broken` | one a template |
 | `docs/engine.md`, `toolchain.md`, `design-standard.md`, `history/` | How it is made, and to which standard | no |
 | `tools/`, `tests/` | The workshop: scoreboard, fixtures, test suites | no |
+| `shared-images.txt` | The workshop's photographs stored once: each copy a test needs and its single source, copied in by `tools/where.py` before any tool runs (the copies are git-ignored) | no |
 | `evals/` | The skill's eval cases and results | no |
 
 ## Examples

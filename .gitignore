@@ -44,3 +44,26 @@ dev/griffe-studio/brand-kit*/
 plugins/griffe-studio/skills/griffe-studio/my-brands/
 plugins/griffe-studio/skills/griffe-studio/brand-kit*/
 preview/
+# its images stored once: copied in by tools/where.py from dev/griffe-studio/shared-images.txt
+dev/griffe-studio/examples/northwind/assets/field-team-3x2.jpg
+dev/griffe-studio/examples/northwind/assets/harbour.jpg
+dev/griffe-studio/examples/northwind/assets/workshop.jpg
+dev/griffe-studio/examples/proposition-l/assets/harbour.jpg
+dev/griffe-studio/examples/proposition-l/assets/lea.jpg
+dev/griffe-studio/examples/proposition-l/assets/tomas.jpg
+dev/griffe-studio/tests/assets/harbour.jpg
+dev/griffe-studio/tests/assets/portrait.jpg
+dev/griffe-studio/tests/assets/workshop.jpg
+dev/griffe-studio/tests/library-l/assets/field-team-3x2.jpg
+dev/griffe-studio/tests/library-l/assets/harbour.jpg
+dev/griffe-studio/tests/library-l/assets/lea.jpg
+dev/griffe-studio/tests/library-l/assets/tomas.jpg
+dev/griffe-studio/tests/library-l/assets/workshop.jpg
+dev/griffe-studio/tests/library/assets/field-team-3x2.jpg
+dev/griffe-studio/tests/library/assets/harbour.jpg
+dev/griffe-studio/tests/library/assets/lea.jpg
+dev/griffe-studio/tests/library/assets/tomas.jpg
+dev/griffe-studio/tests/library/assets/workshop.jpg
+dev/griffe-studio/tests/stress/assets/harbour.jpg
+dev/griffe-studio/tests/stress/assets/odd.jpg
+dev/griffe-studio/tests/stress/assets/workshop.jpg
