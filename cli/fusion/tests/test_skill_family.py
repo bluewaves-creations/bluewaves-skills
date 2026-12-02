@@ -1,7 +1,7 @@
 """The skill-family structure gate — duplication + agentskills.io compliance.
 
 Dynamic discovery: validates every plugins/fusion/skills/<name>/ that exists, so
-the gate holds from the first skill to the fourth without edits.
+the gate holds for every skill without edits; the four bucket skills carry the card.
 """
 
 import re
@@ -63,11 +63,32 @@ def test_body_size(skill):
     assert len(lines) <= 500, f"SKILL.md is {len(lines)} lines (limit 500)"
 
 
+CARD = "references/fusion-conventions.md"
+
+
 @pytest.mark.parametrize("skill", skill_dirs(), ids=lambda p: p.name)
-def test_carries_conventions_card(skill):
-    assert (skill / "references" / "fusion-conventions.md").is_file(), (
-        "every skill carries references/fusion-conventions.md"
+def test_carries_conventions_card_exactly_when_it_reads_it(skill):
+    # A bucket skill reads the card; fusion-converter works outside buckets and
+    # carries none, so no skill ships a card it never opens.
+    reads = CARD in (skill / "SKILL.md").read_text(encoding="utf-8")
+    carries = (skill / CARD).is_file()
+    assert carries == reads, (
+        f"{skill.name}: reads the card: {reads}, carries it: {carries}"
     )
+
+
+def test_the_four_bucket_skills_read_the_card():
+    readers = [
+        s.name
+        for s in skill_dirs()
+        if CARD in (s / "SKILL.md").read_text(encoding="utf-8")
+    ]
+    assert readers == [
+        "fusion-analyst",
+        "fusion-intake",
+        "fusion-librarian",
+        "fusion-planner",
+    ]
 
 
 def test_conventions_cards_byte_identical():
