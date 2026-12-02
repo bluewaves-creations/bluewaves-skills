@@ -37,6 +37,38 @@ Constraints:
 - [x] 3.2 Factory gate `directory-ready` (C66), tests first, run for bluewaves-skills.
 - [x] 3.3 `claude plugin validate` clean (C67); release each plugin + tags (C68); runway 0.
 
+## fusion-converter (C69–C73)
+Goal: doc-converter's job, convert anything anywhere, as Fusion's fifth skill on the engine
+fusion-intake carries. Architecture: `scripts/engine/` becomes the one shared folder, byte
+for byte in fusion-intake and fusion-converter (the factory's copies gate learns folders);
+what is bucket-free in intake's convert.py (routing, PDF probe and pages, LibreOffice, html,
+mail, the engine call) moves into `engine/stage.py`; fusion-converter's `converter.py` is
+doc-converter v9.1.3's command line (today dev's render_cli.py) plus staging for the agent,
+the bucket hand-over and no overwrite without a yes. The legacy suite then runs against
+the shipped script. Constraints: intake's behaviour unchanged (its suite green at every
+step); the root README is another session's (C73's marketplace row goes through it).
+
+## Batch 4 — one engine, a converter that stands alone (C69, C70, C71)
+- [ ] 4.1 `engine/stage.py`: routes, PDF/LibreOffice/html/mail/image staging and the engine
+      call, moved out of intake's convert.py, which imports them (refactor). Doc: pymupdf
+      Page.get_text / get_pixmap. Done: `bash dev/fusion/fusion-intake/tests/run.sh` green,
+      no behaviour change.
+- [ ] 4.2 fusion-converter: SKILL.md, `scripts/converter.py` (`convert`, `cleanup`), its
+      PEP 723 lock, `engine/` and `ensure-uv.sh` copies, `references/stage2.md`. Doc:
+      agentskills.io spec; uv "Locking scripts". Done: tests first in
+      dev/fusion/fusion-converter/tests (extractive beside the source and to a folder,
+      batch to converted/, refusal in a bucket, no overwrite, PDF text/scanned, image, mail,
+      html staging); the legacy suite runs against converter.py, render_cli.py gone.
+- [ ] 4.3 Factory: the copies gate holds `scripts/engine/` identical wherever it appears;
+      sync-copies covers it. Done: a drifting engine file fails the gate (test).
+
+## Batch 5 — measured, told, shipped (C72, C73)
+- [ ] 5.1 Descriptions and the boundary set (C72): fusion-converter vs fusion-intake,
+      griffe-studio, publish-epub and the PDF/Office editing skills; Sonnet and Opus.
+- [ ] 5.2 Docs: Fusion README (skills, disclosure), factory taxonomy 44, root README row
+      via its owner session; directory gate; strict lint (C71, C73).
+- [ ] 5.3 Release fusion 1.6.0 (two commits, C62), tag, prove-update, this machine.
+
 ## State
 C60–C68 frozen 2026-12-02. Batch 1 closed: archive 18.6 MiB (was 45.8), Griffe all suites
 pass from a fresh state. 2.2 done: Fusion's 533 intake tests, librarian and bootstrap green.
