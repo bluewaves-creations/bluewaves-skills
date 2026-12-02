@@ -22,7 +22,7 @@ sender:
   - hello@bluewaves.boutique
   - bluewaves.boutique
 signature:
-  name: Bertrand Dour
+  name: Tomás Reis
   role: Founder, Bluewaves
 ```
 
@@ -34,6 +34,6 @@ We will install the single-owner practice at Northwind's four sites over six mon
 
 The fee is €96,000 excluding VAT, with 30 percent due at signature and the rest at the end of each phase. Travel is billed at cost. Either party may end the engagement at the close of a phase, on two weeks' notice.
 
-Érica will lead the pilot on site and will plan the 15 December kick-off with João Pires and Ana Costa this week. A signed copy of this letter is all we need to begin.
+Léa will lead the pilot on site and will plan the 15 December kick-off with João Pires and Ana Costa this week. A signed copy of this letter is all we need to begin.
 
 With warm regards,

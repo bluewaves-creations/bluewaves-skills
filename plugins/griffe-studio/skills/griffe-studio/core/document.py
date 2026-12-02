@@ -40,7 +40,7 @@ FRONT = {
     "date":            {"type": "date", "required": True},
     "version":         {"type": "string"},
     "confidentiality": {"type": "string"},
-    "authors":         {"type": "list", "items": {"max": 8}, "of": "string", "help": "one name each: Bertrand Dour, or Bertrand Dour, Bluewaves"},
+    "authors":         {"type": "list", "items": {"max": 8}, "of": "string", "help": "one name each: Tomás Reis, or Tomás Reis, Bluewaves"},
 }
 
 

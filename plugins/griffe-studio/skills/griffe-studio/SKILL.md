@@ -91,7 +91,7 @@ date: 2026-11-20
 ```griffe first
 variant: brief
 for: Maria Santos, Chief Executive
-from: Bertrand Dour
+from: Tomás Reis
 lead: Adopt the rule at Field and Depot in December, and extend it in March if closing times fall.
 ```
 

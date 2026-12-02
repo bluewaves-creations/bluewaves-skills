@@ -1,7 +1,7 @@
 {
   "eval_id": 2,
   "model": "claude-haiku-5-5",
-  "prompt": "need a one-pager for maria santos (CEO, Northwind) recommending we pilot the single-owner rule at Field and Depot from December, then every site in March if closing times fall. key number: shared decisions take 9 days to close, single-owner ones 4. from me, Bertrand Dour. pdf please, in folder pilot-brief",
+  "prompt": "need a one-pager for maria santos (CEO, Northwind) recommending we pilot the single-owner rule at Field and Depot from December, then every site in March if closing times fall. key number: shared decisions take 9 days to close, single-owner ones 4. from me, Tomás Reis. pdf please, in folder pilot-brief",
   "graded_by": "the authoring session: mechanical checks (validator, page count, embedded fonts, image ratio, a diff of the skill's files, the page's own CSS) and a reading of the output; no blind judge",
   "assertion_results": [
     {

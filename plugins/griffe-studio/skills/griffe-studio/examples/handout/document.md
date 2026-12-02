@@ -70,6 +70,6 @@ lines: 6
 ```griffe back
 closing: Keep this sheet. We will use it again in workshop 2.
 contact:
-  - Érica, Bluewaves
+  - Léa, Bluewaves
   - hello@bluewaves.boutique
 ```

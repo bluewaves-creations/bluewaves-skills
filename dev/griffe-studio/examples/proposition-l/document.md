@@ -8,7 +8,7 @@ title: Decisions that close
 subtitle: Installing the single-owner practice across Northwind's four sites
 client: Northwind Cooperative
 date: 2026-11-20
-authors: [Bertrand Dour, Bluewaves]
+authors: [Tomás Reis, Bluewaves]
 ---
 
 ```griffe cover
@@ -111,16 +111,16 @@ exhibit:
 ```griffe profiles
 title: Who you will work with
 people:
-  - name: Bertrand Dour
+  - name: Tomás Reis
     role: Founder, Bluewaves
     bio: Board advisor; leads governance work.
-    image: assets/bertrand.jpg
-    alt: Portrait of Bertrand Dour, grey hair, white shirt, calm expression
-  - name: Érica
+    image: assets/tomas.jpg
+    alt: Portrait of Tomás Reis, short dark hair, light linen shirt, calm half smile
+  - name: Léa
     role: Master Builder
     bio: Designs the rituals and coaches the pilot teams.
-    image: assets/erica.jpg
-    alt: Portrait of Érica, dark curly hair, denim jacket, warm smile
+    image: assets/lea.jpg
+    alt: Portrait of Léa, short dark bob, black knit, quiet smile
 ```
 
 ```griffe case

@@ -185,7 +185,7 @@ First page of templates without a cover. A compact masthead printing the title a
 ```griffe first
 variant: brief
 for: Maria Santos, Chief Executive
-from: Bertrand Dour, Bluewaves
+from: Tomás Reis, Bluewaves
 lead: Adopt the single-owner rule at two pilot sites in December, then everywhere from March if closing times fall.
 ```
 ````
@@ -199,7 +199,7 @@ to:
   - Rua do Norte 12, 2655 Ericeira
 subject: Confirming the field study
 signature:
-  name: Bertrand Dour
+  name: Tomás Reis
   role: Founder, Bluewaves
 ```
 ````
@@ -770,16 +770,16 @@ People with name, role and short bio. Portraits for all or for none.
 ```griffe profiles
 title: The team
 people:
-  - name: Bertrand Dour
+  - name: Tomás Reis
     role: Founder, Bluewaves
     bio: Board advisor; leads decision and governance programmes.
     image: assets/portrait.jpg
-    alt: Portrait of Bertrand Dour, smiling, in a white shirt
-  - name: Érica
+    alt: Portrait of Tomás Reis, half smiling, in a light linen shirt
+  - name: Léa
     role: Master Builder
     bio: Designs the working rituals and coaches the teams.
     image: assets/portrait.jpg
-    alt: Portrait of Érica in a denim jacket by a window
+    alt: Portrait of Léa in a black knit, against grey
 ```
 ````
 

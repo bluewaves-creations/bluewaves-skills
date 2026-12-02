@@ -24,7 +24,7 @@ def assets(d):
     a = os.path.join(d, "assets"); os.makedirs(a, exist_ok=True)
     lib = os.path.join(WORKSHOP, "tests", "library", "assets")
     shutil.copy(os.path.join(lib, "harbour.jpg"), os.path.join(a, "harbour.jpg"))
-    shutil.copy(os.path.join(lib, "erica.jpg"), os.path.join(a, "portrait.jpg"))
+    shutil.copy(os.path.join(lib, "lea.jpg"), os.path.join(a, "portrait.jpg"))
     shutil.copy(os.path.join(WORKSHOP, "examples", "broken", "assets", "odd.jpg"), os.path.join(a, "odd.jpg"))
     shutil.copy(os.path.join(lib, "closing-time.yaml"), os.path.join(a, "chart.yaml"))
     w = lambda n, s: open(os.path.join(a, n), "w", encoding="utf-8").write(s)

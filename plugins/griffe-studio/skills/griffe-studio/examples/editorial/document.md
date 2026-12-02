@@ -9,7 +9,7 @@ subtitle: Eighteen months with the teams who load, sail and repair
 client: Bluewaves Field Notes
 date: 2026-11-30
 authors:
-  - Bertrand Dour
+  - Tomás Reis
 ---
 
 ```griffe cover
@@ -99,16 +99,16 @@ items:
 ```griffe profiles
 title: Who wrote these notes
 people:
-  - name: Bertrand Dour
+  - name: Tomás Reis
     role: Founder, Bluewaves
     bio: Spent eighteen months at Northwind's four sites, notebook in hand.
-    image: assets/bertrand.jpg
-    alt: Portrait of Bertrand Dour, grey hair, white shirt, calm expression
-  - name: Érica
+    image: assets/tomas.jpg
+    alt: Portrait of Tomás Reis, short dark hair, light linen shirt, calm half smile
+  - name: Léa
     role: Master Builder, Bluewaves
     bio: Ran the pilot at Field and Depot and coached the first owners.
-    image: assets/erica.jpg
-    alt: Portrait of Érica, dark curly hair, denim jacket, warm smile
+    image: assets/lea.jpg
+    alt: Portrait of Léa, short dark bob, black knit, quiet smile
 ```
 
 ```griffe back

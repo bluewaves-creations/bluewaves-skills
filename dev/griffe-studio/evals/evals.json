@@ -20,7 +20,7 @@
     },
     {
       "id": 2,
-      "prompt": "need a one-pager for maria santos (CEO, Northwind) recommending we pilot the single-owner rule at Field and Depot from December, then every site in March if closing times fall. key number: shared decisions take 9 days to close, single-owner ones 4. from me, Bertrand Dour. pdf please, in folder pilot-brief",
+      "prompt": "need a one-pager for maria santos (CEO, Northwind) recommending we pilot the single-owner rule at Field and Depot from December, then every site in March if closing times fall. key number: shared decisions take 9 days to close, single-owner ones 4. from me, Tomás Reis. pdf please, in folder pilot-brief",
       "expected_output": "pilot-brief/document.md using the brief template, with the recommendation in the lead and the two figures shown (a chart from a YAML data file, or stated in the text), validated and built to PDF with no stop. One or two pages.",
       "files": [],
       "assertions": [

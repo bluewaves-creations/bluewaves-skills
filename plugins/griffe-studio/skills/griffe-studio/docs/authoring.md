@@ -115,7 +115,7 @@ Paths always point inside the document folder. Build output goes to `my-report/b
 | `client` | | |
 | `version` | | |
 | `confidentiality` | | |
-| `authors` | | list, one per person: `Bertrand Dour` or `Bertrand Dour, Bluewaves` |
+| `authors` | | list, one per person: `Tomás Reis` or `Tomás Reis, Bluewaves` |
 
 - **Formats share one orientation.** Portrait formats (a4, letter, pocket) render the same file. A landscape version (s169) uses different pages, so it is a second document.
 - **A page title fits its head.** Every page with a label and a heading holds as many heading lines as its head allows: two on Pocket (about 40 characters), five on A4 and Letter. The validator measures the title with the brand's fonts on every format the document builds in and names the length to aim for; the detail goes in the page's text. On slides the word limits apply.

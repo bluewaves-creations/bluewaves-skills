@@ -1,6 +1,6 @@
 # Northwind — field study, raw notes (not for circulation)
 
-Client: Northwind Cooperative. Contact: Maria Santos, Chief Executive. Our lead: Bertrand Dour.
+Client: Northwind Cooperative. Contact: Maria Santos, Chief Executive. Our lead: Tomás Reis.
 Study ran March to September 2026, four sites: Harbour, Field, Depot, Office. 46 interviews, 312 meetings audited,
 decision log January 2025 to September 2026.
 

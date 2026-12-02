@@ -10,7 +10,7 @@ client: Northwind Cooperative
 date: 2026-11-07
 version: 1.0
 confidentiality: Confidential
-authors: [Bertrand Dour, Bluewaves]
+authors: [Tomás Reis, Bluewaves]
 ---
 
 ```griffe cover
@@ -312,23 +312,23 @@ lead: The people, the cost and the first steps.
 ```griffe profiles
 title: The team
 people:
-  - name: Bertrand Dour
+  - name: Tomás Reis
     role: Founder, Bluewaves
     bio: Board advisor. Leads governance programmes for large organisations.
-    image: assets/bertrand.jpg
-    alt: Portrait of Bertrand Dour, grey hair, white shirt, calm expression
-  - name: Érica
+    image: assets/tomas.jpg
+    alt: Portrait of Tomás Reis, short dark hair, light linen shirt, calm half smile
+  - name: Léa
     role: Master Builder
     bio: Designs the rituals and coaches the teams through the pilot.
-    image: assets/erica.jpg
-    alt: Portrait of Érica, dark curly hair, denim jacket, warm smile
+    image: assets/lea.jpg
+    alt: Portrait of Léa, short dark bob, black knit, quiet smile
 ```
 
 ```griffe profiles
 title: Who you will work with
 people:
-  - { name: Bertrand Dour, role: Founder, bio: Leads the engagement and reports to the board. }
-  - { name: Érica, role: Master Builder, bio: Designs the rituals and coaches the teams. }
+  - { name: Tomás Reis, role: Founder, bio: Leads the engagement and reports to the board. }
+  - { name: Léa, role: Master Builder, bio: Designs the rituals and coaches the teams. }
   - { name: Bernardo, role: Master Builder, bio: Builds the decision log and the measurement. }
   - { name: Maria Santos, role: Sponsor at Northwind, bio: "Chief executive; owns the decision to roll out." }
 ```
@@ -387,7 +387,7 @@ lines: 8
 ```griffe first
 variant: brief
 for: Maria Santos, Chief Executive
-from: Bertrand Dour, Bluewaves
+from: Tomás Reis, Bluewaves
 lead: Adopt the single-owner rule at two pilot sites in December, then everywhere from March if closing times fall.
 ```
 
@@ -433,7 +433,7 @@ sender:
   - hello@bluewaves.boutique
   - bluewaves.boutique
 signature:
-  name: Bertrand Dour
+  name: Tomás Reis
   role: Founder, Bluewaves
 ```
 

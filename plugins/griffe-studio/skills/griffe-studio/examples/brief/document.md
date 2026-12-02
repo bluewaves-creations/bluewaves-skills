@@ -13,7 +13,7 @@ confidentiality: Confidential
 ```griffe first
 variant: brief
 for: Maria Santos, Chief Executive
-from: Bertrand Dour, Bluewaves
+from: Tomás Reis, Bluewaves
 lead: Adopt the single-owner rule at Field and Depot in December, and extend it to every site in March if closing times fall.
 ```
 

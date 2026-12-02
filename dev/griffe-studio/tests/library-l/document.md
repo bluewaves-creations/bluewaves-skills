@@ -8,7 +8,7 @@ title: The shape of the work
 subtitle: What eighteen months of field notes say about how Northwind decides
 client: Northwind Cooperative
 date: 2026-11-12
-authors: [Bertrand Dour, Bluewaves]
+authors: [Tomás Reis, Bluewaves]
 ---
 
 ```griffe cover
@@ -267,23 +267,23 @@ lead: The people, the cost and the first steps.
 ```griffe profiles
 title: The team
 people:
-  - name: Bertrand Dour
+  - name: Tomás Reis
     role: Founder, Bluewaves
     bio: Board advisor; leads governance work.
-    image: assets/bertrand.jpg
-    alt: Portrait of Bertrand Dour, grey hair, white shirt, calm expression
-  - name: Érica
+    image: assets/tomas.jpg
+    alt: Portrait of Tomás Reis, short dark hair, light linen shirt, calm half smile
+  - name: Léa
     role: Master Builder
     bio: Designs the rituals and coaches the pilot teams.
-    image: assets/erica.jpg
-    alt: Portrait of Érica, dark curly hair, denim jacket, warm smile
+    image: assets/lea.jpg
+    alt: Portrait of Léa, short dark bob, black knit, quiet smile
 ```
 
 ```griffe profiles
 title: Who you will work with
 people:
-  - { name: Bertrand Dour, role: Founder, bio: Leads the engagement. }
-  - { name: Érica, role: Master Builder, bio: Designs the rituals. }
+  - { name: Tomás Reis, role: Founder, bio: Leads the engagement. }
+  - { name: Léa, role: Master Builder, bio: Designs the rituals. }
   - { name: Bernardo, role: Master Builder, bio: Builds the log. }
   - { name: Maria Santos, role: Sponsor, bio: Owns the rollout. }
   - { name: João Pires, role: Field lead, bio: Runs the pilot site. }

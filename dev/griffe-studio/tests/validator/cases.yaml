@@ -271,8 +271,8 @@
     ```griffe profiles
     title: The team
     people:
-      - { name: Bertrand Dour, role: Founder, image: assets/portrait.jpg, alt: Portrait of Bertrand Dour }
-      - { name: Érica, role: Master Builder }
+      - { name: Tomás Reis, role: Founder, image: assets/portrait.jpg, alt: Portrait of Tomás Reis }
+      - { name: Léa, role: Master Builder }
     ```
   message: ""
   fix: ""

@@ -11,7 +11,7 @@ date: 2026-11-07
 version: 1.0
 confidentiality: Confidential
 authors:
-  - Bertrand Dour, Bluewaves
+  - Tomás Reis, Bluewaves
 ---
 
 ```griffe cover

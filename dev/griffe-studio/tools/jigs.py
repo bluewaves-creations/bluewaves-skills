@@ -195,9 +195,9 @@ def ladder_doc(rung, orient):
     fm = {"griffe": 1, "template": "report" if orient == "P" else "deck", "brand": BRAND, "formats": [f for f in FORMATS if ORIENT[f] == orient],
           "lang": "en", "title": say(rng, amount(1, lim("title"), t)), "date": "2026-11-20"}
     if rung: fm.update(subtitle=say(rng, amount(2, lim("subtitle"), t)), client=say(rng, amount(1, lim("client"), t)), version="1.0",
-                       confidentiality="Confidential", authors=["Maria Santos", "Bertrand Dour, Bluewaves"][: 1 + (rung > 2)])
+                       confidentiality="Confidential", authors=["Maria Santos", "Tomás Reis, Bluewaves"][: 1 + (rung > 2)])
     d = os.path.join(OUT, "ladder"); os.makedirs(os.path.join(d, "assets"), exist_ok=True)
-    for src, dst in (("harbour.jpg", "harbour.jpg"), ("erica.jpg", "portrait.jpg"), ("case-closing.yaml", "case-closing.yaml"), ("closing-time.yaml", "closing-time.yaml")):
+    for src, dst in (("harbour.jpg", "harbour.jpg"), ("lea.jpg", "portrait.jpg"), ("case-closing.yaml", "case-closing.yaml"), ("closing-time.yaml", "closing-time.yaml")):
         shutil.copy(os.path.join(LIB, src), os.path.join(d, "assets", dst))
     path = os.path.join(d, f"rung{rung}-{orient.lower()}.md")
     open(path, "w", encoding="utf-8").write("---\n" + yaml.safe_dump(fm, sort_keys=False, allow_unicode=True, width=10000) + "---\n\n" + "\n".join(blocks))

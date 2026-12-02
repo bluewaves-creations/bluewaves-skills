@@ -7,7 +7,7 @@ lang: en
 title: Why decisions at Northwind take nine days when they could take four, and what the Harbour site does differently
 client: Northwind Cooperative
 date: 2026-11-12
-authors: [Bertrand Dour]
+authors: [Tomás Reis]
 ---
 
 ```griffe cover

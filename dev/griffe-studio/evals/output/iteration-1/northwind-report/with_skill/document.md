@@ -8,7 +8,7 @@ title: One owner, one note, one log
 subtitle: How Northwind decides, and three habits that would make it faster
 client: Northwind Cooperative
 date: 2026-11-11
-authors: [Bertrand Dour]
+authors: [Tomás Reis]
 ---
 
 ```griffe cover
@@ -171,5 +171,5 @@ The next steps and their dates were agreed with Maria Santos, Chief Executive.
 closing: Thank you for the time, the access and the candour.
 contact:
   - Bluewaves
-  - Bertrand Dour
+  - Tomás Reis
 ```

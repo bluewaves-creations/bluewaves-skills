@@ -10,7 +10,7 @@ client: Northwind Cooperative
 date: 2026-11-11
 version: 1.0
 confidentiality: Confidential
-authors: [Bertrand Dour]
+authors: [Tomás Reis]
 ---
 
 ```griffe cover

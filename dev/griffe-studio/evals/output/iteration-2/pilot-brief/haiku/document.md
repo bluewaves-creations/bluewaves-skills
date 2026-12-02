@@ -12,7 +12,7 @@ date: 2026-11-11
 ```griffe first
 variant: brief
 for: Maria Santos, Chief Executive, Northwind
-from: Bertrand Dour
+from: Tomás Reis
 lead: Pilot the single-owner rule at Field and Depot from December, and extend it to every site in March if closing times fall.
 ```
 

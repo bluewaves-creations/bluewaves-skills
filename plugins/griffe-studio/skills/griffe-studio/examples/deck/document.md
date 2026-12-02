@@ -8,7 +8,7 @@ title: The shape of the work
 subtitle: What eighteen months of field notes say about how Northwind decides
 client: Northwind Cooperative
 date: 2026-12-03
-authors: [Bertrand Dour, Bluewaves]
+authors: [Tomás Reis, Bluewaves]
 ---
 
 ```griffe cover

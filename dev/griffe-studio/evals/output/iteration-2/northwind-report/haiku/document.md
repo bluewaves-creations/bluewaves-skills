@@ -10,7 +10,7 @@ client: Northwind Cooperative
 date: 2026-11-11
 version: 1.0
 confidentiality: Confidential
-authors: [Bertrand Dour]
+authors: [Tomás Reis]
 ---
 
 ```griffe cover
@@ -177,6 +177,6 @@ title: Sources
 closing: Thank you to everyone who gave their time and their candour.
 contact:
   - Bluewaves
-  - Bertrand Dour, field study lead
+  - Tomás Reis, field study lead
 legal: This report is confidential and intended for the Northwind board and leadership team.
 ```

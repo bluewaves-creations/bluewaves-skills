@@ -8,7 +8,7 @@ title: Why decisions at Northwind take nine days when they could take four
 subtitle: and what the Harbour site does differently
 client: Northwind Cooperative
 date: 2026-11-12
-authors: [Bertrand Dour, Bluewaves]
+authors: [Tomás Reis, Bluewaves]
 ---
 
 ```griffe cover

@@ -11,7 +11,7 @@ date: 2026-11-20
 version: 1.0
 confidentiality: Confidential
 authors:
-  - Bertrand Dour, Bluewaves
+  - Tomás Reis, Bluewaves
 ---
 
 ```griffe cover
@@ -132,16 +132,16 @@ exhibit:
 ```griffe profiles
 title: Who you will work with
 people:
-  - name: Bertrand Dour
+  - name: Tomás Reis
     role: Founder, Bluewaves
     bio: Board advisor. Leads governance programmes for large organisations.
-    image: assets/bertrand.jpg
-    alt: Portrait of Bertrand Dour, grey hair, white shirt, calm expression
-  - name: Érica
+    image: assets/tomas.jpg
+    alt: Portrait of Tomás Reis, short dark hair, light linen shirt, calm half smile
+  - name: Léa
     role: Master Builder
     bio: Designs the rituals and coaches the teams through the pilot.
-    image: assets/erica.jpg
-    alt: Portrait of Érica, dark curly hair, denim jacket, warm smile
+    image: assets/lea.jpg
+    alt: Portrait of Léa, short dark bob, black knit, quiet smile
 ```
 
 ```griffe actions
