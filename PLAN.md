@@ -110,10 +110,4 @@ prove-flat 44 skills; this machine: Claude Code fusion 1.6.0 and five skills in
 ~/.agents/skills. C73 awaits the owner's validation.
 
 ## Gaps
-- converter.py keeps doc-converter v9.1.3's module shape (global `results`, unused prefix
-  and category parameters) so the legacy suite imports it as written; reshape only with
-  that suite (batch-4 review item 13).
-- Sonnet 5.5 answers "Where is the note about the supplier audit?" in a bucket by searching
-  itself, loading no skill (0/3 in all three rounds; Opus 3/3). It is a probe beyond C72's
-  set, and no other skill loads in its place, so it is logged here, not tuned blind. The
-  librarian's description now states situations (F027 cleared).
+- (none open: the two fusion-converter gaps are deferred in ADR.md, 2026-12-02)

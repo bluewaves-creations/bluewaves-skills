@@ -333,3 +333,14 @@ skill's command: "run the conversion again" (was "re-run prepare"), a multi-fram
 fusion-intake's SKILL.md still names prepare and admit, where its agent reads them. Rejected:
 per-skill wording passed into the engine, a second message table for one refusal. Batch-4
 review item 9: task 4.1's "no behaviour change" held for every outcome, not this wording.
+
+## 2026-12-02 — fusion-converter's two gaps, deferred at finish [C69, C72]
+
+- converter.py keeps doc-converter v9.1.3's module shape (a global `results`, unused prefix
+  and category parameters) because the 535-test legacy suite imports it as written.
+  Reshaping it means rewriting that suite in the same change; no behavior is wrong today.
+  Deferred to the next converter change that touches those functions.
+- Sonnet 5.5, asked "Where is the note about the supplier audit?" in a bucket, searches by
+  itself and loads no skill (0/3 over three rounds; Opus 3/3). It sits outside C72's set,
+  and no wrong skill loads. Deferred to a librarian trigger pass measured on its own
+  query set, not tuned blind from one probe.
