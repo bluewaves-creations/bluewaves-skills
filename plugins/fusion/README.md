@@ -25,7 +25,7 @@ beside the original, in a folder you name, or for a batch in `converted/` beside
 /plugin install fusion@bluewaves
 ```
 
-Any other agent that reads Agent Skills: `npx skills@1.9.1 add bluewaves-creations/bluewaves-skills`.
+Any other agent that reads Agent Skills: `npx skills@1.10.0 add bluewaves-creations/bluewaves-skills`.
 
 ## What it runs, installs and fetches
 
