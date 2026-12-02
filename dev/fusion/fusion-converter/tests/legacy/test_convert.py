@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pytest"]
 # ///
-"""Unit tests for doc-converter's command line (render_cli.py), run against the engine."""
+"""Unit tests for doc-converter's command line (fusion-converter's converter.py), run against the engine."""
 
 import os
 import re
@@ -23,21 +23,24 @@ def front_matter(content: str) -> dict:
     return yaml.safe_load(content.split("---\n")[1])
 
 
-# Add the converter scripts directory to path
-# doc-converter's command line is a test helper here, beside the suite
-LEGACY = Path(__file__).resolve().parent
+# doc-converter's command line ships as fusion-converter's converter.py
+CONVERTER = (
+    Path(__file__).resolve().parents[5]
+    / "plugins/fusion/skills/fusion-converter/scripts/converter.py"
+)
 SCRIPTS_DIR = (
     Path(__file__).resolve().parents[5]
     / "plugins"
     / "fusion"
     / "skills"
-    / "fusion-intake"
+    / "fusion-converter"
     / "scripts"
     / "engine"
 )
 sys.path.insert(0, str(SCRIPTS_DIR))
+sys.path.insert(0, str(CONVERTER.parent))
 
-from render_cli import (
+from converter import (
     classify_type,
     convert_sheets,
     infer_source_category,
@@ -231,7 +234,7 @@ class TestGivenReadings:
     def test_the_record_given_is_rendered_and_never_read_again(
         self, tmp_project, monkeypatch
     ):
-        import render_cli as convert
+        import converter as convert
 
         src = tmp_project / "sources" / "data" / "given.xlsx"
         src.write_bytes(b"not even a workbook")
@@ -299,7 +302,8 @@ class TestGivenReadings:
                 "uv",
                 "run",
                 "--quiet",
-                str(LEGACY / "render_cli.py"),
+                str(CONVERTER),
+                "convert",
                 "--input",
                 str(src),
                 "--readings",
@@ -323,7 +327,8 @@ class TestGivenReadings:
                 "uv",
                 "run",
                 "--quiet",
-                str(LEGACY / "render_cli.py"),
+                str(CONVERTER),
+                "convert",
                 "--input",
                 str(src),
                 "--output",
@@ -360,7 +365,8 @@ class TestGivenReadings:
                 "uv",
                 "run",
                 "--quiet",
-                str(LEGACY / "render_cli.py"),
+                str(CONVERTER),
+                "convert",
                 "--input",
                 str(src),
                 "--readings",
@@ -458,7 +464,7 @@ class TestScriptHeader:
         # inline-metadata block fails at TOML parse time, before any
         # conversion. --help exercises exactly that startup path.
         result = subprocess.run(
-            ["uv", "run", str(LEGACY / "render_cli.py"), "--help"],
+            ["uv", "run", "--locked", str(CONVERTER), "--help"],
             capture_output=True,
             text=True,
             check=False,

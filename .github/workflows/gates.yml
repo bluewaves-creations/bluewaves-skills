@@ -57,6 +57,7 @@ jobs:
       - name: Fusion skills
         run: |
           bash dev/fusion/fusion-intake/tests/run.sh
+          bash dev/fusion/fusion-converter/tests/run.sh
           uv run --no-project --with pytest --with pyyaml pytest dev/fusion/fusion-librarian/tests
           uv run --no-project --with pytest pytest dev/fusion/bootstrap/tests
       - name: Install Claude Code

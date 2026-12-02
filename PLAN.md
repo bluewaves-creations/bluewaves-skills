@@ -49,10 +49,10 @@ the shipped script. Constraints: intake's behaviour unchanged (its suite green a
 step); the root README is another session's (C73's marketplace row goes through it).
 
 ## Batch 4 — one engine, a converter that stands alone (C69, C70, C71)
-- [ ] 4.1 `engine/stage.py`: routes, PDF/LibreOffice/html/mail/image staging and the engine
+- [x] 4.1 `engine/stage.py`: routes, PDF/LibreOffice/html/mail/image staging and the engine
       call, moved out of intake's convert.py, which imports them (refactor). Doc: pymupdf
       Page.get_text / get_pixmap. Done: `bash dev/fusion/fusion-intake/tests/run.sh` green,
-      no behaviour change.
+      no behaviour change. Done: d95ee61; intake 136, legacy 535.
 - [ ] 4.2 fusion-converter: SKILL.md, `scripts/converter.py` (`convert`, `cleanup`), its
       PEP 723 lock, `engine/` and `ensure-uv.sh` copies, `references/stage2.md`. Doc:
       agentskills.io spec; uv "Locking scripts". Done: tests first in
@@ -65,8 +65,12 @@ step); the root README is another session's (C73's marketplace row goes through 
 ## Batch 5 — measured, told, shipped (C72, C73)
 - [ ] 5.1 Descriptions and the boundary set (C72): fusion-converter vs fusion-intake,
       griffe-studio, publish-epub and the PDF/Office editing skills; Sonnet and Opus.
-- [ ] 5.2 Docs: Fusion README (skills, disclosure), factory taxonomy 44, root README row
-      via its owner session; directory gate; strict lint (C71, C73).
+- [ ] 5.2 Docs: factory taxonomy 44, root README row via its owner session; directory gate
+      (C73). Strict lint for all five Fusion skills (C71, and one standard for the plugin):
+      the shared ensure-uv.sh prints a download-then-run command (X008; factory canonical,
+      both marketplaces synced), each skill names its scripts (X001), fusion-conventions.md's
+      `scripts/convert.py` mention (B011), the librarian's keyword list (F027). Done:
+      `lint_skill.py --strict` exit 0 on each.
 - [ ] 5.3 Release fusion 1.6.0 (two commits, C62), tag, prove-update, this machine.
 
 ## State

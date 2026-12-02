@@ -80,10 +80,10 @@ def tiff_to_png(src: Path, dest: Path) -> None:
 
 
 def probe_pdf_text_layer(pdf_path: Path):
-    import fitz
+    import pymupdf
 
     records = []
-    doc = fitz.open(str(pdf_path))
+    doc = pymupdf.open(str(pdf_path))
     try:
         for i, page in enumerate(doc, 1):
             text = page.get_text().strip()
@@ -101,11 +101,11 @@ def probe_pdf_text_layer(pdf_path: Path):
 
 
 def render_pdf_pages(pdf_path: Path, out_dir: Path, pages=None):
-    import fitz
+    import pymupdf
 
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
-    doc = fitz.open(str(pdf_path))
+    doc = pymupdf.open(str(pdf_path))
     try:
         targets = list(range(1, doc.page_count + 1)) if pages is None else sorted(pages)
         for n in targets:

@@ -18,14 +18,17 @@ import read
 from document_md import render
 from readers import Unreadable, ooxml_docx, python_docx_reader
 
-# doc-converter's command line is a test helper here, beside the suite
-LEGACY = Path(__file__).resolve().parent
+# doc-converter's command line ships as fusion-converter's converter.py
+CONVERTER = (
+    Path(__file__).resolve().parents[5]
+    / "plugins/fusion/skills/fusion-converter/scripts/converter.py"
+)
 SCRIPTS = (
     Path(__file__).resolve().parents[5]
     / "plugins"
     / "fusion"
     / "skills"
-    / "fusion-intake"
+    / "fusion-converter"
     / "scripts"
     / "engine"
 )
@@ -589,7 +592,8 @@ def test_convert_renders_a_docx_from_its_readings(make, tmp_path):
     run = subprocess.run(
         [
             sys.executable,
-            str(LEGACY / "render_cli.py"),
+            str(CONVERTER),
+            "convert",
             "--input",
             str(source),
             "--readings",

@@ -19,7 +19,7 @@ SCRIPTS_DIR = (
     / "plugins"
     / "fusion"
     / "skills"
-    / "fusion-intake"
+    / "fusion-converter"
     / "scripts"
     / "engine"
 )

@@ -42,7 +42,7 @@ Green means exit 0, evidence pasted. All gates, end of every task.
 - Spec: `for d in plugins/*/skills/*/; do uvx --from skills-ref agentskills validate "$d" || exit 1; done`
 - Craftsman: `bash dev/craftsman/check.sh` · `uv run dev/craftsman/budget.py`
 - Fusion CLI: `cd cli/fusion && uv run pytest && uv run ruff check && uv run ruff format --check && uv run mypy`
-- Fusion skills: `bash dev/fusion/fusion-intake/tests/run.sh` ·
+- Fusion skills: `bash dev/fusion/fusion-intake/tests/run.sh` · `bash dev/fusion/fusion-converter/tests/run.sh` ·
   `uv run --no-project --with pytest --with pyyaml pytest dev/fusion/fusion-librarian/tests` ·
   `uv run --no-project --with pytest pytest dev/fusion/bootstrap/tests`
 - Fusion lint (ruff pinned by cli/fusion): `uv run --project cli/fusion --group dev ruff check plugins/fusion dev/fusion` · same with `ruff format --check`

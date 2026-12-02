@@ -23,7 +23,7 @@ SCRIPTS = sorted(
         / "plugins"
         / "fusion"
         / "skills"
-        / "fusion-intake"
+        / "fusion-converter"
         / "scripts"
         / "engine"
     ).rglob("*.py")

@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Runs fusion-intake's suite — its own tests and doc-converter's legacy suite
-# against the engine. The tests import the scripts directly, so uv supplies
-# the union of the scripts' PEP 723 dependencies, read from their headers:
-# a dependency a script adds reaches the suite without a second list here.
-# The two run apart, each from its own folder: their conftest.py and
-# test_convert.py share names, and the legacy modules import each other by
-# their bare names. Tests marked `soffice` auto-skip when LibreOffice is not
-# on PATH, and the readers that need pandoc or LibreOffice read alone without
-# them.
+# Runs fusion-intake's suite against its scripts. The tests import the
+# scripts directly, so uv supplies the union of the scripts' PEP 723
+# dependencies, read from their headers: a dependency a script adds reaches
+# the suite without a second list here. Tests marked `soffice` auto-skip when
+# LibreOffice is not on PATH. The engine's own suite (doc-converter's) runs
+# with fusion-converter's: dev/fusion/fusion-converter/tests/run.sh.
 #
 #   bash dev/fusion/fusion-intake/tests/run.sh [extra pytest args]
 set -euo pipefail
@@ -42,6 +39,8 @@ WITH=()
 while IFS= read -r dep; do
   WITH+=(--with "$dep")
 done < <(script_deps "$SCRIPTS" .)
+# the runner itself: no script or test header names it
+WITH+=(--with pytest)
 # xlwt writes the legacy .xls fixtures; no shipped script needs it
 WITH+=(--with "xlwt==1.3.0")
 
@@ -49,5 +48,4 @@ suite() {
   uv run --no-project --python 3.15 "${WITH[@]}" pytest -q -p no:cacheprovider "$@"
 }
 
-suite --ignore=legacy . "$@"
-(cd legacy && suite . "$@")
+suite . "$@"

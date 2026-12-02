@@ -34,9 +34,9 @@ def make_csv(path: Path):
 
 def make_text_pdf(path: Path):
     """Two pages with a healthy text layer."""
-    import fitz
+    import pymupdf
 
-    doc = fitz.open()
+    doc = pymupdf.open()
     for n in (1, 2):
         page = doc.new_page()
         text = f"Page {n} of the supplier audit. " * 12
@@ -47,9 +47,9 @@ def make_text_pdf(path: Path):
 
 def make_scanned_pdf(path: Path):
     """One page, no text layer at all — drawing only."""
-    import fitz
+    import pymupdf
 
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page()
     page.draw_line((72, 72), (400, 400))
     doc.save(path)
