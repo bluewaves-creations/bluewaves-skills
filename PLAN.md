@@ -15,7 +15,7 @@ Constraints:
 - [x] 1.1 Two generated portraits and fictional names (C64). Done: 4e49ef8; no real name
       outside the craft ledgers; Griffe test_all → all suites pass.
 - [x] 1.2 JPEGs optimized losslessly (C65). Done: 36e57cd; pixels identical for all 39.
-- [ ] 1.3 Workshop images stored once (C65). Files: dev/griffe-studio/shared-images.txt,
+- [x] 1.3 Workshop images stored once (C65). Files: dev/griffe-studio/shared-images.txt,
       tools/where.py, tools/build_all.sh, .gitignore. Done: copies deleted then test_all →
       all pass; `git archive` < 40 MiB.
 - [x] 1.4 Icons (C63). Done: skills-factory f256db5 (`tools/icons.py`), 1024 px each.
@@ -24,7 +24,7 @@ Constraints:
 - [ ] 2.1 Griffe: every `uv run` it gives runs `--frozen` against its uv.lock (SKILL.md,
       docs, core docstrings). Doc: uv "Locking and syncing". Done: `git grep -n "uv run"
       plugins/griffe-studio | grep -v -- "--frozen\|--locked"` → nothing; test_all green.
-- [ ] 2.2 Fusion: each PEP 723 script gets `uv lock --script` → committed `*.py.lock`; every
+- [x] 2.2 Fusion: each PEP 723 script gets `uv lock --script` → committed `*.py.lock`; every
       `uv run` it gives is `--locked`; render.py's `uv sync --script` locked too.
       Done: same grep → nothing; Fusion gates green.
 - [ ] 2.3 Pinned downloads (C62): ensure-uv.sh fetches the versioned installer
@@ -38,6 +38,15 @@ Constraints:
 - [ ] 3.3 `claude plugin validate` clean (C67); release each plugin + tags (C68); runway 0.
 
 ## State
-C60–C68 frozen 2026-12-02. Batch 1 nearly closed (1.3 under test).
+C60–C68 frozen 2026-12-02. Batch 1 closed: archive 18.6 MiB (was 45.8), Griffe all suites
+pass from a fresh state. 2.2 done: Fusion's 533 intake tests, librarian and bootstrap green.
+- Note: f800f19 carries both 2.2 (C61) and 1.3 (C65, the workshop images stored once): a
+  parallel git lock failed the first commit and the second took the whole index; pushed,
+  so left as is rather than force-pushed.
+- Decided: shipped examples keep their own images (Griffe reads images only inside a
+  document's folder, by design); only workshop copies are stored once.
+- Learned: locked scripts fetch the lock's URLs whatever the index, so Fusion's offline
+  tests simulate with a proxy; urlopen caches the first proxy settings, so render builds
+  an opener per call.
 
 ## Gaps
