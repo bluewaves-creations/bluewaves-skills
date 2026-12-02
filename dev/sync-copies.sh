@@ -14,5 +14,16 @@ sync() {  # sync <canonical file> <path inside a skill>
   done
 }
 
+# sync_folder <canonical folder> <path inside a skill>: same files, same bytes, nothing extra
+sync_folder() {
+  local source="$1" inside="$2" copy
+  for copy in plugins/*/skills/*/"$inside"; do
+    [ "$copy" = "$source" ] || rsync -a --delete --exclude __pycache__ --exclude .DS_Store \
+      "$source/" "$copy/"
+  done
+}
+
 sync ../skills-factory/src/skills_factory/shared/ensure-uv.sh scripts/ensure-uv.sh
 sync plugins/fusion/skills/fusion-librarian/scripts/ensure-fusion.sh scripts/ensure-fusion.sh
+# Fusion's conversion engine: fusion-intake's is canonical, fusion-converter carries it
+sync_folder plugins/fusion/skills/fusion-intake/scripts/engine scripts/engine

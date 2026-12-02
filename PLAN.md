@@ -53,14 +53,16 @@ step); the root README is another session's (C73's marketplace row goes through 
       call, moved out of intake's convert.py, which imports them (refactor). Doc: pymupdf
       Page.get_text / get_pixmap. Done: `bash dev/fusion/fusion-intake/tests/run.sh` green,
       no behaviour change. Done: d95ee61; intake 136, legacy 535.
-- [ ] 4.2 fusion-converter: SKILL.md, `scripts/converter.py` (`convert`, `cleanup`), its
+- [x] 4.2 fusion-converter: SKILL.md, `scripts/converter.py` (`convert`, `cleanup`), its
       PEP 723 lock, `engine/` and `ensure-uv.sh` copies, `references/stage2.md`. Doc:
       agentskills.io spec; uv "Locking scripts". Done: tests first in
       dev/fusion/fusion-converter/tests (extractive beside the source and to a folder,
       batch to converted/, refusal in a bucket, no overwrite, PDF text/scanned, image, mail,
       html staging); the legacy suite runs against converter.py, render_cli.py gone.
-- [ ] 4.3 Factory: the copies gate holds `scripts/engine/` identical wherever it appears;
+      Done: c4554bb; converter 27 (six mutations caught), legacy 535, intake 136.
+- [x] 4.3 Factory: the copies gate holds `scripts/engine/` identical wherever it appears;
       sync-copies covers it. Done: a drifting engine file fails the gate (test).
+      Done: skills-factory gate + 3 tests; render.py drift named on this repo, then pass.
 
 ## Batch 5 — measured, told, shipped (C72, C73)
 - [ ] 5.1 Descriptions and the boundary set (C72): fusion-converter vs fusion-intake,
