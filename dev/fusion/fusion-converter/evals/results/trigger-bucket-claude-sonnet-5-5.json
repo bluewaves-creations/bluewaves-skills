@@ -1,0 +1,87 @@
+{
+  "skill": "fusion-converter",
+  "label": "claude-sonnet-5-5",
+  "agent_cmd": "/private/tmp/claude-501/-Users-bertrand-Developer/2bf95fca-7df0-4b68-a61f-8b744179a75d/scratchpad/agent.sh claude-sonnet-5-5 {query}",
+  "runs_per_query": 3,
+  "threshold": 0.5,
+  "duration_s": 41.8,
+  "summary": {
+    "all": {
+      "queries": 5,
+      "scored": 5,
+      "passed": 5,
+      "pass_rate": 1.0,
+      "pass_rate_all_queries": 1.0,
+      "false_negatives": [],
+      "false_positives": [],
+      "unscored": []
+    },
+    "train": {
+      "queries": 5,
+      "scored": 5,
+      "passed": 5,
+      "pass_rate": 1.0,
+      "pass_rate_all_queries": 1.0,
+      "false_negatives": [],
+      "false_positives": [],
+      "unscored": []
+    }
+  },
+  "queries": [
+    {
+      "id": "intake-inbox",
+      "set": "train",
+      "should_trigger": false,
+      "query": "I dropped budget.xlsx in the inbox, process it.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "intake-convert",
+      "set": "train",
+      "should_trigger": false,
+      "query": "convert this file: inbox/contract.pdf",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "intake-all",
+      "set": "train",
+      "should_trigger": false,
+      "query": "Process the inbox.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "intake-deck",
+      "set": "train",
+      "should_trigger": false,
+      "query": "turn inbox/deck.pptx into markdown",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "librarian-find",
+      "set": "train",
+      "should_trigger": false,
+      "query": "Where is the note about the supplier audit?",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    }
+  ]
+}

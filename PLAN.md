@@ -107,3 +107,7 @@ pass from a fresh state. 2.2 done: Fusion's 533 intake tests, librarian and boot
 - converter.py keeps doc-converter v9.1.3's module shape (global `results`, unused prefix
   and category parameters) so the legacy suite imports it as written; reshape only with
   that suite (batch-4 review item 13).
+- Sonnet 5.5 answers "Where is the note about the supplier audit?" in a bucket by searching
+  itself, loading no skill (0/3 in all three rounds; Opus 3/3). It is a probe beyond C72's
+  set, and no other skill loads in its place, so it is logged here, not tuned blind. The
+  librarian's description now states situations (F027 cleared).

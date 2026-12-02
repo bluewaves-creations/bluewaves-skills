@@ -1,0 +1,46 @@
+# Boundary set (C72) — 2026-12-02
+
+Claude Code 2.1.334 (Claude Code); every skill of the three marketplaces installed, Fusion from the working tree (`--plugin-dir`, the installed copy disabled for the session); 3 runs per query, `--max-turns 3`. A query passes when its owner loads, or no house skill when it has none, and no other house skill does, in at least 2 of 3 runs. `librarian-find` is a probe beyond C72's set.
+
+Rounds: 1 (first descriptions) Sonnet missed conv-scan; 2 (scans named) Sonnet loaded fusion-converter for intake-deck inside a bucket; 3 (the inbox/ cue in both descriptions) below.
+
+## claude-sonnet-5-5
+
+```
+PASS conv-xlsx owner=fusion-converter 3/3
+PASS conv-folder owner=fusion-converter 3/3
+PASS conv-scan owner=fusion-converter 3/3
+PASS conv-deck owner=fusion-converter 3/3
+PASS conv-exports owner=fusion-converter 3/3
+PASS griffe-pdf owner=griffe-studio 3/3
+PASS epub-book owner=publish-epub 3/3
+PASS fill-pdf owner=None 3/3
+PASS edit-xlsx owner=None 3/3
+PASS ask-pdf owner=None 3/3
+PASS intake-inbox owner=fusion-intake 3/3
+PASS intake-convert owner=fusion-intake 3/3
+PASS intake-all owner=fusion-intake 3/3
+PASS intake-deck owner=fusion-intake 3/3
+FAIL librarian-find owner=fusion-librarian 0/3
+```
+
+## claude-opus-5-5
+
+```
+PASS conv-xlsx owner=fusion-converter 3/3
+PASS conv-folder owner=fusion-converter 3/3
+PASS conv-scan owner=fusion-converter 3/3
+PASS conv-deck owner=fusion-converter 3/3
+PASS conv-exports owner=fusion-converter 3/3
+PASS griffe-pdf owner=griffe-studio 3/3
+PASS epub-book owner=publish-epub 3/3
+PASS fill-pdf owner=None 3/3
+PASS edit-xlsx owner=None 3/3
+PASS ask-pdf owner=None 3/3
+PASS intake-inbox owner=fusion-intake 3/3
+PASS intake-convert owner=fusion-intake 3/3
+PASS intake-all owner=fusion-intake 3/3
+PASS intake-deck owner=fusion-intake 3/3
+PASS librarian-find owner=fusion-librarian 3/3
+```
+
