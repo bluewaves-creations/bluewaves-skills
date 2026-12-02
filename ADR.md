@@ -287,3 +287,14 @@ docs to dev/craftsman/. Not carried: the plugin mirror (one copy, the plugin its
 install.sh and package.sh (C29). Craftsman's SPEC/PLAN/ADR stay in its source repo, which
 the consolidation leaves untouched (C28).
 Rejected: a fresh copy without history; keeping the mirror for Xcode import (a non-goal).
+
+## The Fusion CLI is pinned by its release tag, not a commit SHA (2026-12-02, C62)
+
+Context: C62 asks that nothing a plugin downloads be unpinned; the plan said "ensure-fusion.sh
+at the tag's commit SHA". Decision: keep `@fusion-v<VERSION>`. The script ships in the very
+commit the tag marks, so it cannot name that commit's SHA; pinning an older SHA would install
+a CLI older than its skills. The tag is a fixed release, pushed atomically with the commit,
+and the bootstrap tests prove the version it installs. Rejected: a SHA one release behind
+(skills and notary out of step); a PyPI package (a second release channel to keep).
+Also: the README install line pins the skills CLI (`npx skills@1.9.1`), and the uv bootstrap
+installs uv 0.13.12; both are raised with the house's toolchain, from the factory.

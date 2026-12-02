@@ -21,7 +21,7 @@ yours.
 /plugin install griffe-studio@bluewaves
 ```
 
-Any other agent that reads Agent Skills: `npx skills add bluewaves-creations/bluewaves-skills`.
+Any other agent that reads Agent Skills: `npx skills@1.9.1 add bluewaves-creations/bluewaves-skills`.
 It needs Python 3.11 or later; uv provides it if your machine has none.
 
 ## What it runs, installs and fetches

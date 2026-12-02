@@ -22,7 +22,7 @@ exports from it. Every change is signed in the bucket's ledger.
 /plugin install fusion@bluewaves
 ```
 
-Any other agent that reads Agent Skills: `npx skills add bluewaves-creations/bluewaves-skills`.
+Any other agent that reads Agent Skills: `npx skills@1.9.1 add bluewaves-creations/bluewaves-skills`.
 
 ## What it runs, installs and fetches
 

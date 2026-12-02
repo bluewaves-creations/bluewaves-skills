@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints the path of a working uv, installing it for this user if needed.
-#   uv="$(bash scripts/ensure-uv.sh)" && "$uv" run scripts/<tool>.py ...
+#   uv="$(bash scripts/ensure-uv.sh)", then run the skill's tool with "$uv" as its SKILL.md gives it.
 # Exit 0: uv ready (stdout is its path). Exit 3: offline, the install command is on stderr.
 # Exit 1: anything else, explained on stderr. Never uses sudo; never edits shell profiles,
 # since an agent should not change a user's shell behind their back.
