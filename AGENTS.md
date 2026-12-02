@@ -33,6 +33,9 @@ Perpetual: bind on every line, every phase.
 - **Self-contained skills**: no `../`, no symlinks, no `${CLAUDE_PLUGIN_ROOT}`.
 - **Budgets are behavior**: Craftsman's always-on text stays ≤ 2000 tokens.
 - **Docs are behavior**: a change a user can see updates README and docs in the same commit.
+- **Every release is tagged**: a version bump of craftsman, fusion or griffe-studio ships with its
+  annotated `{plugin}-v{version}` tag, pushed with it (`git push --atomic origin main <tag>`).
+  The Bluewaves site reads these tags, and the plugin's LICENSE and NOTICE at them (its C139).
 
 ## Gates
 Green means exit 0, evidence pasted. All gates, end of every task.

@@ -2,6 +2,16 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-02 — Every release tagged `{plugin}-v{version}`
+Context: the future Bluewaves site (bluewaves-next) reads each collection's latest `{plugin}-v…`
+tag here and checks that the plugin's LICENSE, NOTICE and SKILL.md licences are present at it
+(its C139). Fusion was tagged; Craftsman and Griffe Studio were not. The owner: "Our website
+requires tagging for Fusion, Craftsman, and Griffe Studio. Always."
+Decision: `craftsman-v3.0.0` and `griffe-studio-v1.1.1` were tagged at 4dc84ef, annotated like
+`fusion-v1.5.2`; the site's runway check then reported 0 findings. From now on every version bump
+of the three is pushed together with its tag (AGENTS.md Rules).
+Rejected: GitHub Releases as well (the site reads tags only; a second artefact to keep in step).
+
 ## 2026-12-01 — Every suite on current versions; pymupdf 2 waits on its wheels
 Context: the owner, at the factory's finish: every suite on the most recent versions.
 Behind here: CPython 3.14 (3.15.2 stable), cli/fusion's dev tools (ruff 0.15.22, mypy 2.3,
