@@ -65,15 +65,15 @@ step); the root README is another session's (C73's marketplace row goes through 
       Done: skills-factory gate + 3 tests; render.py drift named on this repo, then pass.
 
 ## Batch 5 — measured, told, shipped (C72, C73)
-- [ ] 5.1 Descriptions and the boundary set (C72): fusion-converter vs fusion-intake,
+- [x] 5.1 Descriptions and the boundary set (C72): fusion-converter vs fusion-intake,
       griffe-studio, publish-epub and the PDF/Office editing skills; Sonnet and Opus.
-- [ ] 5.2 Docs: factory taxonomy 44, root README row via its owner session; directory gate
+- [x] 5.2 Docs: factory taxonomy 44, root README row via its owner session; directory gate
       (C73). Strict lint for all five Fusion skills (C71, and one standard for the plugin):
       the shared ensure-uv.sh prints a download-then-run command (X008; factory canonical,
       both marketplaces synced), each skill names its scripts (X001), fusion-conventions.md's
       `scripts/convert.py` mention (B011), the librarian's keyword list (F027). Done:
       `lint_skill.py --strict` exit 0 on each.
-- [ ] 5.3 Release fusion 1.6.0 (two commits, C62), tag, prove-update, this machine.
+- [x] 5.3 Release fusion 1.6.0 (two commits, C62), tag, prove-update, this machine.
 
 ## State
 C60–C68 frozen 2026-12-02. Batch 1 closed: archive 18.6 MiB (was 45.8), Griffe all suites
@@ -102,6 +102,12 @@ pass from a fresh state. 2.2 done: Fusion's 533 intake tests, librarian and boot
 - Learned: locked scripts fetch the lock's URLs whatever the index, so Fusion's offline
   tests simulate with a proxy; urlopen caches the first proxy settings, so render builds
   an opener per call.
+
+Batch 5 done: boundary set 14/14 on Sonnet and Opus (6111bcb); README, guide and factory
+name table list fusion-converter (d2d4ace, factory fdc6c2d); fusion-v1.6.0 on 60e9c4c,
+pushed atomically, CI green; prove-update 1.5.4 → 1.6.0 lands five skills, no dev files;
+prove-flat 44 skills; this machine: Claude Code fusion 1.6.0 and five skills in
+~/.agents/skills. C73 awaits the owner's validation.
 
 ## Gaps
 - converter.py keeps doc-converter v9.1.3's module shape (global `results`, unused prefix
