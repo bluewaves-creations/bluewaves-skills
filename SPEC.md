@@ -80,7 +80,7 @@ inside Fusion").
       ebook (publish-epub) — run on Claude Code with every skill of the three marketplaces
       installed loads each query's owner and no other, in at least 2 of 3 runs, on Sonnet
       and Opus.
-- [ ] C73. Fusion's README, the marketplace README and the factory's name table (44
+- [x] C73. Fusion's README, the marketplace README and the factory's name table (44
       skills) list fusion-converter; Fusion ships a new minor version with its
       `fusion-v{version}` tag; the directory gate passes; this machine holds it in Claude
       Code and `~/.agents/skills`.
