@@ -43,7 +43,7 @@ uv installs the `fusion` CLI released with the plugin (the same version), and
 upgrades an older one. To install it yourself first:
 
 ```bash
-uv tool install --force "git+https://github.com/bluewaves-creations/bluewaves-skills@fusion-v1.5.3#subdirectory=cli/fusion"
+uv tool install --force "git+https://github.com/bluewaves-creations/bluewaves-skills@fusion-v1.5.4#subdirectory=cli/fusion"
 fusion --version
 ```
 

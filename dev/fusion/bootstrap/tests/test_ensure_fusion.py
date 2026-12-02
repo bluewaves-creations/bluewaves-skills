@@ -1,4 +1,5 @@
-"""Factory C17, C29: a fusion skill installs the CLI from the plugin's own release tag.
+"""Factory C17, C29, C62: a fusion skill installs the CLI from a fixed commit of the plugin's
+release, its dependencies and build backend pinned inside that commit.
 
 Every run is sealed off: a temporary HOME, uv tool and cache folders, a PATH holding only uv
 and the system tools, and a git config that points the public repo's URL at a local bare
@@ -10,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -20,6 +22,7 @@ SCRIPTS = PLUGIN / "skills" / "fusion-librarian" / "scripts"
 ENSURE = SCRIPTS / "ensure-fusion.sh"
 PUBLIC = "https://github.com/bluewaves-creations/bluewaves-skills"
 VERSION = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())["version"]
+COMMIT = re.search(r'^COMMIT="([0-9a-f]{40})"', ENSURE.read_text(), re.MULTILINE)[1]  # type: ignore[index]
 GIT = {
     "GIT_CONFIG_NOSYSTEM": "1",
     "GIT_AUTHOR_NAME": "t",
@@ -57,7 +60,7 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return root / "skills.git"
 
 
-def sandbox(tmp: Path, target: Path) -> dict[str, str]:
+def sandbox(tmp: Path, target: Path, release: Path | None = None) -> dict[str, str]:
     """HOME, uv and git all inside tmp; the public URL rewritten to `target`."""
     tools = tmp / "path"
     tools.mkdir()
@@ -77,12 +80,30 @@ def sandbox(tmp: Path, target: Path) -> dict[str, str]:
         "GIT_CONFIG_GLOBAL": str(gitconfig),
         "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_TERMINAL_PROMPT": "0",
+        "FIXTURE_RELEASE": str(release or target),  # whose commit the bootstrap names
     }
 
 
 def ensure(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    """The bootstrap, pinned to the fixture release's commit when there is one (a real
+    commit's SHA cannot exist in a test repo); otherwise as shipped."""
+    script = ENSURE
+    target = Path(env["FIXTURE_RELEASE"])
+    head = subprocess.run(
+        ["git", "-C", str(target), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if head.returncode == 0:
+        copy = Path(env["HOME"]).parent / "scripts"
+        copy.mkdir(exist_ok=True)
+        (copy / "ensure-uv.sh").write_bytes((SCRIPTS / "ensure-uv.sh").read_bytes())
+        text = ENSURE.read_text().replace(COMMIT, head.stdout.strip())
+        (copy / "ensure-fusion.sh").write_text(text)
+        script = copy / "ensure-fusion.sh"
     return subprocess.run(
-        ["bash", str(ENSURE)],
+        ["bash", str(script)],
         env=env,
         capture_output=True,
         text=True,
@@ -160,17 +181,23 @@ def test_offline_exits_3_with_the_command(tmp_path: Path) -> None:
     run = ensure(sandbox(tmp_path, tmp_path / "unreachable.git"))
     assert run.returncode == 3
     assert (
-        f'tool install --force "git+{PUBLIC}@fusion-v{VERSION}#subdirectory=cli/fusion"'
+        f'tool install --force "git+{PUBLIC}@{COMMIT}#subdirectory=cli/fusion"'
         in run.stderr
     )
 
 
-def test_a_missing_release_tag_is_named(tmp_path: Path, release: Path) -> None:
-    untagged = tmp_path / "untagged.git"
+def test_a_release_not_yet_pushed_is_named(tmp_path: Path, release: Path) -> None:
+    # the plugin updated before its release reached the repo: neither commit nor tag is there
+    unreleased = tmp_path / "unreleased.git"
     env = {**os.environ, **GIT, "GIT_CONFIG_GLOBAL": os.devnull}
-    git("clone", "-q", "--bare", str(release), str(untagged), cwd=tmp_path, env=env)
-    git("tag", "-d", f"fusion-v{VERSION}", cwd=untagged, env=env)
-    run = ensure(sandbox(tmp_path, untagged))
+    work = tmp_path / "other"
+    work.mkdir()
+    (work / "README.md").write_text("an older history\n")
+    git("init", "-q", "-b", "main", cwd=work, env=env)
+    git("add", "-A", cwd=work, env=env)
+    git("commit", "-qm", "older", cwd=work, env=env)
+    git("clone", "-q", "--bare", str(work), str(unreleased), cwd=tmp_path, env=env)
+    run = ensure(sandbox(tmp_path, unreleased, release=release))
     assert run.returncode == 1
     assert f"Release tag fusion-v{VERSION} is not on {PUBLIC}" in run.stderr
 
@@ -185,3 +212,43 @@ def test_the_docs_pin_the_current_release() -> None:
         assert pins == {VERSION}, (
             f"{doc.relative_to(REPO)} pins {pins}, the plugin is {VERSION}"
         )
+
+
+def test_the_bootstrap_installs_a_commit_of_this_release() -> None:
+    # C62: a commit cannot move as a tag can; the CLI there must be this plugin's version
+    assert f"@{COMMIT}#subdirectory=cli/fusion" in ENSURE.read_text()
+    shown = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(REPO),
+            "show",
+            f"{COMMIT}:plugins/fusion/.claude-plugin/plugin.json",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert shown.returncode == 0, f"{COMMIT} is not a commit of this repository"
+    assert json.loads(shown.stdout)["version"] == VERSION
+
+
+def test_the_cli_pins_everything_it_installs_and_builds_with() -> None:
+    # what uv fetches for the CLI: its dependencies and its build backend, each exact
+    pyproject = tomllib.loads((REPO / "cli" / "fusion" / "pyproject.toml").read_text())
+    pins = [
+        *pyproject["project"]["dependencies"],
+        *pyproject["build-system"]["requires"],
+    ]
+    assert pins and all(
+        re.fullmatch(r"[A-Za-z0-9._-]+==[0-9][\w.]*", p) for p in pins
+    ), pins
+    names = {p.split("==")[0].lower() for p in pyproject["build-system"]["requires"]}
+    assert {
+        "hatchling",
+        "packaging",
+        "pathspec",
+        "pluggy",
+        "tomlkit",
+        "trove-classifiers",
+    } <= names

@@ -2,13 +2,17 @@
 # Prints the path of a fusion CLI at least as new as this plugin, installing it if needed.
 #   fusion="$(bash scripts/ensure-fusion.sh)" && "$fusion" check
 # Exit 0: fusion ready (stdout is its path). Exit 3: offline, the install command is on stderr.
-# Exit 1: anything else, explained on stderr. The CLI comes from this plugin's own release tag,
-# so the skills and the notary they call always match. Installs through uv (ensure-uv.sh).
+# Exit 1: anything else, explained on stderr. The CLI comes from a fixed commit of this plugin's
+# release, so the skills and the notary they call always match, and what installs cannot move
+# as a tag can; its dependencies and build backend are pinned exactly in that commit's
+# cli/fusion/pyproject.toml. Installs through uv (ensure-uv.sh).
 # Shared by every fusion skill: byte-identical copies, kept so by the factory's drift gate.
 set -euo pipefail
 
-VERSION="1.5.3" # the plugin's version: released together, as tag fusion-v<VERSION>
-SOURCE="git+https://github.com/bluewaves-creations/bluewaves-skills@fusion-v$VERSION#subdirectory=cli/fusion"
+VERSION="1.5.4" # the plugin's version: released together, as tag fusion-v<VERSION>
+# The release's version commit: a release is two commits, the version, then this line naming it.
+COMMIT="dcc9f86adf9eb9f6daa558731a78aafcca84f8ff"
+SOURCE="git+https://github.com/bluewaves-creations/bluewaves-skills@$COMMIT#subdirectory=cli/fusion"
 here="$(cd "$(dirname "$0")" && pwd)"
 
 # at_least <installed> <wanted>: numeric, part by part; a pre-release suffix is ignored.
