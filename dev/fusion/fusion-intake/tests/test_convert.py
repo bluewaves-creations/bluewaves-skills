@@ -249,13 +249,13 @@ ENGINE_EXTS = (
 @pytest.mark.parametrize("ext", ENGINE_EXTS)
 def test_sheets_documents_and_slides_go_through_the_engine(ext):
     # read twice, rendered from their readings, never through a PDF
-    assert convert._route(ext) == "extractive"
+    assert convert.stage.route(ext) == "extractive"
     assert ext in convert.SUPPORTED_EXTS
 
 
 @pytest.mark.parametrize("ext", [".doc", ".key", ".pages", ".ppt", ".html", ".htm"])
 def test_formats_no_reader_reads_go_through_libreoffice(ext):
-    assert convert._route(ext) == "libreoffice"
+    assert convert.stage.route(ext) == "libreoffice"
 
 
 def _source(bucket, name, maker, category="records"):
@@ -361,7 +361,7 @@ def test_a_dialect_waiting_for_a_pick_is_refused_then_read_under_it(
 def test_a_suggested_dialect_pastes_into_a_shell_as_the_pick(pick):
     import shlex
 
-    assert shlex.split(convert.dialect_option(pick)) == ["--dialect", pick]
+    assert shlex.split(convert.stage.dialect_option(pick)) == ["--dialect", pick]
 
 
 def test_a_dialect_for_a_workbook_is_refused(bucket):
@@ -626,7 +626,9 @@ def test_docx_is_done_by_the_engine_without_libreoffice(bucket, monkeypatch):
     put_inbox(bucket, "procedure.docx", fx.make_docx)
     rec = admit(bucket, "procedure.docx")
     monkeypatch.setattr(
-        convert, "soffice_to_pdf", lambda *a: pytest.fail("a docx went through a PDF")
+        convert.stage,
+        "soffice_to_pdf",
+        lambda *a: pytest.fail("a docx went through a PDF"),
     )
     out = convert.prepare(bucket, rec["source"])
     assert (out["path"], out["done"]) == ("extractive", True)
@@ -769,15 +771,15 @@ def test_merged_cells_name_their_span(bucket):
 
 
 def test_html_to_text_direct():
-    out = convert.html_to_text(
+    out = convert.stage.html_to_text(
         "<style>x{}</style><script>bad()</script><p>A &amp; B</p><p>C</p>"
     )
     assert out == "A & B\nC"
 
 
 def test_html_routes_to_libreoffice():
-    assert convert._route(".html") == "libreoffice"
-    assert convert._route(".htm") == "libreoffice"
+    assert convert.stage.route(".html") == "libreoffice"
+    assert convert.stage.route(".htm") == "libreoffice"
     assert ".html" in convert.SUPPORTED_EXTS
     assert ".htm" in convert.SUPPORTED_EXTS
 
@@ -874,7 +876,7 @@ def test_admit_still_refuses_containers(bucket):
 
 
 def test_json_rides_the_text_route():
-    assert convert._route(".json") == "text"
+    assert convert.stage.route(".json") == "text"
     assert ".yaml" in convert.SUPPORTED_EXTS
     assert ".yml" in convert.SUPPORTED_EXTS
 

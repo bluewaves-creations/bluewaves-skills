@@ -34,6 +34,7 @@ SCRIPTS = (
         "document_md.py",
         "read.py",
         "render.py",
+        "stage.py",
     ],
 )
 def test_a_script_imports_on_its_own_dependencies(script):
