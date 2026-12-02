@@ -53,27 +53,37 @@ class Offline(RecordError):
     reached: the message holds the command to run once online (C13)."""
 
 
-# uv names the URL it could not fetch, as its own settings resolved it (env, uv.toml, mirror)
+# uv names the URL it could not fetch: for a locked script, the URL its lock recorded
 _FETCH = re.compile(r"Failed to fetch: (\S+)")
 
 
+_USERINFO = re.compile(r"(\w[\w+.-]*://)[^/@\s]+@")
+
+
 def _bare(url: str) -> str:
-    """the URL without any user:password@ (uv drops it too; it must not reach a log)"""
+    """the URL without any user:password@ (it must not reach a log), its port kept"""
     parts = urllib.parse.urlsplit(url)
-    return urllib.parse.urlunsplit(parts._replace(netloc=parts.hostname or ""))
+    host = parts.hostname or ""
+    if ":" in host:
+        host = f"[{host}]"  # an IPv6 literal keeps its brackets
+    netloc = f"{host}:{parts.port}" if parts.port else host
+    return urllib.parse.urlunsplit(parts._replace(netloc=netloc))
 
 
 def _reachable(url: str) -> bool:
     """an answer of any status is a reachable index; no answer is offline"""
+    # Proxies as uv sees them: the environment only, read now (urlopen keeps the first ones
+    # it saw, and on macOS would add the system's, which uv ignores).
+    proxies = urllib.request.ProxyHandler(urllib.request.getproxies_environment())
     try:
-        # a fresh opener reads the proxy settings now; urlopen keeps the first ones it saw
-        urllib.request.build_opener().open(url, timeout=10).close()
+        urllib.request.build_opener(proxies).open(url, timeout=10).close()
     except urllib.error.HTTPError:
         return True
     except urllib.error.URLError as error:
-        # a proxy that refuses the tunnel answered too (http.client words it so); only
-        # silence, a refused connection or no route is offline
-        return str(error.reason).startswith("Tunnel connection failed:")
+        # A proxy that refuses the tunnel (4xx) answered for the index; one that fails it
+        # (5xx) is up with no way out. http.client words both "Tunnel connection failed".
+        tunnel = re.match(r"Tunnel connection failed: (\d{3})", str(error.reason))
+        return bool(tunnel) and int(tunnel[1]) < 500
     except (OSError, ValueError):
         return False
     return True
@@ -101,6 +111,7 @@ def _libraries() -> None:
             f"reached. Once online, run: {command}"
         )
     why = (run.stderr.strip().splitlines() or [f"uv exited {run.returncode}"])[0]
+    why = _USERINFO.sub(r"\1", why)  # uv's line may quote a credentialed index URL
     raise RecordError(f"the readers' libraries could not be installed ({why})")
 
 

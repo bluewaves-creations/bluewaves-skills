@@ -1301,7 +1301,7 @@ def test_an_index_that_answers_is_no_offline(bucket, tmp_path, monkeypatch, caps
     assert "cannot be reached" not in capsys.readouterr().err
 
 
-def test_a_credentialed_index_offline_exits_3_without_its_secret(
+def test_a_credentialed_proxy_offline_exits_3_without_its_secret(
     bucket, tmp_path, monkeypatch, capsys
 ):
     put_inbox(bucket, "inventory.csv", fx.make_csv)
@@ -1311,3 +1311,96 @@ def test_a_credentialed_index_offline_exits_3_without_its_secret(
     err = capsys.readouterr().err
     assert code == 3
     assert "s3cret" not in err and "Traceback" not in err
+
+
+# --- the reachability probe itself: what uv could not fetch, asked again by render
+
+
+class _Answers:
+    """a local server answering 404 to GET, and `status` to a proxy CONNECT"""
+
+    def __init__(self, status: int = 404):
+        import http.server
+        import threading
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_error(404)
+
+            def do_CONNECT(self):
+                self.send_error(status)
+
+            def log_message(self, *args):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.port = self.server.server_port
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.server.shutdown()
+
+
+def _uv_failed_to_fetch(monkeypatch, url: str) -> None:
+    for var in (
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "ALL_PROXY",
+        "https_proxy",
+        "http_proxy",
+        "all_proxy",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    failed = subprocess.CompletedProcess([], 2, "", f"error: Failed to fetch: {url}\n")
+    monkeypatch.setattr(convert.engine.subprocess, "run", lambda *a, **k: failed)
+
+
+def test_a_credentialed_index_that_answers_is_no_offline(monkeypatch):
+    # the credentials are stripped before the probe: with them, urllib cannot even connect
+    with _Answers() as live:
+        _uv_failed_to_fetch(
+            monkeypatch, f"http://user:s3cret@127.0.0.1:{live.port}/simple/x/"
+        )
+        with pytest.raises(convert.engine.RecordError) as raised:
+            convert.engine._libraries()
+    assert not isinstance(raised.value, convert.engine.Offline)
+    assert "s3cret" not in str(raised.value)
+
+
+def test_a_credentialed_index_offline_names_its_host_not_its_secret(monkeypatch):
+    _uv_failed_to_fetch(monkeypatch, "http://user:s3cret@127.0.0.1:9/simple/x/")
+    with pytest.raises(convert.engine.Offline) as raised:
+        convert.engine._libraries()
+    assert "127.0.0.1" in str(raised.value) and "s3cret" not in str(raised.value)
+
+
+@pytest.mark.parametrize(
+    "status, offline", [(502, True), (503, True), (403, False), (407, False)]
+)
+def test_a_proxy_that_cannot_get_out_is_offline(monkeypatch, status, offline):
+    # 5xx: the proxy is up but has no way out; 4xx: it answered for the index, and refused
+    with _Answers(status) as proxy:
+        _uv_failed_to_fetch(
+            monkeypatch, "https://files.pythonhosted.org/packages/x.whl"
+        )
+        monkeypatch.setenv("HTTPS_PROXY", f"http://127.0.0.1:{proxy.port}")
+        with pytest.raises(convert.engine.RecordError) as raised:
+            convert.engine._libraries()
+    assert isinstance(raised.value, convert.engine.Offline) is offline
+
+
+def test_only_the_environment_names_a_proxy(monkeypatch):
+    # uv reads proxies from the environment only; the probe must not see macOS system ones
+    monkeypatch.setattr(
+        convert.engine.urllib.request,
+        "getproxies",
+        lambda: {"https": "http://127.0.0.1:9"},
+    )
+    with _Answers() as live:
+        _uv_failed_to_fetch(monkeypatch, f"http://127.0.0.1:{live.port}/simple/x/")
+        with pytest.raises(convert.engine.RecordError) as raised:
+            convert.engine._libraries()
+    assert not isinstance(raised.value, convert.engine.Offline)
