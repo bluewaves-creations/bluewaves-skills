@@ -44,7 +44,7 @@ Non-goals: the submission itself, its listing, data-handling and compliance answ
 owner's, in the portal); holds a reviewer will clear (example front matter that names its
 images, pinned packages run by a launcher), listed in the ADR.
 
-## Proposed, awaiting the owner — doc-converter joins Fusion
+## Proposed, awaiting the owner — doc-converter joins Fusion as fusion-converter
 
 Story: anyone converts a document to faithful Markdown anywhere — a single file, a folder,
 no bucket needed — with the same engine and quality bar as Fusion's intake, from the Fusion
@@ -55,7 +55,8 @@ Amends the factory's C1 and C14 ("doc-converter ships as no skill; conversion li
 inside Fusion").
 
 - [ ] C69. Installing Fusion — Claude Code plugin or `npx skills add` — gives a
-      `doc-converter` skill beside the four fusion-* skills: it converts a file, several
+      `fusion-converter` skill (doc-converter, named in the family taxonomy: Fusion's skills
+      are `fusion-<role>`) beside the four others: it converts a file, several
       files or a folder (xlsx, xls, csv, tsv, docx, odt, rtf, pptx, odp, pdf with or without
       a text layer, html, legacy office, images, .eml) to Markdown with the release's YAML
       front matter, written beside each source or to a folder the user names; a batch goes
@@ -63,7 +64,7 @@ inside Fusion").
       - Edge: an output that exists is never overwritten without the user's yes; a source is
         never changed.
       - Edge: inside a Fusion bucket it converts nothing and hands over to fusion-intake.
-- [ ] C70. One engine: doc-converter converts through the engine fusion-intake carries
+- [ ] C70. One engine: fusion-converter converts through the engine fusion-intake carries
       (doc-converter v9.1.3's readers and renderers, `fusion.readings/1`), byte-copied into
       both skills and held identical by the factory's copies gate; the PDF routes (text
       layer, rendered pages for the agent to read) serve both.
@@ -82,6 +83,9 @@ inside Fusion").
       skills) list doc-converter; Fusion ships a new minor version with its
       `fusion-v{version}` tag; the directory gate passes; this machine holds it in Claude
       Code and `~/.agents/skills`.
+
+Owner, 2026-12-02: "We need perfect consistent taxonomy. Pick the best option" (the name);
+standalone only (the Shaping Room mode stays out).
 
 Non-goals: the Shaping Room mode (its intake gate, routing.yaml, extractor plug-ins,
 sources/ + library/ filing, notary, judges, Qwen reader, DuckDB datasets): it stays with
