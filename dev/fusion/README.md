@@ -65,8 +65,8 @@ fictional studio bucket, fully conformant, ledger and all.
 ```
 
 Any other agent: `npx skills add bluewaves-creations/bluewaves-skills -s fusion-intake
-fusion-librarian fusion-planner fusion-analyst fusion-converter -g`. The first skill you use
-installs the `fusion` CLI released with it (through uv), and upgrades it when
+fusion-librarian fusion-planner fusion-analyst fusion-converter -g`. The first bucket skill you
+use installs the `fusion` CLI released with it (through uv), and upgrades it when
 the plugin updates. Then:
 
 ```bash

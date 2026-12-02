@@ -6,7 +6,7 @@
 # release, so the skills and the notary they call always match, and what installs cannot move
 # as a tag can; its dependencies and build backend are pinned exactly in that commit's
 # cli/fusion/pyproject.toml. Installs through uv (ensure-uv.sh).
-# Shared by every fusion skill: byte-identical copies, kept so by the factory's drift gate.
+# Shared by every bucket skill: byte-identical copies, kept so by the factory's drift gate.
 set -euo pipefail
 
 VERSION="1.6.0" # the plugin's version: released together, as tag fusion-v<VERSION>

@@ -96,9 +96,10 @@ Outside a bucket, a fifth skill:
 
 - **fusion-converter**: "convert this to markdown". Any document, one file or a whole
   folder, to faithful markdown with front matter, through the same engine as intake;
-  scanned PDFs and images read page by page by the agent. Written beside the original
-  or where you name; never over an existing file without your yes. Inside a bucket it
-  converts nothing and hands over to fusion-intake.
+  scanned PDFs and images read page by page by the agent. Written beside the original,
+  in a folder you name, or for a batch in `converted/` beside it; never over an existing
+  file without your yes. Inside a bucket it converts nothing and hands over to
+  fusion-intake.
 
 The skills run the `fusion` CLI (`new`, `check`, `index`, `log`, `today`…). It installs
 itself the first time a skill needs it, through [uv](https://docs.astral.sh/uv/), from

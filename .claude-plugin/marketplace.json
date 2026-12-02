@@ -14,7 +14,7 @@
     {
       "name": "fusion",
       "source": "./plugins/fusion",
-      "description": "Buckets of knowledge that agents keep honest: intake converts any document to faithful markdown, the librarian files and links it, the planner and the analyst work from it."
+      "description": "Buckets of knowledge that agents keep honest: intake converts any document to faithful markdown, the librarian files and links it, the planner and the analyst work from it; outside a bucket, the converter turns any document into the same markdown."
     },
     {
       "name": "griffe-studio",
