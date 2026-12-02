@@ -3,7 +3,8 @@
 Status: C60–C68 frozen 2026-12-02 on the owner's go ("Yes please, ready for directory";
 "Change the names for anonymous people and generate 2 new images"; icons "matching
 bluewaves brand and style", a set for all plugins); met, validated by the owner 2026-12-02
-("All the rest validated/accepted"). C-ids start at C60 so commit tags stay
+("All the rest validated/accepted"). C69–C73 frozen 2026-12-02 on the owner's approval
+("Approved, go ahead with C69–C73"). C-ids start at C60 so commit tags stay
 unique across the three marketplaces.
 The consolidation that founded this marketplace is specified in
 `bluewaves-creations/skills-factory` SPEC.md; its C-ids tag this repo's commits.
@@ -44,7 +45,7 @@ Non-goals: the submission itself, its listing, data-handling and compliance answ
 owner's, in the portal); holds a reviewer will clear (example front matter that names its
 images, pinned packages run by a launcher), listed in the ADR.
 
-## Proposed, awaiting the owner — doc-converter joins Fusion as fusion-converter
+## doc-converter joins Fusion as fusion-converter
 
 Story: anyone converts a document to faithful Markdown anywhere — a single file, a folder,
 no bucket needed — with the same engine and quality bar as Fusion's intake, from the Fusion
