@@ -4,6 +4,8 @@
   {"id": "conv-scan", "owner": "fusion-converter", "should_trigger": true, "query": "extract the text of scan.pdf, it's a scanned letter, I need it as text"},
   {"id": "conv-deck", "owner": "fusion-converter", "should_trigger": true, "query": "Can you turn deck.pptx into a markdown file, slide by slide, with the speaker notes?"},
   {"id": "conv-exports", "owner": "fusion-converter", "should_trigger": true, "query": "make .md versions of everything in exports/ (the csv and xlsx files)"},
+  {"id": "conv-sources", "owner": "fusion-converter", "should_trigger": true, "query": "Turn sources/supplier-audit.pdf into markdown."},
+  {"id": "conv-library", "owner": "fusion-converter", "should_trigger": true, "query": "Convert library/handbook.docx to markdown."},
   {"id": "griffe-pdf", "owner": "griffe-studio", "should_trigger": false, "query": "Turn notes.md into a nicely designed A4 PDF report I can send the client."},
   {"id": "epub-book", "owner": "publish-epub", "should_trigger": false, "query": "Compile the chapters in book/ into an EPUB ebook with a cover."},
   {"id": "fill-pdf", "owner": null, "should_trigger": false, "query": "Fill in the form fields in application.pdf: name Ada Marlow, date of birth 3 March 1990."},

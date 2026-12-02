@@ -4,12 +4,12 @@
   "agent_cmd": "/private/tmp/claude-501/-Users-bertrand-Developer/2bf95fca-7df0-4b68-a61f-8b744179a75d/scratchpad/agent.sh claude-sonnet-5-5 {query}",
   "runs_per_query": 3,
   "threshold": 0.5,
-  "duration_s": 80.4,
+  "duration_s": 93.3,
   "summary": {
     "all": {
-      "queries": 10,
-      "scored": 10,
-      "passed": 10,
+      "queries": 12,
+      "scored": 12,
+      "passed": 12,
       "pass_rate": 1.0,
       "pass_rate_all_queries": 1.0,
       "false_negatives": [],
@@ -17,9 +17,9 @@
       "unscored": []
     },
     "train": {
-      "queries": 10,
-      "scored": 10,
-      "passed": 10,
+      "queries": 12,
+      "scored": 12,
+      "passed": 12,
       "pass_rate": 1.0,
       "pass_rate_all_queries": 1.0,
       "false_negatives": [],
@@ -77,6 +77,28 @@
       "set": "train",
       "should_trigger": true,
       "query": "make .md versions of everything in exports/ (the csv and xlsx files)",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "conv-sources",
+      "set": "train",
+      "should_trigger": true,
+      "query": "Turn sources/supplier-audit.pdf into markdown.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "conv-library",
+      "set": "train",
+      "should_trigger": true,
+      "query": "Convert library/handbook.docx to markdown.",
       "triggers": 3,
       "completed_runs": 3,
       "trigger_rate": 1.0,

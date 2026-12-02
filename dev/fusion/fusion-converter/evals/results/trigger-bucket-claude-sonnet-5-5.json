@@ -4,7 +4,7 @@
   "agent_cmd": "/private/tmp/claude-501/-Users-bertrand-Developer/2bf95fca-7df0-4b68-a61f-8b744179a75d/scratchpad/agent.sh claude-sonnet-5-5 {query}",
   "runs_per_query": 3,
   "threshold": 0.5,
-  "duration_s": 41.8,
+  "duration_s": 44.8,
   "summary": {
     "all": {
       "queries": 5,

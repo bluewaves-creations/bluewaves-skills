@@ -35,7 +35,8 @@ The studio's bucket.
 
 
 def plain(root: Path) -> None:
-    for sub in ("docs", "exports", "book"):
+    # sources/ and library/ are common folder names: no bucket here, so the converter's
+    for sub in ("docs", "exports", "book", "sources", "library"):
         (root / sub).mkdir(parents=True)
     fx.make_xlsx(root / "budget.xlsx")
     fx.make_text_pdf(root / "docs" / "contract-northwind.pdf")
@@ -46,6 +47,8 @@ def plain(root: Path) -> None:
     fx.make_xlsx(root / "exports" / "scores.xlsx")
     fx.make_text_pdf(root / "report.pdf")
     fx.make_text_pdf(root / "application.pdf")
+    fx.make_text_pdf(root / "sources" / "supplier-audit.pdf")
+    fx.make_docx(root / "library" / "handbook.docx")
     (root / "notes.md").write_text(
         "# Q3 findings\n\nRevenue grew 12%.\n", encoding="utf-8"
     )

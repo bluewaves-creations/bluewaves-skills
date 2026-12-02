@@ -27,8 +27,15 @@ HOUSE = {
 
 
 def loaded(transcript: Path) -> set[str]:
+    """House plugin skills by name; a skill with no plugin prefix (a copy in
+    ~/.claude/skills or the project) as `bare:<name>`, which never equals an owner:
+    a stray copy fails the run instead of passing as the plugin's."""
     text = transcript.read_text(encoding="utf-8", errors="replace")
-    return {skill for plugin, skill in SKILL.findall(text) if plugin in HOUSE}
+    return {
+        skill if plugin else f"bare:{skill}"
+        for plugin, skill in SKILL.findall(text)
+        if plugin in HOUSE or not plugin
+    }
 
 
 def main(argv: list[str]) -> int:
