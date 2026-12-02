@@ -76,6 +76,7 @@ STAGED_SUFFIXES = (
 CONVERTIBLE = ENGINE_SUFFIXES | STAGED_SUFFIXES
 WORK_PREFIX = "fusion-converter-"
 TOOL = "fusion-converter"
+REPORT = "conversion-report.md"
 OFFLINE, IN_A_BUCKET = 3, 4
 SEED_KEPT = (
     "source_file",
@@ -136,7 +137,8 @@ def infer_source_category(file_path: Path, base_dir: Path) -> str:
         rel = file_path.relative_to(base_dir)
         parts = rel.parts
     except ValueError:
-        parts = file_path.parts
+        # outside a sources/ folder: no category to read from the path
+        return "reference"
 
     # Use first directory component as category if it exists
     if len(parts) > 1:
@@ -354,25 +356,31 @@ def _name(src: Path) -> str:
     return sanitize_filename(src.stem) or "document"
 
 
-def plan(inputs: Sequence[Path], output: Path | None = None) -> tuple[list, list]:
-    """(source, document) for every file the inputs hold, and the errors of those
-    named that cannot be converted. A single file goes beside itself or into
-    `output`; a batch keeps its folders under `output`, else under `converted/`
-    beside its input. Two sources of one name in one folder each keep the
-    extension in their document's name, so neither replaces the other."""
+def plan(inputs: Sequence[Path], output: Path | None = None) -> dict:
+    """What a run converts: `pairs` (source, document), `skipped` (files left to
+    fusion-intake: inside a bucket below a folder named), `errors` (what was named and
+    cannot be converted), `root` (where documents go), `batch`. A single file goes
+    beside itself or into `output`; a batch keeps its folders under `output`, else
+    under `converted/` beside its input. Every document path is unique, the batch's
+    report name reserved: a name two sources share gets the extension, then a number."""
     inputs = list(dict.fromkeys(Path(i).expanduser().resolve() for i in inputs))
     output = Path(output).expanduser().resolve() if output else None
-    errors = []
+    errors, skipped = [], []
     for missing in (i for i in inputs if not i.exists()):
         errors.append(
             {"file": str(missing), "error": f"{missing}: no such file or folder"}
         )
     inputs = [i for i in inputs if i.exists()]
     if not inputs:
-        return [], errors
+        return {
+            "pairs": [],
+            "skipped": [],
+            "errors": errors,
+            "root": None,
+            "batch": False,
+        }
     batch = len(inputs) > 1 or inputs[0].is_dir()
-    bases = [i if i.is_dir() else i.parent for i in inputs]
-    common = Path(os.path.commonpath(bases))
+    common = Path(os.path.commonpath([i if i.is_dir() else i.parent for i in inputs]))
     if output is not None:
         root = output
     elif not batch:
@@ -384,14 +392,14 @@ def plan(inputs: Sequence[Path], output: Path | None = None) -> tuple[list, list
     files = []
     for i in inputs:
         if i.is_dir():
-            for f in sorted(i.rglob("*")):
-                if (
-                    f.is_file()
-                    and f.suffix.lower() in CONVERTIBLE
-                    and not _hidden(f.relative_to(i))
-                    and not f.is_relative_to(root)
-                ):
-                    files.append(f)
+            files += [
+                f
+                for f in sorted(i.rglob("*"))
+                if f.is_file()
+                and f.suffix.lower() in CONVERTIBLE
+                and not _hidden(f.relative_to(i))
+                and not f.is_relative_to(root)
+            ]
         elif i.suffix.lower() in CONVERTIBLE:
             files.append(i)
         else:
@@ -402,18 +410,51 @@ def plan(inputs: Sequence[Path], output: Path | None = None) -> tuple[list, list
                     "error": f"{i.name}: not a format this converts ({known})",
                 }
             )
-    files = list(dict.fromkeys(files))
-    folder = {f: root / f.parent.relative_to(common) if batch else root for f in files}
-    names = defaultdict(list)
-    for f in files:
-        names[(folder[f], _name(f))].append(f)
+    kept = []
+    for f in dict.fromkeys(files):
+        bucket = bucket_of(f.resolve().parent)
+        if bucket is None:
+            kept.append(f)
+        else:
+            skipped.append(
+                {
+                    "file": str(f),
+                    "reason": f"inside the Fusion bucket {bucket}: fusion-intake owns "
+                    "its conversion",
+                }
+            )
+    if not kept and not errors:
+        left_out = any(root.is_relative_to(i) for i in inputs if i.is_dir())
+        errors.append(
+            {
+                "file": ", ".join(str(i) for i in inputs),
+                "error": "nothing to convert: no file of a format this converts"
+                + (" outside the output folder" if left_out else "")
+                + (" and outside a Fusion bucket" if skipped else ""),
+            }
+        )
+    folder = {f: root / f.parent.relative_to(common) if batch else root for f in kept}
+    shared = defaultdict(int)
+    for f in kept:
+        shared[(folder[f], _name(f))] += 1
+    taken = {root / REPORT} if batch else set()
     pairs = []
-    for f in files:
+    for f in kept:
         stem = _name(f)
-        if len(names[(folder[f], stem)]) > 1:
+        if shared[(folder[f], stem)] > 1:
             stem = f"{stem}-{f.suffix.lower().lstrip('.')}"
-        pairs.append((f, folder[f] / f"{stem}.md"))
-    return pairs, errors
+        out, n = folder[f] / f"{stem}.md", 2
+        while out in taken:
+            out, n = folder[f] / f"{stem}-{n}.md", n + 1
+        taken.add(out)
+        pairs.append((f, out))
+    return {
+        "pairs": pairs,
+        "skipped": skipped,
+        "errors": errors,
+        "root": root,
+        "batch": batch,
+    }
 
 
 def _engine_document(
@@ -436,6 +477,8 @@ def _engine_document(
             raise  # its own exit: the command to run once online
         except RecordError as exc:
             return str(exc)
+        except Exception as exc:  # noqa: BLE001 — one file's failure, never the batch's
+            return f"{src.name}: not read ({type(exc).__name__}: {exc})"
         if pending:
             kind, picks = pending
             options = ", ".join(stage.dialect_option(pick) for pick in picks)
@@ -490,6 +533,28 @@ def _staged_for_agent(src: Path, out: Path, project_root: Path) -> dict:
     return {"source": str(src), "output": str(out), "manifest": str(path)}
 
 
+def _write_report(
+    root: Path, done: list, needs_agent: list, errors: list
+) -> str | None:
+    """The batch's conversion-report.md, unless a file of that name is already there and
+    is not one this script wrote: a person's file is never replaced."""
+    path = root / REPORT
+    if path.exists() and not path.read_text(encoding="utf-8").startswith(
+        "# Conversion Report\n"
+    ):
+        return None
+    results["success"][:] = [d["output"] for d in done]
+    results["errors"][:] = errors
+    results["skipped"][:] = [n["source"] for n in needs_agent]
+    results["warnings"][:] = [
+        f"{n['source']}: staged for the agent, its document still to write"
+        for n in needs_agent
+    ]
+    root.mkdir(parents=True, exist_ok=True)
+    generate_report(root)
+    return str(path)
+
+
 def convert(
     inputs: Sequence[Path],
     output: Path | None = None,
@@ -502,21 +567,29 @@ def convert(
     project_root: Path | None = None,
 ) -> dict:
     """Every file the inputs hold converted, or staged for the agent; nothing inside
-    a Fusion bucket (InABucket), nothing over an existing document without
-    `overwrite`. Offline propagates: no file can be read until it is answered."""
+    a Fusion bucket (InABucket when one is named, skipped when found below a folder),
+    nothing over an existing document without `overwrite`. Each file fails alone. When
+    the readers' libraries cannot be installed offline, the run stops there: what was
+    done and staged is reported with `offline`, the command to run once online."""
     for found in results.values():
         found.clear()
     paths = [Path(i).expanduser().resolve() for i in inputs]
     _refuse_buckets(paths + ([Path(output).expanduser().resolve()] if output else []))
-    pairs, errors = plan(paths, output)
+    planned = plan(paths, output)
+    pairs, errors = planned["pairs"], planned["errors"]
     _refuse_buckets(out for _, out in pairs)
     if dry_run:
         return {
-            "plan": [{"source": str(s), "output": str(o)} for s, o in pairs],
+            "plan": [
+                {"source": str(s), "output": str(o)}
+                | ({"exists": True} if o.exists() else {})
+                for s, o in pairs
+            ],
+            "skipped": planned["skipped"],
             "errors": errors,
         }
     project_root = Path(project_root).resolve() if project_root else Path.cwd()
-    done, needs_agent = [], []
+    done, needs_agent, warnings, offline = [], [], [], None
     for src, out in pairs:
         print(f"Converting: {src}", file=sys.stderr)
         if out.exists() and not overwrite:
@@ -525,7 +598,11 @@ def convert(
                 "again with --overwrite (or name another --output)"
             )
         elif src.suffix.lower() in ENGINE_SUFFIXES:
-            reason = _engine_document(src, out, project_root, readings, dialect)
+            try:
+                reason = _engine_document(src, out, project_root, readings, dialect)
+            except Offline as exc:
+                offline = str(exc)
+                break
             if reason is None:
                 done.append({"source": str(src), "output": str(out)})
         elif readings or dialect:
@@ -536,27 +613,27 @@ def convert(
                 reason = None
             except stage.StageError as exc:
                 reason = str(exc)
+            except Exception as exc:  # noqa: BLE001 — one file's failure, never the batch's
+                reason = f"{src.name}: not staged ({type(exc).__name__}: {exc})"
         if reason is not None:
             errors.append({"file": str(src), "error": reason})
     report_path = None
-    batch = len(pairs) > 1 or any(p.is_dir() for p in paths)
-    if report and batch and pairs:
-        root = Path(os.path.commonpath([out.parent for _, out in pairs]))
-        results["errors"][:] = errors
-        results["skipped"][:] = [n["source"] for n in needs_agent]
-        results["warnings"][:] = [
-            f"{n['source']}: staged for the agent, its document still to write"
-            for n in needs_agent
-        ]
-        root.mkdir(parents=True, exist_ok=True)
-        generate_report(root)
-        report_path = str(root / "conversion-report.md")
-    return {
+    if report and planned["batch"] and pairs and offline is None:
+        report_path = _write_report(planned["root"], done, needs_agent, errors)
+        if report_path is None:
+            warnings.append(
+                f"{planned['root'] / REPORT} exists and is not a report this wrote: "
+                "left as it is, no report written"
+            )
+    result = {
         "done": done,
         "needs_agent": needs_agent,
+        "skipped": planned["skipped"],
         "errors": errors,
+        "warnings": warnings,
         "report": report_path,
     }
+    return result | ({"offline": offline} if offline else {})
 
 
 def _front_matter(path: Path) -> dict | None:
@@ -575,14 +652,16 @@ def _front_matter(path: Path) -> dict | None:
 
 def check(manifest: Path) -> list[str]:
     """What the agent's document lacks against its manifest; empty when it holds."""
-    staged = json.loads(Path(manifest).read_text(encoding="utf-8"))
-    out = Path(staged["output_file"])
+    try:
+        staged = json.loads(Path(manifest).read_text(encoding="utf-8"))
+        out, seed = Path(staged["output_file"]), staged["front_matter_seed"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return [f"{manifest}: not a fusion-converter manifest ({exc})"]
     if not out.is_file():
         return [f"not written: {out}"]
     meta = _front_matter(out)
     if meta is None:
         return [f"{out}: no YAML front matter"]
-    seed = staged["front_matter_seed"]
     problems = [
         f"{key} missing from the front matter" for key in seed if not meta.get(key)
     ]
@@ -714,10 +793,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except InABucket as exc:
         _say({"refused": str(exc)})
         return IN_A_BUCKET
-    except Offline as exc:
-        _say({"offline": str(exc)})
-        return OFFLINE
     _say(result)
+    if "offline" in result:
+        return OFFLINE
     # a file not converted is never a green run
     return 1 if result["errors"] else 0
 

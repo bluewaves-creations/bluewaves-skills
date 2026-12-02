@@ -243,18 +243,16 @@ def test_a_pdf_with_a_text_layer_is_staged_with_its_text(tmp_path):
     # the work dir lives apart from the person's folder
     assert not manifest.is_relative_to(tmp_path)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["audit.pdf"]
-    shutil.rmtree(manifest.parent)
 
 
 def test_a_scanned_pdf_renders_every_page(tmp_path):
     src = tmp_path / "scan.pdf"
     fx.make_scanned_pdf(src)
     _, report = run("convert", "--input", src)
-    manifest, staged = _staged(report)
+    _, staged = _staged(report)
     assert staged["path"] == "pdf_scanned"
     assert len(staged["images"]) == staged["page_count"] == 1
     assert all(Path(i).is_file() for i in staged["images"])
-    shutil.rmtree(manifest.parent)
 
 
 def test_an_image_and_a_tiff_are_staged_as_images(tmp_path):
@@ -265,8 +263,6 @@ def test_an_image_and_a_tiff_are_staged_as_images(tmp_path):
     assert [s["path"] for s in paths] == ["image", "image"]
     assert Path(paths[1]["images"][0]).suffix == ".png"
     assert (tmp_path / "fax.tif").is_file()  # the tiff itself stays as it is
-    for i in range(2):
-        shutil.rmtree(_staged(report, i)[0].parent)
 
 
 def test_a_multi_frame_tiff_is_refused(tmp_path):
@@ -284,17 +280,15 @@ def test_a_mail_is_staged_with_its_attachments(tmp_path):
     assert "Subject:" in staged["pages"][0]["text"]
     for name in staged["attachments"]:
         assert Path(name).is_file() and Path(name).is_relative_to(manifest.parent)
-    shutil.rmtree(manifest.parent)
 
 
 @pytest.mark.skipif(shutil.which("soffice") is None, reason="needs LibreOffice")
 def test_an_html_page_goes_through_libreoffice(tmp_path):
     fx.make_html_page(tmp_path / "page.html")
     _, report = run("convert", "--input", tmp_path / "page.html")
-    manifest, staged = _staged(report)
+    _, staged = _staged(report)
     assert staged["path"] == "libreoffice"
     assert len(staged["images"]) == staged["page_count"] >= 1
-    shutil.rmtree(manifest.parent)
 
 
 def test_without_libreoffice_the_install_is_named_never_run(tmp_path, monkeypatch):
@@ -352,8 +346,7 @@ def staged_pdf(tmp_path):
     fx.make_text_pdf(tmp_path / "audit.pdf")
     _, report = run("convert", "--input", tmp_path / "audit.pdf")
     manifest, staged = _staged(report)
-    yield manifest, staged
-    shutil.rmtree(manifest.parent, ignore_errors=True)
+    return manifest, staged
 
 
 def test_a_faithful_document_passes_the_check(staged_pdf):
@@ -407,3 +400,178 @@ def test_the_script_runs_on_its_locked_header():
         check=False,
     )
     assert done.returncode == 0, done.stderr
+
+
+# ── found in review: buckets below, names alike, the report, bad files ────
+
+
+def test_a_bucket_inside_the_folder_is_left_to_fusion_intake(tmp_path):
+    home = tmp_path / "home"
+    bkt = home / "bkt"
+    (bkt / "sources").mkdir(parents=True)
+    (bkt / "BUCKET.md").write_text("---\nname: b\n---\n", encoding="utf-8")
+    (bkt / "LEDGER.md").write_text("# Ledger\n", encoding="utf-8")
+    fx.make_csv(bkt / "sources" / "secret.csv")
+    fx.make_csv(home / "mine.csv")
+    (home / "link.csv").symlink_to(bkt / "sources" / "secret.csv")
+    done, report = run("convert", "--input", home)
+    assert done.returncode == 0, report
+    assert [d["source"] for d in report["done"]] == [str(home / "mine.csv")]
+    assert not (tmp_path / "converted" / "bkt").exists()
+    assert not (tmp_path / "converted" / "link.md").exists()
+    skipped = {s["file"]: s["reason"] for s in report["skipped"]}
+    assert set(skipped) == {str(bkt / "sources" / "secret.csv"), str(home / "link.csv")}
+    assert all("fusion-intake" in r for r in skipped.values())
+
+
+def test_names_alike_never_share_a_document(tmp_path):
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    fx.make_csv(docs / "Budget 2024.csv")
+    (docs / "budget-2024!.csv").write_bytes(b"a,b\n3,4\n")
+    done, report = run("convert", "--input", docs)
+    assert done.returncode == 0, report
+    outputs = [d["output"] for d in report["done"]]
+    assert len(set(outputs)) == 2
+    texts = [Path(o).read_text(encoding="utf-8") for o in outputs]
+    assert any("Jazzmaster 1962" in t for t in texts) and any(
+        "| 2 | 3 | 4 |" in t for t in texts
+    )
+
+
+def test_the_report_never_takes_a_documents_place(tmp_path):
+    docs = tmp_path / "d"
+    docs.mkdir()
+    (docs / "Conversion Report.csv").write_bytes(b"a,b\n1,2\n")
+    fx.make_csv(docs / "x.csv")
+    done, report = run("convert", "--input", docs)
+    assert done.returncode == 0, report
+    for d in report["done"]:
+        assert Path(d["output"]).name != "conversion-report.md"
+        assert Path(d["output"]).is_file()
+    assert (
+        Path(report["report"])
+        .read_text(encoding="utf-8")
+        .startswith("# Conversion Report")
+    )
+
+
+def test_a_persons_own_report_file_is_never_replaced(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "conversion-report.md").write_text("mine\n", encoding="utf-8")
+    fx.make_csv(tmp_path / "a.csv")
+    fx.make_csv(tmp_path / "b.csv")
+    done, report = run(
+        "convert", "--input", tmp_path / "a.csv", tmp_path / "b.csv", "--output", out
+    )
+    assert (out / "conversion-report.md").read_text(encoding="utf-8") == "mine\n"
+    assert report["report"] is None
+    assert any("conversion-report.md" in w for w in report["warnings"])
+    assert done.returncode == 0, report
+
+
+def test_a_file_outside_a_sources_folder_is_a_reference(tmp_path):
+    fx.make_csv(tmp_path / "x.csv")
+    done, _ = run("convert", "--input", tmp_path / "x.csv")
+    assert done.returncode == 0
+    meta = front(tmp_path / "x.md")
+    assert (meta["type"], meta["source_category"]) == ("reference", "reference")
+
+
+def test_a_bad_file_fails_alone_and_the_batch_goes_on(tmp_path, work_dirs):
+    d = tmp_path / "d"
+    d.mkdir()
+    fx.make_csv(d / "a.csv")
+    (d / "bad.png").write_bytes(b"not a png")
+    (d / "bad.tif").write_bytes(b"not a tiff")
+    (d / "broken.pdf").write_bytes(b"%PDF-1.7 nothing else")
+    done, report = run("convert", "--input", d)
+    assert done.returncode == 1
+    assert [x["source"] for x in report["done"]] == [str(d / "a.csv")]
+    failed = {e["file"] for e in report["errors"]}
+    assert {str(d / "bad.tif"), str(d / "broken.pdf")} <= failed
+    # whatever was staged is named; nothing failed leaves a work dir behind
+    staged = {Path(n["manifest"]).parent for n in report["needs_agent"]}
+    assert work_dirs() == staged
+
+
+def test_offline_mid_batch_reports_what_was_done(tmp_path, monkeypatch, work_dirs):
+    import converter
+
+    fx.make_png(tmp_path / "a.png")
+    fx.make_csv(tmp_path / "b.csv")
+    fx.make_csv(tmp_path / "c.csv")
+
+    def offline(*_):
+        raise converter.Offline("offline: run `uv sync` once online")
+
+    monkeypatch.setattr(converter, "read_record", offline)
+    result = converter.convert(
+        [tmp_path / "a.png", tmp_path / "b.csv", tmp_path / "c.csv"]
+    )
+    assert "uv sync" in result["offline"]
+    assert len(result["needs_agent"]) == 1
+    assert work_dirs() == {Path(result["needs_agent"][0]["manifest"]).parent}
+    assert (
+        converter.main(["convert", "--input", str(tmp_path / "b.csv")])
+        == converter.OFFLINE
+    )
+
+
+@pytest.mark.parametrize("layout", ["only-markdown", "output-is-input"])
+def test_nothing_to_convert_is_never_a_green_run(tmp_path, layout):
+    docs = tmp_path / "my docs"
+    docs.mkdir()
+    if layout == "only-markdown":
+        (docs / "a.md").write_text("# a\n", encoding="utf-8")
+        args = ("--input", docs)
+    else:
+        fx.make_csv(docs / "x.csv")
+        args = ("--input", docs, "--output", docs)
+    done, report = run("convert", *args)
+    assert done.returncode == 1
+    assert "nothing to convert" in report["errors"][0]["error"]
+
+
+def test_a_dry_run_names_the_documents_that_exist(tmp_path):
+    fx.make_csv(tmp_path / "a.csv")
+    (tmp_path / "a.md").write_text("mine\n", encoding="utf-8")
+    done, report = run("convert", "--input", tmp_path / "a.csv", "--dry-run")
+    assert done.returncode == 0
+    assert report["plan"] == [
+        {
+            "source": str(tmp_path / "a.csv"),
+            "output": str(tmp_path / "a.md"),
+            "exists": True,
+        }
+    ]
+
+
+def test_checking_a_missing_manifest_answers_in_json(tmp_path):
+    done, report = run("check", "--manifest", tmp_path / "nope.json")
+    assert done.returncode == 1
+    assert report["ok"] is False and "nope.json" in report["problems"][0]
+
+
+def test_an_attachment_named_manifest_keeps_its_bytes(tmp_path):
+    from email.message import EmailMessage
+
+    msg = EmailMessage()
+    msg["From"], msg["Subject"] = "a@example.com", "data"
+    msg.set_content("see attached\n")
+    msg.add_attachment(
+        b'{"theirs": 1}',
+        maintype="application",
+        subtype="json",
+        filename="manifest.json",
+    )
+    (tmp_path / "m.eml").write_bytes(bytes(msg))
+    _, report = run("convert", "--input", tmp_path / "m.eml")
+    manifest, staged = _staged(report)
+    (theirs,) = staged["attachments"]
+    assert Path(theirs).name != "manifest.json"
+    assert Path(theirs).read_bytes() == b'{"theirs": 1}'
+    assert (
+        json.loads(manifest.read_text(encoding="utf-8"))["tool"] == "fusion-converter"
+    )

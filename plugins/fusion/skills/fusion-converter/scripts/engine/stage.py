@@ -209,7 +209,8 @@ def eml_to_text(path: Path, work_dir: Path):
     if body and body.get_content_subtype() == "html":
         content = html_to_text(content)
     attachments = []
-    seen_lower = set()
+    # the work dir's own manifest.json is never an attachment's name
+    seen_lower = {"manifest.json"}
     for part in msg.iter_attachments():
         name = Path(part.get_filename() or "attachment.bin").name
         if name in {"", ".", ".."}:

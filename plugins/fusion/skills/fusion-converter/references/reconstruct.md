@@ -31,8 +31,9 @@ By kind:
   the text.
 - **mail**: the body becomes the document; From, To, Date and Subject go in
   a short header list under the title. Tell the person the attachments were
-  saved in the work dir and offer to convert them (`convert --input` on
-  those files) before cleanup removes them.
+  saved in the work dir and offer to keep them: convert them with
+  `convert --input <attachments> --output <a folder of theirs>`, or copy
+  them there, before cleanup removes the work dir.
 
 ## Write the document
 

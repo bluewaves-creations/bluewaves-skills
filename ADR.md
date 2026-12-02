@@ -324,3 +324,12 @@ front matter (`image: assets/harbour.jpg`), outside Markdown image syntax: Griff
 images only from the document's folder, and the examples are what an agent copies. And a
 launcher may run a pinned package (`npx skills@1.9.1`, `uvx --from skills-ref==0.1.1`): the
 checklist holds every pinned launcher by design. Each is answered in the submission notes.
+
+## 2026-12-02 — The engine speaks for both skills (C70)
+
+`engine/stage.py` is shared by fusion-intake and fusion-converter, so its refusals name no
+skill's command: "run the conversion again" (was "re-run prepare"), a multi-frame tiff
+"split into single-frame files … and bring those" (was "… admit them individually … inbox/").
+fusion-intake's SKILL.md still names prepare and admit, where its agent reads them. Rejected:
+per-skill wording passed into the engine, a second message table for one refusal. Batch-4
+review item 9: task 4.1's "no behaviour change" held for every outcome, not this wording.

@@ -5,8 +5,8 @@ ledger: intake converts any document that lands in its inbox to faithful markdow
 the original beside it, the librarian files, tags and links what is inside, the planner keeps
 activities and their horizon, and the analyst writes reports, assessments, comparisons and
 exports from it. Every change is signed in the bucket's ledger. Outside a bucket, the
-converter turns any document, or a whole folder of them, into the same faithful markdown,
-written beside the originals.
+converter turns any document, or a whole folder of them, into the same faithful markdown:
+beside the original, in a folder you name, or for a batch in `converted/` beside it.
 
 ## Skills
 

@@ -32,13 +32,16 @@ checks too and exits 4 with the bucket's path.
 - Several files or a folder → `converted/` beside the input (the folder
   holding them, or beside the folder named), its subfolders mirrored, plus a
   `conversion-report.md`. Before a batch, run the same command with
-  `--dry-run`, tell the person how many files and where each document goes,
-  and convert on their yes.
+  `--dry-run`, tell the person how many files and where each document goes
+  (an entry marked `"exists": true` will be refused), and convert on their yes.
 - A document that already exists is never replaced: the script refuses
   that file. Ask the person; convert again with `--overwrite` only on a yes,
   or name another `--output`.
 - Hidden files, Office lock files (`~$…`) and Markdown or text files are
-  left out of a folder: they are not converted.
+  left out of a folder: they are not converted. A bucket found inside the
+  folder is left out whole and listed under `skipped`: fusion-intake owns it.
+- Two sources whose names read alike each get their own document: the
+  extension, then a number, is added to the name.
 
 The script prints JSON:
 
@@ -46,12 +49,16 @@ The script prints JSON:
 |---|---|---|
 | `done` | sheets, csv/tsv, documents, presentations — written | nothing left to do |
 | `needs_agent` | PDF, legacy office, html, images, mail — staged | reconstruct each (below) |
-| `errors` | each file not converted, and why | tell the person |
+| `skipped` | files inside a Fusion bucket | point the person to fusion-intake |
+| `errors` | each file not converted, and why; each fails alone | tell the person |
+| `warnings` | e.g. a `conversion-report.md` of the person's own, left as it is | tell the person |
 | `report` | the batch's `conversion-report.md` | |
+| `offline` | only with exit 3: the command to run once online | the rest above stands |
 
-Exit codes: 0 done, 1 a file not converted, 2 usage, 3 offline (the
-readers' libraries are not installed yet: show the command it printed,
-run again once online), 4 inside a bucket.
+Exit codes: 0 done, 1 a file not converted (or nothing to convert), 2
+usage, 3 offline (the readers' libraries are not installed yet: show the
+command under `offline`, run again once online; what was done stands), 4
+inside a bucket.
 
 The engine's `scripts/engine/read.py` reads a file with every reader into a
 readings record; `convert` runs it for you. To show a person what the

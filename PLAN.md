@@ -104,3 +104,6 @@ pass from a fresh state. 2.2 done: Fusion's 533 intake tests, librarian and boot
   an opener per call.
 
 ## Gaps
+- converter.py keeps doc-converter v9.1.3's module shape (global `results`, unused prefix
+  and category parameters) so the legacy suite imports it as written; reshape only with
+  that suite (batch-4 review item 13).
