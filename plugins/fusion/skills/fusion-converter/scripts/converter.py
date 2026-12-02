@@ -444,7 +444,11 @@ def plan(inputs: Sequence[Path], output: Path | None = None) -> dict:
                 "file": ", ".join(str(i) for i in inputs),
                 "error": "nothing to convert: no file of a format this converts"
                 + (" outside the output folder" if left_out else "")
-                + (" and outside a Fusion bucket" if skipped else ""),
+                + (
+                    " and outside a Fusion bucket"
+                    if any("Fusion bucket" in s["reason"] for s in skipped)
+                    else ""
+                ),
             }
         )
     folder = {f: root / f.parent.relative_to(common) if batch else root for f in kept}
@@ -551,9 +555,12 @@ def _write_report(
     root: Path, done: list, needs_agent: list, errors: list
 ) -> str | None:
     """The batch's conversion-report.md, unless a file of that name is already there and
-    is not one this script wrote: a person's file is never replaced."""
+    is not one this script wrote: a person's file is never replaced, nor written
+    through a link to somewhere else."""
     path = root / REPORT
-    if path.exists() or path.is_symlink():
+    if path.is_symlink():
+        return None
+    if path.exists():
         try:
             head = path.read_bytes()[:200] if path.is_file() else b""
         except OSError:

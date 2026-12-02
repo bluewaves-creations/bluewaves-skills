@@ -619,3 +619,36 @@ def test_files_in_the_output_folder_are_named_as_left_out(tmp_path):
     assert done.returncode == 0, report
     assert [s["file"] for s in report["skipped"]] == [str(docs / "sub" / "y.csv")]
     assert "output folder" in report["skipped"][0]["reason"]
+
+
+def test_nothing_to_convert_names_a_bucket_only_when_one_was_left_out(tmp_path):
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    fx.make_csv(docs / "x.csv")
+    done, report = run("convert", "--input", docs, "--output", docs)
+    assert done.returncode == 1
+    error = report["errors"][0]["error"]
+    assert "outside the output folder" in error
+    assert "bucket" not in error
+
+
+def test_a_report_name_that_is_a_link_is_never_written_through(tmp_path):
+    elsewhere = tmp_path / "elsewhere.md"
+    fx.make_csv(tmp_path / "a.csv")
+    fx.make_csv(tmp_path / "b.csv")
+    args = (
+        "convert",
+        "--input",
+        tmp_path / "a.csv",
+        tmp_path / "b.csv",
+        "--output",
+        tmp_path / "o",
+    )
+    run(*args)
+    (tmp_path / "o" / "conversion-report.md").rename(elsewhere)
+    (tmp_path / "o" / "conversion-report.md").symlink_to(elsewhere)
+    before = elsewhere.read_bytes()
+    done, report = run(*args, "--overwrite")
+    assert done.returncode == 0, report
+    assert report["report"] is None
+    assert elsewhere.read_bytes() == before
