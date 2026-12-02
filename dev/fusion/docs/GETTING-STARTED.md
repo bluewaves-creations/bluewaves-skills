@@ -1,7 +1,7 @@
 # Getting started
 
-Fusion is a plugin: install the four skills, and the first one you use
-brings the CLI. Then you make your first bucket and start living in it.
+Fusion is a plugin: install its five skills, and the first bucket skill you
+use brings the CLI. Then you make your first bucket and start living in it.
 Ten minutes, no wizard.
 
 ## What you need
@@ -31,12 +31,14 @@ Ten minutes, no wizard.
 [Vercel skills CLI](https://github.com/vercel-labs/skills))
 
 ```bash
-npx skills add bluewaves-creations/bluewaves-skills -s fusion-intake fusion-librarian fusion-planner fusion-analyst -g
+npx skills add bluewaves-creations/bluewaves-skills -s fusion-intake fusion-librarian fusion-planner fusion-analyst fusion-converter -g
 ```
 
 Four skills, four accountabilities: **fusion-intake** guards what enters,
 **fusion-librarian** owns the library, **fusion-planner** runs activities,
-**fusion-analyst** builds reports and exports.
+**fusion-analyst** builds reports and exports. A fifth, **fusion-converter**,
+turns any document outside a bucket into faithful markdown with the same
+engine as intake, and needs neither a bucket nor the CLI.
 
 The first time a skill needs the CLI, it runs its `scripts/ensure-fusion.sh`:
 uv installs the `fusion` CLI released with the plugin (the same version), and
@@ -136,7 +138,7 @@ upgrades `fusion` to match. Nothing else to do.
 ## Leaving cleanly
 
 ```bash
-claude plugin uninstall fusion@bluewaves     # or: npx skills remove fusion-intake fusion-librarian fusion-planner fusion-analyst -g
+claude plugin uninstall fusion@bluewaves     # or: npx skills remove fusion-intake fusion-librarian fusion-planner fusion-analyst fusion-converter -g
 uv tool uninstall fusion-cli
 ```
 
@@ -151,4 +153,4 @@ Buckets are yours — nothing touches them.
   track a project whose code lives outside.
 - [The convention itself](../SPEC.md) — SPEC.md is the actual product.
 - [The CLI, command by command](../../../cli/fusion/README.md).
-- [The four skills](../../../plugins/fusion/skills/).
+- [The five skills](../../../plugins/fusion/skills/).

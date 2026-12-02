@@ -65,7 +65,7 @@ fictional studio bucket, fully conformant, ledger and all.
 ```
 
 Any other agent: `npx skills add bluewaves-creations/bluewaves-skills -s fusion-intake
-fusion-librarian fusion-planner fusion-analyst -g`. The first skill you use
+fusion-librarian fusion-planner fusion-analyst fusion-converter -g`. The first skill you use
 installs the `fusion` CLI released with it (through uv), and upgrades it when
 the plugin updates. Then:
 
@@ -107,7 +107,7 @@ thing it got right. The full argument lives in the design spec.
 | [docs/BUCKETS-EVERYWHERE.md](docs/BUCKETS-EVERYWHERE.md) | Migration, git sync, new machines, external projects |
 | [examples/README.md](examples/README.md) | A finished bucket to wander |
 | [cli/fusion/README.md](../../cli/fusion/README.md) | The CLI, command by command |
-| [plugins/fusion/skills/](../../plugins/fusion/skills/) | The four skills |
+| [plugins/fusion/skills/](../../plugins/fusion/skills/) | The four bucket skills and fusion-converter |
 | [docs/README.md](docs/README.md) | The rest: design rationale, roadmap, build records |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | The spec is the contribution |
 

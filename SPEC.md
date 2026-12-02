@@ -55,7 +55,7 @@ with the rest of the suite" (the Shaping Room release, `Shaping Room/doc-convert
 Amends the factory's C1 and C14 ("doc-converter ships as no skill; conversion lives only
 inside Fusion").
 
-- [ ] C69. Installing Fusion — Claude Code plugin or `npx skills add` — gives a
+- [x] C69. Installing Fusion — Claude Code plugin or `npx skills add` — gives a
       `fusion-converter` skill (doc-converter, named in the family taxonomy: Fusion's skills
       are `fusion-<role>`) beside the four others: it converts a file, several
       files or a folder (xlsx, xls, csv, tsv, docx, odt, rtf, pptx, odp, pdf with or without
@@ -65,17 +65,17 @@ inside Fusion").
       - Edge: an output that exists is never overwritten without the user's yes; a source is
         never changed.
       - Edge: inside a Fusion bucket it converts nothing and hands over to fusion-intake.
-- [ ] C70. One engine: fusion-converter converts through the engine fusion-intake carries
+- [x] C70. One engine: fusion-converter converts through the engine fusion-intake carries
       (doc-converter v9.1.3's readers and renderers, `fusion.readings/1`), byte-copied into
       both skills and held identical by the factory's copies gate; the PDF routes (text
       layer, rendered pages for the agent to read) serve both.
       - Edge: every conversion fixture of v9.1.3's suite converts as that suite asserts,
         run standalone.
-- [ ] C71. Aligned with the suite: uv runs locked against committed locks, the pinned uv
+- [x] C71. Aligned with the suite: uv runs locked against committed locks, the pinned uv
       bootstrap, no `..` paths, LibreOffice only for the formats that need it (missing: the
       install command printed, never installed), Apache 2.0, a SKILL.md that passes
       skill-shaper's strict lint and skills-ref.
-- [ ] C72. Zero ambiguity, measured: a boundary set — convert a file outside a bucket,
+- [x] C72. Zero ambiguity, measured: a boundary set — convert a file outside a bucket,
       intake inside one, make a PDF (griffe-studio), edit or fill a PDF or Office file, an
       ebook (publish-epub) — run on Claude Code with every skill of the three marketplaces
       installed loads each query's owner and no other, in at least 2 of 3 runs, on Sonnet
