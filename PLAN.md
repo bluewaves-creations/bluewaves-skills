@@ -50,6 +50,15 @@ pass from a fresh state. 2.2 done: Fusion's 533 intake tests, librarian and boot
 - 3.3 done: craftsman-v3.0.1, fusion-v1.5.3, griffe-studio-v1.1.2 on f00bc79, pushed
   atomically; claude plugin validate passes each; factory check 12/12; the site's runway
   0 findings. Next: the series review (c3f4f7e..f00bc79), then the owner validates C60–C68.
+- Series review (fresh eyes, c3f4f7e..f00bc79): 5 important, 9 minor, all confirmed
+  against the code. Fixed: C62 as frozen (CLI from a commit, two-commit release, every
+  dependency and build package pinned; ADR supersedes the tag entry); the gate's command
+  forms, ../.. undercount, icon, Windows characters, option values, HEAD-only reading
+  (skills-factory d16b5ab); the vacuous credential test (now kills a _bare mutation, and
+  found two more bugs: the port dropped, uv's reason unredacted); 5xx tunnels offline;
+  environment-only proxies; README hosts; the holds' ADR entry; shared-images both ways.
+  Released fusion-v1.5.4 and griffe-studio-v1.1.3 on d15b841; the CLI installed from GitHub
+  on a clean HOME reports 1.5.4; runway 0; factory check 12/12.
 - Decided: shipped examples keep their own images (Griffe reads images only inside a
   document's folder, by design); only workshop copies are stored once.
 - Learned: locked scripts fetch the lock's URLs whatever the index, so Fusion's offline
