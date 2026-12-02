@@ -30,7 +30,7 @@ Griffe builds on your machine. It sends no document and no usage data anywhere.
 
 | What | When | Where it comes from |
 |---|---|---|
-| [uv](https://docs.astral.sh/uv/) 0.13.12, installed for your user only (no sudo, no shell profile edited) | First use, if uv is missing | astral.sh (Astral's installer for that release) |
+| [uv](https://docs.astral.sh/uv/) 0.13.12, installed for your user only (no sudo, no shell profile edited) | First use, if uv is missing | astral.sh (Astral's installer for that release), which downloads uv from releases.astral.sh |
 | Python packages: Typst (the layout engine), PyMuPDF, Pillow, fontTools, PyYAML, markdown-it-py; every version locked in `uv.lock` and run with `--frozen` | First build | pypi.org and files.pythonhosted.org |
 | A Python interpreter, if none suitable is installed | First build | uv's managed Python downloads (github.com, python-build-standalone) |
 

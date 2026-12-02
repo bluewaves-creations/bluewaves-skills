@@ -290,6 +290,8 @@ Rejected: a fresh copy without history; keeping the mirror for Xcode import (a n
 
 ## The Fusion CLI is pinned by its release tag, not a commit SHA (2026-12-02, C62)
 
+Superseded by the next entry: the reason below was wrong, and C62 as frozen asks a commit.
+
 Context: C62 asks that nothing a plugin downloads be unpinned; the plan said "ensure-fusion.sh
 at the tag's commit SHA". Decision: keep `@fusion-v<VERSION>`. The script ships in the very
 commit the tag marks, so it cannot name that commit's SHA; pinning an older SHA would install
@@ -298,3 +300,27 @@ and the bootstrap tests prove the version it installs. Rejected: a SHA one relea
 (skills and notary out of step); a PyPI package (a second release channel to keep).
 Also: the README install line pins the skills CLI (`npx skills@1.9.1`), and the uv bootstrap
 installs uv 0.13.12; both are raised with the house's toolchain, from the factory.
+
+## The Fusion CLI installs from a commit, everything it fetches pinned (2026-12-02, C62)
+
+Context: C62 says the CLI installs "from a commit, not a moving tag". Fusion 1.5.3 shipped
+with the tag instead, under a wrong reason recorded here first ("the script cannot name its
+own commit"); the series review caught it against the frozen text. Decision: a Fusion release
+is two commits. The first sets the version (plugin.json, from which the CLI reads its own);
+the second writes that commit's SHA into ensure-fusion.sh's COMMIT and is tagged
+fusion-v<version>. At the pinned commit the CLI already reports the release's version. The
+CLI's runtime dependency (PyYAML) and its build backend (hatchling and the five packages it
+needs) are pinned exactly in cli/fusion/pyproject.toml, so the commit fixes everything uv
+fetches for it. Tests: the pinned commit is in this repo and carries the plugin's version;
+every requirement is `==`. Rejected: a constraints file written by the bootstrap (the
+command it prints for the user would lose the pins). Also pinned: the skills CLI in each
+README (`npx skills@1.9.1`) and uv 0.13.12 in the bootstrap, both raised from the factory.
+
+## Holds a directory reviewer will clear (2026-12-02, C66)
+
+The checklist holds, for a reviewer, two things these plugins do on purpose; the factory's
+directory-ready gate does not check them. Griffe's example documents name their images in
+front matter (`image: assets/harbour.jpg`), outside Markdown image syntax: Griffe reads
+images only from the document's folder, and the examples are what an agent copies. And a
+launcher may run a pinned package (`npx skills@1.9.1`, `uvx --from skills-ref==0.1.1`): the
+checklist holds every pinned launcher by design. Each is answered in the submission notes.

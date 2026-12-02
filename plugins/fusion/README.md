@@ -31,8 +31,10 @@ data anywhere.
 
 | What | When | Where it comes from |
 |---|---|---|
-| [uv](https://docs.astral.sh/uv/) 0.13.12, installed for your user only (no sudo, no shell profile edited) | First use, if uv is missing | astral.sh (Astral's installer for that release) |
-| The `fusion` command-line tool, installed with `uv tool install` | First use, if missing or older than the plugin | github.com/bluewaves-creations/bluewaves-skills, at the plugin's release tag |
+| [uv](https://docs.astral.sh/uv/) 0.13.12, installed for your user only (no sudo, no shell profile edited) | First use, if uv is missing | astral.sh (Astral's installer for that release), which downloads uv from releases.astral.sh |
+| The `fusion` command-line tool, installed with `uv tool install`, built with hatchling; its one dependency, PyYAML, and every build package pinned to an exact version | First use, if missing or older than the plugin | github.com/bluewaves-creations/bluewaves-skills at the release's fixed commit; PyYAML and hatchling from pypi.org and files.pythonhosted.org |
+| `git ls-remote` on that repository | Only when the CLI install fails, to tell "offline" from "release not published yet" | github.com |
+| A Python interpreter (3.11 or later), if none suitable is installed | First use | uv's managed Python downloads (github.com, python-build-standalone) |
 | Python packages for the converters (openpyxl, python-docx, python-pptx, DuckDB, xlrd and others), each version locked in the `.lock` file beside its script | First conversion | pypi.org and files.pythonhosted.org |
 | A reachability check of the package host | Only when installing those packages fails, to tell "offline" from other errors | The host uv failed to reach |
 | `git log` on the bucket | Classifying what changed | Your bucket |
