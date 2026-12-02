@@ -14,12 +14,47 @@ ROOTS = (SKILL, WORKSHOP)
 SHARED = os.path.join(WORKSHOP, "shared-images.txt")
 
 
+def _pairs():
+    """(copy, source) per line: the two paths apart by two spaces or more, or a tab, so a path may hold a space"""
+    import re
+    pairs = []
+    with open(SHARED, encoding="utf-8") as f:
+        for n, ln in enumerate(f, 1):
+            if not ln.strip() or ln.startswith("#"):
+                continue
+            fields = re.split(r"\s{2,}|\t", ln.strip())
+            if len(fields) != 2: sys.exit(f"shared-images.txt:{n}: want a copy and its source, apart by two spaces")
+            pairs.append(tuple(fields))
+    return pairs
+
+
+def _ignored_block():
+    """the copies the root .gitignore lists under its shared-images.txt comment, up to the next blank line"""
+    lines, inside = [], False
+    with open(os.path.join(REPO, ".gitignore"), encoding="utf-8") as f:
+        for ln in f:
+            if "shared-images.txt" in ln and ln.startswith("#"):
+                inside = True
+            elif inside and not ln.strip():
+                break
+            elif inside:
+                lines.append(ln.strip())
+    return lines
+
+
 def stock():
     """copy in the workshop's images that are stored once (shared-images.txt), so a public archive carries each
-    photograph a single time; a copy already identical is left alone, and a missing source stops every tool"""
+    photograph a single time; a copy already identical is left alone, and a missing source stops every tool. The
+    list and the .gitignore block must agree both ways: an unignored copy would be committed again, and an ignored
+    copy the list no longer names is a stale file only this machine has, so a fresh clone would fail where it passes"""
     import filecmp, shutil
-    with open(SHARED, encoding="utf-8") as f:
-        pairs = [ln.split() for ln in f if ln.strip() and not ln.startswith("#")]
+    pairs = _pairs()
+    listed = {f"dev/griffe-studio/{copy}" for copy, _ in pairs}
+    ignored = set(_ignored_block())
+    if listed - ignored: sys.exit(f"shared-images.txt: add to .gitignore: {', '.join(sorted(listed - ignored))}")
+    if ignored - listed:
+        sys.exit(f".gitignore names copies shared-images.txt no longer lists; delete them and their lines: "
+                 f"{', '.join(sorted(ignored - listed))}")
     for copy, source in pairs:
         src, dst = os.path.join(REPO, source), os.path.join(WORKSHOP, copy)
         if not os.path.isfile(src): sys.exit(f"shared-images.txt: {source} is missing; {copy} cannot be made")
