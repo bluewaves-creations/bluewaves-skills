@@ -216,7 +216,7 @@ def test_the_docs_pin_the_current_release() -> None:
 
 def test_the_bootstrap_installs_a_commit_of_this_release() -> None:
     # C62: a commit cannot move as a tag can; the CLI there must be this plugin's version
-    assert f"@{COMMIT}#subdirectory=cli/fusion" in ENSURE.read_text()
+    assert "@$COMMIT#subdirectory=cli/fusion" in ENSURE.read_text()
     shown = subprocess.run(
         [
             "git",
