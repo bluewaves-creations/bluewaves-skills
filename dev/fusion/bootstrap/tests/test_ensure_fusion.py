@@ -116,11 +116,21 @@ def test_the_bootstrap_pins_the_plugins_version() -> None:
     assert f'VERSION="{VERSION}"' in ENSURE.read_text()
 
 
-def test_every_fusion_skill_carries_both_bootstraps() -> None:
+def test_every_fusion_skill_carries_the_bootstraps_it_runs() -> None:
+    # each skill installs alone: uv in every one; the fusion CLI in each that runs it
+    # (fusion-converter converts outside a bucket and never calls the CLI)
+    runs_the_cli = 0
     for skill in sorted((PLUGIN / "skills").iterdir()):
-        for name in ("ensure-uv.sh", "ensure-fusion.sh"):
+        names = ["ensure-uv.sh"]
+        if "ensure-fusion.sh" in (skill / "SKILL.md").read_text():
+            names.append("ensure-fusion.sh")
+            runs_the_cli += 1
+        else:
+            assert not (skill / "scripts" / "ensure-fusion.sh").exists(), skill
+        for name in names:
             copy = skill / "scripts" / name
             assert copy.read_bytes() == (SCRIPTS / name).read_bytes(), f"{copy} drifted"
+    assert runs_the_cli == 4  # intake, librarian, planner, analyst
 
 
 def test_the_card_calls_fusion_by_the_path_the_bootstrap_prints() -> None:
