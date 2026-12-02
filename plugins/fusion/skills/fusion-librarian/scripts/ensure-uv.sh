@@ -11,7 +11,8 @@ set -euo pipefail
 # every uv release the house moves to (one edit here, then each repo's dev/sync-copies.sh).
 UV_VERSION="0.13.12"
 INSTALLER_URL="https://astral.sh/uv/$UV_VERSION/install.sh"
-INSTALL_COMMAND="curl -LsSf $INSTALLER_URL | sh"
+# Shown to a person who installs it themselves: fetched first, then run, as this script does.
+INSTALL_COMMAND="curl -LsSf $INSTALLER_URL -o uv-install.sh && sh uv-install.sh"
 bin_dir="$HOME/.local/bin"
 
 if found="$(command -v uv 2>/dev/null)"; then
@@ -27,7 +28,7 @@ fi
 offline() {
   echo "uv is not installed, and Astral's installer could not be downloaded." >&2
   echo "Install it yourself when online:  $INSTALL_COMMAND" >&2
-  echo "(Windows PowerShell:  powershell -ExecutionPolicy ByPass -c \"irm https://astral.sh/uv/$UV_VERSION/install.ps1 | iex\")" >&2
+  echo "(Windows PowerShell:  irm https://astral.sh/uv/$UV_VERSION/install.ps1 -OutFile uv-install.ps1; powershell -ExecutionPolicy ByPass -File uv-install.ps1)" >&2
   exit 3
 }
 
