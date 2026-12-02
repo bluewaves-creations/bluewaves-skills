@@ -35,7 +35,7 @@ The studio's bucket.
 
 
 def plain(root: Path) -> None:
-    # sources/ and library/ are common folder names: no bucket here, so the converter's
+    # sources/ and library/ are common folder names: with no bucket here, they are the converter's
     for sub in ("docs", "exports", "book", "sources", "library"):
         (root / sub).mkdir(parents=True)
     fx.make_xlsx(root / "budget.xlsx")

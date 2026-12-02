@@ -109,5 +109,12 @@ pushed atomically, CI green; prove-update 1.5.4 → 1.6.0 lands five skills, no 
 prove-flat 44 skills; this machine: Claude Code fusion 1.6.0 and five skills in
 ~/.agents/skills. C73 awaits the owner's validation.
 
+Finish (2026-12-02): C69–C73 ticked and validated. Batch 5 review (2 rounds): 1 important
+(F022 in intake's description), 6 minor, all fixed with tests first (f54a0ad, 01bf66d,
+7b46395, 0a1df33); round 4 of the boundary set: C72's 16 queries 3/3 on Sonnet and Opus.
+Full QA fresh on the final tree, CI green on 9cd7d12. Deferred: two gaps (ADR, 2026-12-02).
+Shipped: fusion-v1.6.0; the finish fixes wait for the owner's delivery pick (1.6.1).
+Suggested next spec: a librarian trigger pass on its own query set (ADR deferral).
+
 ## Gaps
 - (none open: the two fusion-converter gaps are deferred in ADR.md, 2026-12-02)
