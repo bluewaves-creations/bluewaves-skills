@@ -1,7 +1,8 @@
 """The skill-family structure gate — duplication + agentskills.io compliance.
 
 Dynamic discovery: validates every plugins/fusion/skills/<name>/ that exists, so
-the gate holds for every skill without edits; the four bucket skills carry the card.
+the gate holds for every skill without edits: a bucket skill reads and carries the
+conventions card, and a skill outside buckets does neither.
 """
 
 import re
@@ -64,16 +65,21 @@ def test_body_size(skill):
 
 
 CARD = "references/fusion-conventions.md"
+# what makes a skill a bucket skill: its description scopes it to one
+BUCKET_SCOPE = "Applies only inside a Fusion bucket"
+READS_CARD = f"Read `{CARD}` once per session"
 
 
 @pytest.mark.parametrize("skill", skill_dirs(), ids=lambda p: p.name)
-def test_carries_conventions_card_exactly_when_it_reads_it(skill):
-    # A bucket skill reads the card; fusion-converter works outside buckets and
-    # carries none, so no skill ships a card it never opens.
-    reads = CARD in (skill / "SKILL.md").read_text(encoding="utf-8")
+def test_a_bucket_skill_reads_and_carries_the_card_and_no_other_does(skill):
+    # fusion-converter works outside buckets: it neither reads nor carries the card,
+    # and a new bucket skill fails here until it does both.
+    fm = parse_frontmatter(skill / "SKILL.md")
+    bucket = BUCKET_SCOPE in fm["description"]
+    reads = READS_CARD in (skill / "SKILL.md").read_text(encoding="utf-8")
     carries = (skill / CARD).is_file()
-    assert carries == reads, (
-        f"{skill.name}: reads the card: {reads}, carries it: {carries}"
+    assert bucket == reads == carries, (
+        f"{skill.name}: bucket skill {bucket}, reads the card {reads}, carries it {carries}"
     )
 
 
@@ -81,7 +87,7 @@ def test_the_four_bucket_skills_read_the_card():
     readers = [
         s.name
         for s in skill_dirs()
-        if CARD in (s / "SKILL.md").read_text(encoding="utf-8")
+        if READS_CARD in (s / "SKILL.md").read_text(encoding="utf-8")
     ]
     assert readers == [
         "fusion-analyst",
