@@ -575,3 +575,47 @@ def test_an_attachment_named_manifest_keeps_its_bytes(tmp_path):
     assert (
         json.loads(manifest.read_text(encoding="utf-8"))["tool"] == "fusion-converter"
     )
+
+
+def test_a_report_file_of_the_persons_in_any_encoding_is_left_alone(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "conversion-report.md").write_bytes(b"# Conversion Report\ncaf\xe9\n")
+    fx.make_csv(tmp_path / "a.csv")
+    fx.make_csv(tmp_path / "b.csv")
+    done, report = run(
+        "convert", "--input", tmp_path / "a.csv", tmp_path / "b.csv", "--output", out
+    )
+    assert done.returncode == 0, done.stderr
+    assert (
+        out / "conversion-report.md"
+    ).read_bytes() == b"# Conversion Report\ncaf\xe9\n"
+    assert report["report"] is None and len(report["done"]) == 2
+
+
+def test_a_report_this_wrote_is_rewritten_by_the_next_run(tmp_path):
+    fx.make_csv(tmp_path / "a.csv")
+    fx.make_csv(tmp_path / "b.csv")
+    args = (
+        "convert",
+        "--input",
+        tmp_path / "a.csv",
+        tmp_path / "b.csv",
+        "--output",
+        tmp_path / "o",
+    )
+    run(*args)
+    done, report = run(*args, "--overwrite")
+    assert done.returncode == 0, report
+    assert report["report"] == str(tmp_path / "o" / "conversion-report.md")
+
+
+def test_files_in_the_output_folder_are_named_as_left_out(tmp_path):
+    docs = tmp_path / "my docs"
+    (docs / "sub").mkdir(parents=True)
+    fx.make_csv(docs / "x.csv")
+    fx.make_csv(docs / "sub" / "y.csv")
+    done, report = run("convert", "--input", docs, "--output", docs / "sub")
+    assert done.returncode == 0, report
+    assert [s["file"] for s in report["skipped"]] == [str(docs / "sub" / "y.csv")]
+    assert "output folder" in report["skipped"][0]["reason"]

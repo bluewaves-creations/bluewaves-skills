@@ -10,6 +10,10 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+# a temp folder of the suite's own: its cleanup never reaches a conversion running beside it
+TMPDIR="$(mktemp -d)"
+export TMPDIR
+trap 'rm -rf "$TMPDIR"' EXIT
 SCRIPTS=../../../../plugins/fusion/skills/fusion-intake/scripts
 
 # every `dependencies` entry of every PEP 723 header under the given folders

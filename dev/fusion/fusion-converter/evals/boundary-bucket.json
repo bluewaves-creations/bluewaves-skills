@@ -1,0 +1,7 @@
+[
+  {"id": "intake-inbox", "owner": "fusion-intake", "should_trigger": false, "query": "I dropped budget.xlsx in the inbox, process it."},
+  {"id": "intake-convert", "owner": "fusion-intake", "should_trigger": false, "query": "convert this file: inbox/contract.pdf"},
+  {"id": "intake-all", "owner": "fusion-intake", "should_trigger": false, "query": "Process the inbox."},
+  {"id": "intake-deck", "owner": "fusion-intake", "should_trigger": false, "query": "turn inbox/deck.pptx into markdown"},
+  {"id": "librarian-find", "owner": "fusion-librarian", "should_trigger": false, "query": "Where is the note about the supplier audit?"}
+]

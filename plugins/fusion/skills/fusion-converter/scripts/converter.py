@@ -77,6 +77,8 @@ CONVERTIBLE = ENGINE_SUFFIXES | STAGED_SUFFIXES
 WORK_PREFIX = "fusion-converter-"
 TOOL = "fusion-converter"
 REPORT = "conversion-report.md"
+# the report's second line: how a later run knows the file is its own to replace
+REPORT_MARK = "<!-- written by fusion-converter -->"
 OFFLINE, IN_A_BUCKET = 3, 4
 SEED_KEPT = (
     "source_file",
@@ -290,7 +292,8 @@ def convert_document(
 def generate_report(output_dir: Path) -> None:
     """Generate conversion report."""
     content = []
-    content.append("# Conversion Report\n")
+    content.append("# Conversion Report")
+    content.append(REPORT_MARK + "\n")
     content.append(f"**Date:** {TODAY}")
     total = len(results["success"]) + len(results["errors"])
     content.append(f"**Total Processed:** {total}")
@@ -399,6 +402,17 @@ def plan(inputs: Sequence[Path], output: Path | None = None) -> dict:
                 and f.suffix.lower() in CONVERTIBLE
                 and not _hidden(f.relative_to(i))
                 and not f.is_relative_to(root)
+            ]
+            skipped += [
+                {
+                    "file": str(f),
+                    "reason": f"inside the output folder {root}: left as it is",
+                }
+                for f in sorted(i.rglob("*"))
+                if f.is_file()
+                and f.suffix.lower() in CONVERTIBLE
+                and not _hidden(f.relative_to(i))
+                and f.is_relative_to(root)
             ]
         elif i.suffix.lower() in CONVERTIBLE:
             files.append(i)
@@ -539,10 +553,13 @@ def _write_report(
     """The batch's conversion-report.md, unless a file of that name is already there and
     is not one this script wrote: a person's file is never replaced."""
     path = root / REPORT
-    if path.exists() and not path.read_text(encoding="utf-8").startswith(
-        "# Conversion Report\n"
-    ):
-        return None
+    if path.exists() or path.is_symlink():
+        try:
+            head = path.read_bytes()[:200] if path.is_file() else b""
+        except OSError:
+            head = b""
+        if REPORT_MARK.encode() not in head:
+            return None
     results["success"][:] = [d["output"] for d in done]
     results["errors"][:] = errors
     results["skipped"][:] = [n["source"] for n in needs_agent]
