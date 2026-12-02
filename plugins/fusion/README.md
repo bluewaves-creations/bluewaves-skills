@@ -1,5 +1,7 @@
 # Fusion
 
+> **The human judges, the AI operates, the files remember.**
+
 Buckets of knowledge that agents keep honest. A bucket is a folder of plain markdown with a
 ledger: intake converts any document that lands in its inbox to faithful markdown and keeps
 the original beside it, the librarian files, tags and links what is inside, the planner keeps

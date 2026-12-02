@@ -1,5 +1,7 @@
 # Craftsman
 
+> **Guide and show, don't tell and control.**
+
 A lean development flow for frontier coding agents. Nine skills carry a piece of work from
 the first idea to a finished, delivered change: brainstorm, specify, plan, implement,
 verify, review, fix and finish, with init to set a project up. Every verdict comes from an

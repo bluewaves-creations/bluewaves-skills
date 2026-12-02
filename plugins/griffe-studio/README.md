@@ -1,5 +1,7 @@
 # Griffe Studio
 
+> **Sewn in, not printed on.**
+
 Designed, print-quality PDF documents from one markdown file. Write the content with a short
 front matter; Griffe lays it out in one of seven templates (report, proposition, deck,
 editorial, brief, letter, handout) and four formats (A4, US Letter, 16:9 slides and a
