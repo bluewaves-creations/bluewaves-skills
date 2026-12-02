@@ -38,7 +38,7 @@ Perpetual: bind on every line, every phase.
   The Bluewaves site reads these tags, and the plugin's LICENSE and NOTICE at them (its C139).
 
 ## Gates
-Green means exit 0, evidence pasted. All gates, end of every task.
+Green means exit 0, evidence pasted. All gates, end of every task; Currency only before a release.
 - Spec: `for d in plugins/*/skills/*/; do uvx --from skills-ref agentskills validate "$d" || exit 1; done`
 - Craftsman: `bash dev/craftsman/check.sh` · `uv run dev/craftsman/budget.py`
 - Fusion CLI: `cd cli/fusion && uv run pytest && uv run ruff check && uv run ruff format --check && uv run mypy`
