@@ -99,7 +99,7 @@ both, always.
 |---|---|---|
 | `LEDGER.md` | `fusion log` | `fusion log <verb> "<object>" [--note "…"] --as <you>` |
 | `library/INDEX.md`, `activities/INDEX.md` | `fusion index` | run it after any add/move/edit that changes titles or summaries |
-| `sources/MANIFEST.md` | fusion-intake's `scripts/convert.py` | everything enters `sources/` through the intake gate |
+| `sources/MANIFEST.md` | fusion-intake's `convert.py` | everything enters `sources/` through the intake gate |
 
 Never edit these three files by hand — not with an editor tool, not with
 shell. The ledger verbs (closed set of eleven): `created`, `converted`,

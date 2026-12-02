@@ -25,5 +25,6 @@ sync_folder() {
 
 sync ../skills-factory/src/skills_factory/shared/ensure-uv.sh scripts/ensure-uv.sh
 sync plugins/fusion/skills/fusion-librarian/scripts/ensure-fusion.sh scripts/ensure-fusion.sh
+sync plugins/fusion/skills/fusion-librarian/references/fusion-conventions.md references/fusion-conventions.md
 # Fusion's conversion engine: fusion-intake's is canonical, fusion-converter carries it
 sync_folder plugins/fusion/skills/fusion-intake/scripts/engine scripts/engine

@@ -2,7 +2,7 @@
 name: fusion-intake
 description: "The Fusion intake gate — everything that enters a bucket enters through it, losslessly. Classify what landed in inbox/ (new, updated, duplicate, conflicting), preserve the original in sources/ with its sha256 in the MANIFEST, convert to a faithful summary-first document (xlsx, xls, csv, tsv, docx, odt, rtf, pptx, odp, pdf, html, legacy office, images, tiff→png, .eml mail, markdown/text exports), propose type and aurora, sign the ledger, clear the inbox. Use when the user says 'process the inbox', 'intake', 'ingest', 'convert this file', or drops files into a Fusion bucket's inbox/. For placement, curation, or restructuring of what is already inside, use fusion-librarian; for deliverables out of the bucket, use fusion-analyst. Applies only inside a Fusion bucket — a directory tree with BUCKET.md and LEDGER.md at its root; if there is no such bucket in play, offer to create one with `fusion new` instead of improvising structure."
 license: Apache-2.0
-compatibility: "Requires the fusion CLI (scripts/ensure-fusion.sh installs it through uv) and uv. Sheets, docx/odt/rtf and pptx/odp convert through scripts/engine: xlsx, csv, docx and pptx read by two readers, xls/odt/rtf/odp by one, pandoc or LibreOffice adding the second where installed. LibreOffice is required only for .doc/.ppt/.key/.pages/html: when missing, prepare prints the install command and stops, never installs it. Script deps via PEP 723."
+compatibility: "Requires uv and the fusion CLI (scripts/ensure-uv.sh and scripts/ensure-fusion.sh install them for the user). Sheets, docx/odt/rtf and pptx/odp convert through scripts/engine: xlsx, csv, docx and pptx read by two readers, xls/odt/rtf/odp by one, pandoc or LibreOffice adding the second where installed. LibreOffice is required only for .doc/.ppt/.key/.pages/html: when missing, prepare prints the install command and stops, never installs it. Script deps via PEP 723, locked."
 ---
 
 # fusion-intake — the gate
@@ -82,7 +82,8 @@ and deletes the container — the members become the originals, signed
 3. **Prepare:**
    `uv run --locked <skill>/scripts/convert.py prepare --bucket <root> --source <cat>/<name> [--dest …] [--slug …] [--type …] [--aurora …] [--reconcile] [--dialect "…"]`
    Workbooks, csv/tsv, docx/odt/rtf and pptx/odp come back `done: true`:
-   the engine read each with every reader it has and rendered it — every cell as the file
+   the engine (`scripts/engine/read.py`, which prepare runs) read each with
+   every reader it has and rendered it — every cell as the file
    stores it, at its row and column; every heading, paragraph, list and
    table; one marker per sheet or slide, speaker notes quoted after their
    slide. Everything else returns a work-dir manifest — load
