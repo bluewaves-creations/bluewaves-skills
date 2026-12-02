@@ -1,0 +1,45 @@
+# Fusion
+
+Buckets of knowledge that agents keep honest. A bucket is a folder of plain markdown with a
+ledger: intake converts any document that lands in its inbox to faithful markdown and keeps
+the original beside it, the librarian files, tags and links what is inside, the planner keeps
+activities and their horizon, and the analyst writes reports, assessments, comparisons and
+exports from it. Every change is signed in the bucket's ledger.
+
+## Skills
+
+| Skill | Use it to |
+|---|---|
+| `fusion-intake` | Process the inbox: classify, preserve the original, convert, sign |
+| `fusion-librarian` | Search, create, tag, link, promote, archive and restructure |
+| `fusion-planner` | Create activities, review what is live, close what is done |
+| `fusion-analyst` | Write reports, assessments and comparisons; export CSV, JSON or XLSX |
+
+## Install
+
+```sh
+/plugin marketplace add bluewaves-creations/bluewaves-skills
+/plugin install fusion@bluewaves
+```
+
+Any other agent that reads Agent Skills: `npx skills add bluewaves-creations/bluewaves-skills`.
+
+## What it runs, installs and fetches
+
+Fusion works on files on your machine. It sends no document, no bucket content and no usage
+data anywhere.
+
+| What | When | Where it comes from |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) 0.13.12, installed for your user only (no sudo, no shell profile edited) | First use, if uv is missing | astral.sh (Astral's installer for that release) |
+| The `fusion` command-line tool, installed with `uv tool install` | First use, if missing or older than the plugin | github.com/bluewaves-creations/bluewaves-skills, at the plugin's release tag |
+| Python packages for the converters (openpyxl, python-docx, python-pptx, DuckDB, xlrd and others), each version locked in the `.lock` file beside its script | First conversion | pypi.org and files.pythonhosted.org |
+| A reachability check of the package host | Only when installing those packages fails, to tell "offline" from other errors | The host uv failed to reach |
+| `git log` on the bucket | Classifying what changed | Your bucket |
+| LibreOffice (`soffice`) and pandoc, if you have them | Converting .doc, .ppt, .key, .pages or HTML, and as a second reader | Your machine; never installed by Fusion |
+
+## Licence
+
+Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Made by
+[Bluewaves](https://bluewaves.boutique). Source and issues:
+[github.com/bluewaves-creations/bluewaves-skills](https://github.com/bluewaves-creations/bluewaves-skills).
