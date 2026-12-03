@@ -49,5 +49,6 @@ data anywhere.
 ## Licence
 
 Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Made by
-[Bluewaves](https://bluewaves.boutique). Source and issues:
+[Bluewaves](https://bluewaves.boutique); its page on the house's site:
+[bluewaves.boutique/fashion-week/fusion](https://bluewaves.boutique/fashion-week/fusion/). Source and issues:
 [github.com/bluewaves-creations/bluewaves-skills](https://github.com/bluewaves-creations/bluewaves-skills).

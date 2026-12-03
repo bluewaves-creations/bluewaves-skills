@@ -42,5 +42,6 @@ plugin. The people in the examples are fictional and their portraits generated.
 ## Licence
 
 Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)); the fonts keep their own licence.
-Made by [Bluewaves](https://bluewaves.boutique). Source and issues:
+Made by [Bluewaves](https://bluewaves.boutique); its page on the house's site:
+[bluewaves.boutique/fashion-week/griffe-studio](https://bluewaves.boutique/fashion-week/griffe-studio/). Source and issues:
 [github.com/bluewaves-creations/bluewaves-skills](https://github.com/bluewaves-creations/bluewaves-skills).

@@ -48,5 +48,6 @@ Nothing is sent anywhere else, and no data is collected.
 ## Licence
 
 Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Made by
-[Bluewaves](https://bluewaves.boutique). Source and issues:
+[Bluewaves](https://bluewaves.boutique); its page on the house's site:
+[bluewaves.boutique/fashion-week/craftsman](https://bluewaves.boutique/fashion-week/craftsman/). Source and issues:
 [github.com/bluewaves-creations/bluewaves-skills](https://github.com/bluewaves-creations/bluewaves-skills).
