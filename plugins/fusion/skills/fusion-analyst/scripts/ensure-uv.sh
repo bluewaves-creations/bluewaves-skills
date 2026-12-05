@@ -9,7 +9,7 @@ set -euo pipefail
 
 # A fixed release, not "latest": what a user's machine runs is what was reviewed. Raised with
 # every uv release the house moves to (one edit here, then each repo's dev/sync-copies.sh).
-UV_VERSION="0.13.12"
+UV_VERSION="0.13.13"
 INSTALLER_URL="https://astral.sh/uv/$UV_VERSION/install.sh"
 # Shown to a person who installs it themselves: fetched first, then run, as this script does.
 INSTALL_COMMAND="curl -LsSf $INSTALLER_URL -o uv-install.sh && sh uv-install.sh"
