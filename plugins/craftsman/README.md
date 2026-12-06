@@ -30,7 +30,7 @@ project's constitution, `AGENTS.md`.
 /plugin install craftsman@bluewaves
 ```
 
-Any other agent that reads Agent Skills: `npx skills@1.10.0 add bluewaves-creations/bluewaves-skills`.
+Any other agent that reads Agent Skills: `npx skills@1.10.1 add bluewaves-creations/bluewaves-skills`.
 
 ## What it runs, sends and fetches
 
