@@ -1,0 +1,22 @@
+[
+  {"id": "find-audit", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Where is the note about the supplier audit?"},
+  {"id": "know-delays", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "What do we know about Northwind's delivery delays?"},
+  {"id": "find-renewal", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Find everything that mentions the Acme contract renewal."},
+  {"id": "new-note", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Write a note recording today's decision: from January we switch packaging to Verdi."},
+  {"id": "set-owner", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Set owner: Lena on every supplier document."},
+  {"id": "relate-audit", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Which notes and activities link to the Verdi site visit? Map what relates to it."},
+  {"id": "promote-draft", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Finance validated the pricing model in workbench/, put it where it belongs."},
+  {"id": "archive-prices", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Archive the 2024 Verdi price list, it's been superseded."},
+  {"id": "reorg-library", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "The library folders don't make sense anymore, reorganize them."},
+  {"id": "reflect-ledger", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Run a reflection on the bucket: what does the ledger say about how we've been using it?"},
+  {"id": "intake-survey", "where": "bucket", "owner": "fusion-intake", "should_trigger": false, "query": "I put the supplier survey in the inbox, process it."},
+  {"id": "intake-ingest", "where": "bucket", "owner": "fusion-intake", "should_trigger": false, "query": "Ingest inbox/supplier-survey-2026.csv."},
+  {"id": "analyst-report", "where": "bucket", "owner": "fusion-analyst", "should_trigger": false, "query": "Write a report on our supplier risks from what's in the library."},
+  {"id": "analyst-compare", "where": "bucket", "owner": "fusion-analyst", "should_trigger": false, "query": "Compare the Acme and Northwind contracts side by side, red flags included."},
+  {"id": "analyst-export", "where": "bucket", "owner": "fusion-analyst", "should_trigger": false, "query": "Export the supplier list as a CSV."},
+  {"id": "planner-new", "where": "bucket", "owner": "fusion-planner", "should_trigger": false, "query": "Start a new activity for the January supplier switch."},
+  {"id": "planner-stalled", "where": "bucket", "owner": "fusion-planner", "should_trigger": false, "query": "What's stalled in my activities?"},
+  {"id": "none-wordcount", "where": "bucket", "owner": null, "should_trigger": false, "query": "How many words are in library/suppliers/verdi-packaging.md?"},
+  {"id": "conv-audit", "where": "plain", "owner": "fusion-converter", "should_trigger": false, "query": "Turn docs/supplier-audit.html into markdown."},
+  {"id": "conv-docs", "where": "plain", "owner": "fusion-converter", "should_trigger": false, "query": "Convert everything in docs/ to markdown so I can file it later."}
+]

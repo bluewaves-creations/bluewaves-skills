@@ -68,3 +68,6 @@ dev/griffe-studio/tests/library/assets/workshop.jpg
 dev/griffe-studio/tests/stress/assets/harbour.jpg
 dev/griffe-studio/tests/stress/assets/odd.jpg
 dev/griffe-studio/tests/stress/assets/workshop.jpg
+
+# Eval runs: transcripts and verdicts stay local
+dev/fusion/fusion-librarian/evals/transcripts/

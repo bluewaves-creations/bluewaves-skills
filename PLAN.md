@@ -118,4 +118,5 @@ Shipped: fusion-v1.6.0, then fusion-v1.6.1 with the finish fixes (9ed2008; prove
 Suggested next spec: a librarian trigger pass on its own query set (ADR deferral).
 
 ## Gaps
-- (none open: the two fusion-converter gaps are deferred in ADR.md, 2026-12-02)
+- (none open: the two fusion-converter gaps deferred at finish are closed, ADR.md 2026-12-02:
+  converter.py reshaped, 979cab2; the librarian's trigger set, dev/fusion/fusion-librarian/evals)

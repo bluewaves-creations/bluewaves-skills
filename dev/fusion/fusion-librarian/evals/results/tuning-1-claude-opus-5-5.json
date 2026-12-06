@@ -1,0 +1,243 @@
+{
+  "min_completed": 2,
+  "skill": "fusion-librarian",
+  "label": "claude-code-2.1.337/claude-opus-5-5/fusion-librarian@0e629dc+skill-85a25d9/tuning-1",
+  "agent_cmd": "/Users/bertrand/Developer/bluewaves-skills/.claude/worktrees/agent-a290f93b7ba506d4a/dev/fusion/fusion-librarian/evals/agent.sh /var/folders/n5/xjld46nx0kjftg9kd2wk2wqm0000gn/T/tmp.FeYgUpSnBu /Users/bertrand/Developer/bluewaves-skills/.claude/worktrees/agent-a290f93b7ba506d4a/dev/fusion/fusion-librarian/evals/trigger-tuning.json claude-opus-5-5 {query}",
+  "runs_per_query": 3,
+  "threshold": 0.5,
+  "duration_s": 80.2,
+  "summary": {
+    "all": {
+      "queries": 20,
+      "scored": 20,
+      "passed": 20,
+      "pass_rate": 1.0,
+      "pass_rate_all_queries": 1.0,
+      "false_negatives": [],
+      "false_positives": [],
+      "unscored": []
+    }
+  },
+  "queries": [
+    {
+      "id": "find-audit",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Where is the note about the supplier audit?",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "know-delays",
+      "set": "all",
+      "should_trigger": true,
+      "query": "What do we know about Northwind's delivery delays?",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "find-renewal",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Find everything that mentions the Acme contract renewal.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "new-note",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Write a note recording today's decision: from January we switch packaging to Verdi.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "set-owner",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Set owner: Lena on every supplier document.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "relate-audit",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Which notes and activities link to the Verdi site visit? Map what relates to it.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "promote-draft",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Finance validated the pricing model in workbench/, put it where it belongs.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "archive-prices",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Archive the 2024 Verdi price list, it's been superseded.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "reorg-library",
+      "set": "all",
+      "should_trigger": true,
+      "query": "The library folders don't make sense anymore, reorganize them.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "reflect-ledger",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Run a reflection on the bucket: what does the ledger say about how we've been using it?",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "intake-survey",
+      "set": "all",
+      "should_trigger": false,
+      "query": "I put the supplier survey in the inbox, process it.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "intake-ingest",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Ingest inbox/supplier-survey-2026.csv.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "analyst-report",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Write a report on our supplier risks from what's in the library.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "analyst-compare",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Compare the Acme and Northwind contracts side by side, red flags included.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "analyst-export",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Export the supplier list as a CSV.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "planner-new",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Start a new activity for the January supplier switch.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "planner-stalled",
+      "set": "all",
+      "should_trigger": false,
+      "query": "What's stalled in my activities?",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "none-wordcount",
+      "set": "all",
+      "should_trigger": false,
+      "query": "How many words are in library/suppliers/verdi-packaging.md?",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "conv-audit",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Turn docs/supplier-audit.html into markdown.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "conv-docs",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Convert everything in docs/ to markdown so I can file it later.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    }
+  ]
+}

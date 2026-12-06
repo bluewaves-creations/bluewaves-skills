@@ -1,0 +1,8 @@
+[
+  {"id": "ho-find-insurance", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Is there anything in here about our freight insurance?"},
+  {"id": "ho-where-pricing", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Where did we put Verdi's current prices?"},
+  {"id": "ho-file-summary", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "File this in the right place: Northwind agreed to waive the September penalty."},
+  {"id": "ho-drafts", "where": "bucket", "owner": "fusion-librarian", "should_trigger": true, "query": "Which documents are still status: draft? Mark them for review."},
+  {"id": "ho-intake-new", "where": "bucket", "owner": "fusion-intake", "should_trigger": false, "query": "There's a new export in inbox/, bring it in."},
+  {"id": "ho-analyst-assess", "where": "bucket", "owner": "fusion-analyst", "should_trigger": false, "query": "Assess our three suppliers against delivery, price and quality, scored out of 10."}
+]

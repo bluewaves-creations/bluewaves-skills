@@ -352,7 +352,17 @@ review item 9: task 4.1's "no behaviour change" held for every outcome, not this
   and category parameters) because the 535-test legacy suite imports it as written.
   Reshaping it means rewriting that suite in the same change; no behavior is wrong today.
   Deferred to the next converter change that touches those functions.
+  Closed 2026-12-06: a `Results` object is handed to `convert_sheets`, `convert_document`
+  and `generate_report`, no module state is left, and the never-passed prefix, category and
+  type parameters are gone; the legacy suite passes its own. Same counts (44 + 535), and
+  a batch, single, dialect and dry run of intake's fixtures byte for byte the same.
 - Sonnet 5.5, asked "Where is the note about the supplier audit?" in a bucket, searches by
   itself and loads no skill (0/3 over three rounds; Opus 3/3). It sits outside C72's set,
   and no wrong skill loads. Deferred to a librarian trigger pass measured on its own
   query set, not tuned blind from one probe.
+  Closed 2026-12-06: the librarian's own set (20 tuning queries, 6 held out, run sealed by
+  dev/sandbox.py) showed Sonnet searching alone on every find question (3 of 10 owned
+  queries missed), not on the curating ones. Stating the query gear's benefit did not move
+  it; "load it before searching or reading a bucket's files yourself" did: tuning 20/20 on
+  both models, held out 6/6, C72's boundary set still 16/16
+  (dev/fusion/fusion-librarian/evals/results/README.md).

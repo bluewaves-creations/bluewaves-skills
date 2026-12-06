@@ -1,0 +1,199 @@
+{
+  "min_completed": 2,
+  "skill": "fusion-converter",
+  "label": "claude-sonnet-5-5",
+  "agent_cmd": "/Users/bertrand/Developer/bluewaves-skills/.claude/worktrees/agent-a290f93b7ba506d4a/dev/fusion/fusion-librarian/evals/agent.sh /private/tmp/claude-501/-Users-bertrand-Developer/2bf95fca-7df0-4b68-a61f-8b744179a75d/scratchpad/bws /private/tmp/claude-501/-Users-bertrand-Developer/2bf95fca-7df0-4b68-a61f-8b744179a75d/scratchpad/bws/queries.json claude-sonnet-5-5 {query}",
+  "runs_per_query": 3,
+  "threshold": 0.5,
+  "duration_s": 63.6,
+  "summary": {
+    "all": {
+      "queries": 16,
+      "scored": 16,
+      "passed": 16,
+      "pass_rate": 1.0,
+      "pass_rate_all_queries": 1.0,
+      "false_negatives": [],
+      "false_positives": [],
+      "unscored": []
+    }
+  },
+  "queries": [
+    {
+      "id": "conv-xlsx",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Convert budget.xlsx to markdown so I can paste it into my notes.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "conv-folder",
+      "set": "all",
+      "should_trigger": true,
+      "query": "docs/ has our client contracts, PDFs and Word files. Turn them all into markdown files an agent can search.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "conv-scan",
+      "set": "all",
+      "should_trigger": true,
+      "query": "extract the text of scan.pdf, it's a scanned letter, I need it as text",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "conv-deck",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Can you turn deck.pptx into a markdown file, slide by slide, with the speaker notes?",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "conv-exports",
+      "set": "all",
+      "should_trigger": true,
+      "query": "make .md versions of everything in exports/ (the csv and xlsx files)",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "conv-sources",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Turn sources/supplier-audit.pdf into markdown.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "conv-library",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Convert library/handbook.docx to markdown.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "griffe-pdf",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Turn notes.md into a nicely designed A4 PDF report I can send the client.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "epub-book",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Compile the chapters in book/ into an EPUB ebook with a cover.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "fill-pdf",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Fill in the form fields in application.pdf: name Ada Marlow, date of birth 3 March 1990.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "edit-xlsx",
+      "set": "all",
+      "should_trigger": false,
+      "query": "In budget.xlsx, add a column that totals each row and save it.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "ask-pdf",
+      "set": "all",
+      "should_trigger": false,
+      "query": "What does report.pdf say about Q3 revenue?",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "intake-inbox",
+      "set": "all",
+      "should_trigger": false,
+      "query": "I dropped budget.xlsx in the inbox, process it.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "intake-convert",
+      "set": "all",
+      "should_trigger": false,
+      "query": "convert this file: inbox/contract.pdf",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "intake-all",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Process the inbox.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "intake-deck",
+      "set": "all",
+      "should_trigger": false,
+      "query": "turn inbox/deck.pptx into markdown",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "min_completed": 2,
+  "skill": "fusion-librarian",
+  "label": "claude-code-2.1.337/claude-opus-5-5/fusion-librarian@0e629dc+skill-5f337db/heldout-2",
+  "agent_cmd": "/Users/bertrand/Developer/bluewaves-skills/.claude/worktrees/agent-a290f93b7ba506d4a/dev/fusion/fusion-librarian/evals/agent.sh /var/folders/n5/xjld46nx0kjftg9kd2wk2wqm0000gn/T/tmp.J7toUo7Bzf /Users/bertrand/Developer/bluewaves-skills/.claude/worktrees/agent-a290f93b7ba506d4a/dev/fusion/fusion-librarian/evals/trigger-heldout.json claude-opus-5-5 {query}",
+  "runs_per_query": 3,
+  "threshold": 0.5,
+  "duration_s": 40.7,
+  "summary": {
+    "all": {
+      "queries": 6,
+      "scored": 6,
+      "passed": 6,
+      "pass_rate": 1.0,
+      "pass_rate_all_queries": 1.0,
+      "false_negatives": [],
+      "false_positives": [],
+      "unscored": []
+    }
+  },
+  "queries": [
+    {
+      "id": "ho-find-insurance",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Is there anything in here about our freight insurance?",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "ho-where-pricing",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Where did we put Verdi's current prices?",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "ho-file-summary",
+      "set": "all",
+      "should_trigger": true,
+      "query": "File this in the right place: Northwind agreed to waive the September penalty.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "ho-drafts",
+      "set": "all",
+      "should_trigger": true,
+      "query": "Which documents are still status: draft? Mark them for review.",
+      "triggers": 3,
+      "completed_runs": 3,
+      "trigger_rate": 1.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "ho-intake-new",
+      "set": "all",
+      "should_trigger": false,
+      "query": "There's a new export in inbox/, bring it in.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "ho-analyst-assess",
+      "set": "all",
+      "should_trigger": false,
+      "query": "Assess our three suppliers against delivery, price and quality, scored out of 10.",
+      "triggers": 0,
+      "completed_runs": 3,
+      "trigger_rate": 0.0,
+      "passed": true,
+      "errors": []
+    }
+  ]
+}
