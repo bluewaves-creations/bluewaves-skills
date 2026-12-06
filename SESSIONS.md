@@ -35,10 +35,10 @@ First line: `<TYPE> <repo> <short-sha|tag>: <summary>`.
 | Type | From → To | When | Required fields |
 |---|---|---|---|
 | NOTICE | any → F | after a push, once CI has finished | repo; commits (SHA + subject); plugins old → new; tags pushed; gates run + exit codes; CI on HEAD (red: say so, and the CI row applies); crossing repos (shared copies, pins, public tag, runway item); REQUEST IDs closed |
-| PRE-SITE | B → F | before every public tag, and before pushing any commit that changes a runway item; nothing is pushed yet, so F reads the commit read-only in `~/Developer/bluewaves-skills` | plugin; old → new version and commit to tag (left out when no release); previous tag of that plugin; each runway item `unchanged` or exact old → new with file:line; for fusion, the pin commit that follows the tag (ensure-fusion COMMIT set to the tagged SHA, pushed after it). One GO covers the tag and, for fusion, its pin commit |
-| SITE | F → W | a runway item changes: after F checks the PRE-SITE green, before GO, and W's ACK is awaited; nothing changes: after the push, no hold | plugin, version, tag, commit; each runway item `unchanged` or exact old → new with file:line; a hunk in a claims file is sent whole |
+| PRE-SITE | B → F | before every public tag, and before pushing any commit that changes a runway item, unless its only runway change is claims text on lines W does not cite (`factory site-diff` ends `PRE-SITE: not needed`); nothing is pushed yet, so F reads the commit read-only in `~/Developer/bluewaves-skills` | plugin; old → new version and commit to tag (left out when no release); previous tag of that plugin; each runway item `unchanged` or exact old → new with file:line; for fusion, the pin commit that follows the tag (ensure-fusion COMMIT set to the tagged SHA, pushed after it). One GO covers the tag and, for fusion, its pin commit |
+| SITE | F → W | a runway item changes: after F checks the PRE-SITE green, before GO, and W's ACK is awaited; claims text off the cited lines, or nothing: after the push, no hold | plugin, version, tag, commit; each runway item `unchanged` or exact old → new with file:line; a hunk in a claims file is sent whole, marked cited or uncited; each cited range that moved, old → new lines |
 | ACK | any → any | after checking a message | `verified`, `GO`, `HOLD` or `mismatch`, each problem named with its evidence |
-| REQUEST | F → any, W → F | a fix or change is needed | ID `R-YYYY-MM-DD-n`; repo; what must become true; evidence; urgency |
+| REQUEST | F → any, W → F | a fix or change is needed; the sender first reads the target repo | ID `R-YYYY-MM-DD-n`; repo; what must become true, and every line of the repo it makes false; evidence; urgency; the commit recording O's approval, when it rests on one. The first line says `touches AGENTS.md` when it does: the session raises that with O before starting |
 | BLOCKER | any → F and O | stuck: red main, refused permission, attempt budget spent | repo; what is blocked; evidence; what is needed from whom |
 
 A REQUEST closes when a NOTICE cites its ID, or when a reply names the ID with ACCEPT,
@@ -47,6 +47,11 @@ cites the ID in brackets, `[R-2026-12-06-5]` or `[C48, R-2026-12-06-5]`: that is
 `factory notice` reads as closed; a bare mention names a request, it does not close it. F keeps them in
 `skills-factory/REQUESTS.md` (never copied: it changes with every request) and asks again
 by ID when a later NOTICE from that repo leaves one open.
+
+W's cited lines: after each claims re-read, W sends F a NOTICE listing each file and line
+range of B its pages cite, with its own commit. F writes them to
+`skills-factory/site-cites.toml` (never copied), which `factory site-diff` reads to tell
+cited claims text from uncited. Until W's first list, every claims change counts as cited.
 
 ## RACI
 R does · A answers for it, exactly one per row · C consulted before · I informed after ·
@@ -59,6 +64,7 @@ R does · A answers for it, exactly one per row · C consulted before · I infor
 | Commit, push, then NOTICE | – | I | A/R* | A/R* | A/R* | – |
 | Public release tag (and, for fusion, its CLI pin commit) | I | C (GO) | – | A/R | – | I (SITE; before when a runway item changes) |
 | B change to a runway item without a release | I | C (PRE-SITE → SITE → GO) | – | A/R | – | C (ACK before push) |
+| B change to claims text W does not cite, without a release | – | I (SITE after the push) | – | A/R | – | I (SITE) |
 | Private release tag | – | I | – | – | A/R | – |
 | 7flows release tag | C (A of any waiver) | C (currency, GO) | A/R | – | – | – |
 | Site release reading new tags or mottos | I | I | – | C | – | A/R |
