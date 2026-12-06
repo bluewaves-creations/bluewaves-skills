@@ -42,7 +42,9 @@ First line: `<TYPE> <repo> <short-sha|tag>: <summary>`.
 | BLOCKER | any → F and O | stuck: red main, refused permission, attempt budget spent | repo; what is blocked; evidence; what is needed from whom |
 
 A REQUEST closes when a NOTICE cites its ID, or when a reply names the ID with ACCEPT,
-COUNTER or DECLINE and its reason when no commit follows. F keeps them in
+COUNTER or DECLINE and its reason when no commit follows. The commit that does the work
+cites the ID in brackets, `[R-2026-12-06-5]` or `[C48, R-2026-12-06-5]`: that is what
+`factory notice` reads as closed; a bare mention names a request, it does not close it. F keeps them in
 `skills-factory/REQUESTS.md` (never copied: it changes with every request) and asks again
 by ID when a later NOTICE from that repo leaves one open.
 
