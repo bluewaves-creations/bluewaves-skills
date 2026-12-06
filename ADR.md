@@ -2,6 +2,20 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-06 — Year versions: craftsman, fusion and griffe-studio at 27.0.0
+
+The owner's decision (2026-12-02) that plugins carry Apple-like year versions once the
+Media Factories extension shipped; it shipped as 27.0.0 in bluewaves-skills-private
+(its ADR, 2026-12-05), which left this marketplace to move at its next release, the site
+told first. The owner's go: "Yes to all" (2026-12-06). As there: every plugin moves to
+27.0.0 whatever its old number, and every skill's `metadata.version` with it; minor counts
+features and patch fixes within a year; the old tags stay; each plugin gets its
+`{plugin}-v27.0.0` tag. Fusion's release keeps its two commits (the version, then
+ensure-fusion.sh naming it). bluewaves-next was told first and found nothing to hold:
+runway.py sorts tags numerically, and no page shows a version. No behaviour changes.
+Rejected: waiting for each plugin's next feature (the year would mean nothing while two
+lines coexist in one marketplace).
+
 ## 2026-12-02 — Every release tagged `{plugin}-v{version}`
 Context: the future Bluewaves site (bluewaves-next) reads each collection's latest `{plugin}-v…`
 tag here and checks that the plugin's LICENSE, NOTICE and SKILL.md licences are present at it

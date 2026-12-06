@@ -9,7 +9,7 @@ description: >
 license: Apache-2.0
 compatibility: Requires the gate commands from AGENTS.md and git.
 metadata:
-  version: "1.0.0"
+  version: "27.0.0"
 ---
 
 # Finish

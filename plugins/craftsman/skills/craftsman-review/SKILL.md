@@ -10,7 +10,7 @@ description: >
 license: Apache-2.0
 compatibility: Benefits from a subagent-capable harness for fresh-context review; requires git.
 metadata:
-  version: "1.0.0"
+  version: "27.0.0"
 ---
 
 # Review

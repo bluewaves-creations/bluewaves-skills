@@ -1,6 +1,6 @@
 [project]
 name = "griffe-studio"
-version = "1.1.4"
+version = "27.0.0"
 description = "Bluewaves — Griffe Studio: an agent skill that writes and builds designed, print-quality PDF documents"
 readme = "README.md"
 license = "Apache-2.0"

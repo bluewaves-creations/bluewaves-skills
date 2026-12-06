@@ -31,6 +31,10 @@ npx skills add bluewaves-creations/bluewaves-skills -s fusion-intake fusion-libr
 npx skills add bluewaves-creations/bluewaves-skills -s griffe-studio -g
 ```
 
+**Versions.** Every plugin carries a year version, as Apple does: 27.0.0 is the 2027 line,
+its minor and patch numbers counting features and fixes within the year. Each release is
+tagged `{plugin}-v{version}` (`fusion-v27.0.0`); the earlier tags stay.
+
 **Updating.** A plugin reaches you when its version changes. Refresh the marketplace first;
 `plugin update` alone only reads the listing you already have:
 

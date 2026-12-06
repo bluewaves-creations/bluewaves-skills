@@ -10,7 +10,7 @@ description: >
 license: Apache-2.0
 compatibility: Requires git and a harness that always loads AGENTS.md or CLAUDE.md.
 metadata:
-  version: "1.0.0"
+  version: "27.0.0"
 ---
 
 # Craftsman Mode — Init
