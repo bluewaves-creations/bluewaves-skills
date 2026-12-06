@@ -49,7 +49,7 @@ Green means exit 0, evidence pasted. All gates, end of every task; Currency only
 - Griffe: `uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_all.py` ·
   `python3 dev/griffe-studio/tools/first_build.py` (sealed HOME, uv alone, network)
 - Factory: `uv run --project ../skills-factory factory check bluewaves-skills`
-- Currency, before any release and weekly in CI (`.github/workflows/currency.yml`):
+- Currency, before any release; weekly in the factory's CI, on demand here (`.github/workflows/currency.yml`):
   `GH_TOKEN="$(gh auth token)" uv run --project ../skills-factory factory currency bluewaves-skills`
 - CI: `.github/workflows/gates.yml` runs all of the above on each push to main and each PR
 

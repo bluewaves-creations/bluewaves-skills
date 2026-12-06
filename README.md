@@ -171,9 +171,9 @@ python3 dev/griffe-studio/tools/first_build.py   # the installed plugin builds a
 ```
 
 Each push to main and each pull request runs every gate in GitHub Actions
-([`gates.yml`](.github/workflows/gates.yml)), the factory's included; each Monday
-[`currency.yml`](.github/workflows/currency.yml) checks every pin against its latest stable
-release (the factory's `factory currency`). Plugins never bundle
+([`gates.yml`](.github/workflows/gates.yml)), the factory's included. Each week the factory
+checks every pin against its latest stable release (`factory currency`);
+[`currency.yml`](.github/workflows/currency.yml) runs the same check here on demand. Plugins never bundle
 an MCP server and never ship an installer: install through the marketplace or the Vercel
 CLI.
 

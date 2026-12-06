@@ -1,11 +1,11 @@
-# The latest-versions rule, proven each week (factory SPEC C43): red means a pin is behind
-# its latest stable release, a hold is stale, or a registry could not be read.
+# The latest-versions rule on demand (factory SPEC C43): red means a pin is behind its latest
+# stable release, a hold is stale, or a registry could not be read. The weekly proof runs in
+# the factory, which checks all four repos: GitHub pauses a public repo's schedule after
+# 60 days without activity.
 # `uv run --project ../skills-factory factory currency --fix` moves what is behind.
 name: Currency
 
 on:
-  schedule:
-    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 permissions:
