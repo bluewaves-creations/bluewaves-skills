@@ -348,6 +348,12 @@ review item 9: task 4.1's "no behaviour change" held for every outcome, not this
 
 ## 2026-12-02 — fusion-converter's two gaps, deferred at finish [C69, C72]
 
+Closed 2026-12-06, fusion 27.0.1: converter.py holds no module state and no unused
+parameter (979cab2; its 579 tests kept, every output byte-identical before and after),
+and fusion-librarian loads before searching a bucket alone (a219318; its own sealed
+trigger set, Sonnet 17/20 to 20/20, held out 6/6 on both models).
+
+
 - converter.py keeps doc-converter v9.1.3's module shape (a global `results`, unused prefix
   and category parameters) because the 535-test legacy suite imports it as written.
   Reshaping it means rewriting that suite in the same change; no behavior is wrong today.

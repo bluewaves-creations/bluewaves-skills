@@ -15,7 +15,7 @@ upgrades an older one. Install the skills through the
 By hand, the same release through [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv tool install --force "git+https://github.com/bluewaves-creations/bluewaves-skills@fusion-v27.0.0#subdirectory=cli/fusion"
+uv tool install --force "git+https://github.com/bluewaves-creations/bluewaves-skills@fusion-v27.0.1#subdirectory=cli/fusion"
 fusion --version
 ```
 
