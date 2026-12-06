@@ -49,7 +49,7 @@ cites the ID in brackets, `[R-2026-12-06-5]` or `[C48, R-2026-12-06-5]`: that is
 by ID when a later NOTICE from that repo leaves one open.
 
 W's cited lines: after each claims re-read, W sends F a NOTICE listing each file and line
-range of B its pages cite, with its own commit. F writes them to
+range of B its pages cite, numbered at a named bluewaves-skills commit, with its own commit. F writes them to
 `skills-factory/site-cites.toml` (never copied), which `factory site-diff` reads to tell
 cited claims text from uncited. Until W's first list, every claims change counts as cited.
 
