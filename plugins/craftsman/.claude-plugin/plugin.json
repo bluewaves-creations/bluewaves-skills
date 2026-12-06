@@ -1,7 +1,7 @@
 {
   "name": "craftsman",
   "displayName": "Craftsman",
-  "version": "27.0.0",
+  "version": "27.0.1",
   "description": "A lean development flow for frontier coding agents: nine sharp skills that guide work from brainstorm through specify, plan, implement, verify, review, fix, and finish. Verdicts by exit code, not self-assessment.",
   "author": {
     "name": "Bluewaves",

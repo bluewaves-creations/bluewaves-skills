@@ -10,7 +10,7 @@ description: >
 license: Apache-2.0
 compatibility: Benefits from a subagent-capable harness for fresh-context review; requires git.
 metadata:
-  version: "27.0.0"
+  version: "27.0.1"
 ---
 
 # Review
@@ -56,8 +56,8 @@ or a human-named scope → extended (advisory, no code). Unsure → ask.
 
 ## Extended review — on demand, advisory, never a gate
 
-The human names the scope (codebase, subsystem, concern); load the lenses
-that fit (architecture, code-quality, security-performance references).
+The human names the scope; read the lenses that fit: `references/architecture.md`,
+`references/code-quality.md`, `references/security-performance.md` (trust, speed).
 Output: ranked findings (evidence rule) and a proposed improvement batch
 for PLAN.md — the human approves first. This mode changes no code.
 

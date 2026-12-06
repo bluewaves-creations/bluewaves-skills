@@ -9,7 +9,7 @@ description: >
 license: Apache-2.0
 compatibility: Best with official-docs access (MCP servers or docs/); requires git.
 metadata:
-  version: "27.0.0"
+  version: "27.0.1"
 ---
 
 # Implement
@@ -63,6 +63,6 @@ enough for now". Production grade is the only grade.
   grounded in current docs this session.
 - Cross an architecture boundary "just this once" — the file map and
   dependency direction are the design; hacks route to plan.
-- Leave a stub, TODO, or partial path behind a flag.
+- Leave a stub, a to-do comment, or a partial path behind a flag.
 - Weaken or delete a test to make it pass — that's a spec conversation.
 - Mix behavior and refactor in one commit.

@@ -10,7 +10,7 @@ description: >
 license: Apache-2.0
 compatibility: Requires git and a harness that always loads AGENTS.md or CLAUDE.md.
 metadata:
-  version: "27.0.0"
+  version: "27.0.1"
 ---
 
 # Craftsman Mode — Init
@@ -26,6 +26,9 @@ routing into the Flow table.
 | No source you would build or test | Greenfield | `references/greenfield.md` |
 | Existing code, no Craftsman constitution (a foreign AGENTS.md counts as none) | Brownfield | `references/brownfield.md` |
 | A Craftsman AGENTS.md exists, stale or wrong | Refresh | below |
+
+Both paths write AGENTS.md from `references/AGENTS.template.md` and the
+ledgers from `references/templates.md`: read each when its file is written.
 
 Refresh: re-observe (run the gates, sample the code), diff observed truth
 against AGENTS.md, propose the diff — never silently overwrite. Re-validate

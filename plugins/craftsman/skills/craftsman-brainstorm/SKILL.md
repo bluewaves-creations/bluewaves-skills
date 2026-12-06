@@ -10,7 +10,7 @@ description: >
 license: Apache-2.0
 compatibility: Best with official-docs access (MCP servers or docs/) for feasibility grounding.
 metadata:
-  version: "27.0.0"
+  version: "27.0.1"
 ---
 
 # Brainstorm

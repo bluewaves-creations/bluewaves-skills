@@ -10,7 +10,7 @@ description: >
 license: Apache-2.0
 compatibility: Requires the gate commands declared in AGENTS.md; git for the amend path.
 metadata:
-  version: "27.0.0"
+  version: "27.0.1"
 ---
 
 # Verify
