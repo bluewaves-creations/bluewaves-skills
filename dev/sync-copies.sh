@@ -28,3 +28,5 @@ sync plugins/fusion/skills/fusion-librarian/scripts/ensure-fusion.sh scripts/ens
 sync plugins/fusion/skills/fusion-librarian/references/fusion-conventions.md references/fusion-conventions.md
 # Fusion's conversion engine: fusion-intake's is canonical, fusion-converter carries it
 sync_folder plugins/fusion/skills/fusion-intake/scripts/engine scripts/engine
+# The five sessions' protocol, byte-identical to the factory's; a root file, not a skill copy
+cp ../skills-factory/SESSIONS.md SESSIONS.md
