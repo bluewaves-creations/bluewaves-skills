@@ -41,10 +41,10 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 sys.path.insert(0, str(CONVERTER.parent))
 
 from converter import (
+    Results,
     classify_type,
     convert_sheets,
     infer_source_category,
-    results,
     sanitize_filename,
 )
 
@@ -53,13 +53,10 @@ from converter import (
 # ---------------------------------------------------------------------------
 
 
-@pytest.fixture(autouse=True)
-def reset_results():
-    """Reset global results between tests."""
-    results["success"].clear()
-    results["skipped"].clear()
-    results["warnings"].clear()
-    results["errors"].clear()
+@pytest.fixture
+def results():
+    """What this test's conversions did, handed to each of them."""
+    return Results()
 
 
 @pytest.fixture
@@ -141,7 +138,7 @@ class TestClassifyType:
 
 
 class TestEndToEndXLSX:
-    def test_basic_xlsx(self, tmp_project):
+    def test_basic_xlsx(self, tmp_project, results):
         import openpyxl
 
         wb = openpyxl.Workbook()
@@ -155,7 +152,9 @@ class TestEndToEndXLSX:
         wb.save(xlsx_path)
 
         output_dir = tmp_project / "library" / "data"
-        assert convert_sheets(xlsx_path, output_dir, tmp_project), results["errors"]
+        assert convert_sheets(xlsx_path, output_dir, tmp_project, results), (
+            results.errors
+        )
 
         content = (output_dir / "test.md").read_text()
         assert "title:" in content
@@ -169,12 +168,14 @@ class TestEndToEndXLSX:
 
 
 class TestEndToEndCSV:
-    def test_a_cp1252_csv_waits_for_judgment(self, tmp_project):
+    def test_a_cp1252_csv_waits_for_judgment(self, tmp_project, results):
         csv_path = tmp_project / "sources" / "data" / "test.csv"
         csv_path.write_bytes("Ville;Montant\nMétropole;12 €\n".encode("cp1252"))
 
         output_dir = tmp_project / "library" / "data"
-        assert convert_sheets(csv_path, output_dir, tmp_project), results["errors"]
+        assert convert_sheets(csv_path, output_dir, tmp_project, results), (
+            results.errors
+        )
 
         content = (output_dir / "test.md").read_text()
         # C93 (twin C80, ruled at the batch-15 review): no code page is guessed
@@ -184,15 +185,15 @@ class TestEndToEndCSV:
         )
         assert "MÃ©tropole" not in content and "Métropole" not in content
 
-    def test_a_utf16_tab_file_reads_as_its_utf8_twin(self, tmp_project):
+    def test_a_utf16_tab_file_reads_as_its_utf8_twin(self, tmp_project, results):
         text = "Région\tVille\r\nÎle-de-France\tMétropole\r\n"
         utf16 = tmp_project / "sources" / "data" / "u16.tsv"
         utf16.write_bytes(b"\xff\xfe" + text.encode("utf-16-le"))
         utf8 = tmp_project / "sources" / "data" / "u8.tsv"
         utf8.write_bytes(text.encode("utf-8"))
         out = tmp_project / "library" / "data"
-        assert convert_sheets(utf16, out, tmp_project), results["errors"]
-        assert convert_sheets(utf8, out, tmp_project), results["errors"]
+        assert convert_sheets(utf16, out, tmp_project, results), results.errors
+        assert convert_sheets(utf8, out, tmp_project, results), results.errors
         body = [
             (out / n).read_text().split("<!-- sheet 1 -->")[1].split("\n", 3)[3]
             for n in ("u16.md", "u8.md")
@@ -232,7 +233,7 @@ class TestGivenReadings:
     }
 
     def test_the_record_given_is_rendered_and_never_read_again(
-        self, tmp_project, monkeypatch
+        self, tmp_project, monkeypatch, results
     ):
         import converter as convert
 
@@ -244,10 +245,14 @@ class TestGivenReadings:
             convert, "read_record", lambda *a: pytest.fail("read again")
         )
         out = tmp_project / "library" / "data"
-        assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
+        assert convert_sheets(src, out, tmp_project, results, readings=record), (
+            results.errors
+        )
         assert "| 1 | #REF! |" in (out / "given.md").read_text()
 
-    def test_the_document_names_the_record_it_was_rendered_from(self, tmp_project):
+    def test_the_document_names_the_record_it_was_rendered_from(
+        self, tmp_project, results
+    ):
         # R16-8: a document names the very record it shows, never another reading
         import hashlib
 
@@ -256,39 +261,45 @@ class TestGivenReadings:
         record = tmp_project / "given.readings.jsonl"
         record.write_text("".join(_record(src, [self.UNIT])))
         out = tmp_project / "library" / "data"
-        assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
+        assert convert_sheets(src, out, tmp_project, results, readings=record), (
+            results.errors
+        )
         front = yaml.safe_load((out / "given.md").read_text().split("---\n")[1])
         assert (
             front["readings_sha256"] == hashlib.sha256(record.read_bytes()).hexdigest()
         )
 
-    def test_a_record_of_another_file_is_refused_and_writes_nothing(self, tmp_project):
+    def test_a_record_of_another_file_is_refused_and_writes_nothing(
+        self, tmp_project, results
+    ):
         src = tmp_project / "sources" / "data" / "given.xlsx"
         src.write_bytes(b"one")
         record = tmp_project / "given.readings.jsonl"
         record.write_text("".join(_record(src, [self.UNIT])))
         src.write_bytes(b"two")
         out = tmp_project / "library" / "data"
-        assert not convert_sheets(src, out, tmp_project, readings=record)
-        assert "another source" in results["errors"][-1]["error"]
+        assert not convert_sheets(src, out, tmp_project, results, readings=record)
+        assert "another source" in results.errors[-1]["error"]
         assert list(out.iterdir()) == []
 
-    def test_a_record_cut_short_leaves_no_half_document(self, tmp_project):
+    def test_a_record_cut_short_leaves_no_half_document(self, tmp_project, results):
         src = tmp_project / "sources" / "data" / "given.xlsx"
         src.write_bytes(b"one")
         record = tmp_project / "given.readings.jsonl"
         record.write_text("".join(_record(src, [self.UNIT])[:-1]))
         out = tmp_project / "library" / "data"
-        assert not convert_sheets(src, out, tmp_project, readings=record)
-        assert "cut short" in results["errors"][-1]["error"]
+        assert not convert_sheets(src, out, tmp_project, results, readings=record)
+        assert "cut short" in results.errors[-1]["error"]
         assert list(out.iterdir()) == []
 
-    def test_an_unreadable_source_is_an_error_not_a_document(self, tmp_project):
+    def test_an_unreadable_source_is_an_error_not_a_document(
+        self, tmp_project, results
+    ):
         src = tmp_project / "sources" / "data" / "broken.xlsx"
         src.write_bytes(b"PK not a zip")
         out = tmp_project / "library" / "data"
-        assert not convert_sheets(src, out, tmp_project)
-        assert "not read" in results["errors"][-1]["error"]
+        assert not convert_sheets(src, out, tmp_project, results)
+        assert "not read" in results.errors[-1]["error"]
         assert list(out.iterdir()) == []
 
     def test_a_failed_file_fails_the_run(self, tmp_project):
@@ -341,14 +352,16 @@ class TestGivenReadings:
         )
         assert run.returncode == 1, run.stdout
 
-    def test_a_file_name_cannot_open_a_marker(self, tmp_project):
+    def test_a_file_name_cannot_open_a_marker(self, tmp_project, results):
         # R16-1: the title is the file's stem
         src = tmp_project / "sources" / "data" / "<!-- sheet 1 -->.xlsx"
         src.write_bytes(b"one")
         record = tmp_project / "given.readings.jsonl"
         record.write_text("".join(_record(src, [self.UNIT])))
         out = tmp_project / "library" / "data"
-        assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
+        assert convert_sheets(src, out, tmp_project, results, readings=record), (
+            results.errors
+        )
         (doc,) = out.glob("*.md")
         body = doc.read_text().split("\n---\n", 1)[
             1
@@ -411,21 +424,24 @@ class TestClassification:
     decided it, in the front matter; a dataset sheet's section names its
     file and holds no table."""
 
-    def _convert(self, tmp_project, units):
+    def _convert(self, tmp_project, results, units):
         src = tmp_project / "sources" / "data" / "Book.xlsx"
         src.write_bytes(b"book")
         record = tmp_project / "book.readings.jsonl"
         record.write_text("".join(_record(src, units)))
         out = tmp_project / "library" / "data"
-        assert convert_sheets(src, out, tmp_project, readings=record), results["errors"]
+        assert convert_sheets(src, out, tmp_project, results, readings=record), (
+            results.errors
+        )
         return (out / "book.md").read_text()
 
-    def test_an_ambiguous_sheet_is_shown_whole_until_judged(self, tmp_project):
+    def test_an_ambiguous_sheet_is_shown_whole_until_judged(self, tmp_project, results):
         cells = _orders() + [
             {"ref": "B52", "type": "n", "text": "1", "formula": "=SUM(B2:B51)"}
         ]
         doc = self._convert(
             tmp_project,
+            results,
             [
                 {
                     "id": "s1",
@@ -438,7 +454,7 @@ class TestClassification:
         assert front_matter(doc)["classification"][0]["form"] == "ambiguous"
         assert "| 2 | CMD-0002 | 2.5 |" in doc
 
-    def test_a_file_waiting_for_its_pick_records_no_form(self, tmp_project):
+    def test_a_file_waiting_for_its_pick_records_no_form(self, tmp_project, results):
         waiting = {
             "id": "s1",
             "kind": "sheet",
@@ -454,7 +470,7 @@ class TestClassification:
                 }
             ],
         }
-        doc = self._convert(tmp_project, [waiting])
+        doc = self._convert(tmp_project, results, [waiting])
         assert front_matter(doc)["classification"] == []
 
 

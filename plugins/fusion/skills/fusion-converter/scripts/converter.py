@@ -41,6 +41,7 @@ import sys
 import tempfile
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -98,30 +99,25 @@ def _today() -> str:
 
 TODAY = _today()
 
-results = {"success": [], "skipped": [], "warnings": [], "errors": []}
+
+@dataclass
+class Results:
+    """What a conversion did, file by file: each converter records into the one it is
+    handed, and a report is written from one."""
+
+    success: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    errors: list[dict] = field(default_factory=list)
+
 
 # ---------------------------------------------------------------------------
 # Infrastructure functions
 # ---------------------------------------------------------------------------
 
 
-def sanitize_filename(
-    name: str, prefix_file: str | None = None, prefixes: list | None = None
-) -> str:
+def sanitize_filename(name: str) -> str:
     """Convert name to lowercase hyphenated filename."""
-    all_prefixes = []
-    if prefix_file and os.path.exists(prefix_file):
-        with open(prefix_file) as f:
-            all_prefixes.extend([line.strip() for line in f if line.strip()])
-    if prefixes:
-        all_prefixes.extend(prefixes)
-
-    # Sort longest-first so longer prefixes match before shorter ones
-    all_prefixes.sort(key=len, reverse=True)
-
-    for prefix in all_prefixes:
-        name = re.sub(re.escape(prefix), "", name, flags=re.IGNORECASE)
-
     name = re.sub(
         r"\.(xlsx|xlsm|xls|docx|pptx|csv|tsv|pdf)$", "", name, flags=re.IGNORECASE
     )
@@ -169,17 +165,11 @@ def compute_source_path(file_path: Path, project_root: Path) -> str:
         return str(file_path.parent) + "/"
 
 
-def _front(
-    file_path: Path,
-    project_root: Path,
-    source_category: str | None,
-    doc_type: str | None,
-) -> dict:
-    if source_category is None:
-        source_category = infer_source_category(file_path, project_root / "sources")
+def _front(file_path: Path, project_root: Path) -> dict:
+    source_category = infer_source_category(file_path, project_root / "sources")
     return {
         "title": file_path.stem,
-        "type": doc_type or classify_type(file_path, source_category),
+        "type": classify_type(file_path, source_category),
         "source_file": file_path.name,
         "source_path": compute_source_path(file_path, project_root),
         "source_category": source_category,
@@ -219,9 +209,8 @@ def convert_sheets(
     file_path: Path,
     output_dir: Path,
     project_root: Path,
-    source_category: str | None = None,
-    doc_type: str | None = None,
-    filename_prefixes: list | None = None,
+    results: Results,
+    *,
     filename_override: str | None = None,
     readings: Path | None = None,
 ) -> bool:
@@ -229,10 +218,8 @@ def convert_sheets(
     `readings` — the record of this very file — or from a record `read.py`
     writes now."""
     try:
-        filename = filename_override or sanitize_filename(
-            file_path.stem, prefixes=filename_prefixes
-        )
-        yaml_data = _front(file_path, project_root, source_category, doc_type)
+        filename = filename_override or sanitize_filename(file_path.stem)
+        yaml_data = _front(file_path, project_root)
         with tempfile.TemporaryDirectory(prefix="convert-") as tmp:
             record = Path(readings) if readings else read_record(file_path, Path(tmp))
             check_source(record, file_path)
@@ -245,10 +232,10 @@ def convert_sheets(
                 yaml_data,
                 itertools.chain([heading], sheets_body(record)),
             )
-        results["success"].append(str(output_file))
+        results.success.append(str(output_file))
         return True
     except Exception as e:  # noqa: BLE001 — a batch records each file's failure and goes on
-        results["errors"].append({"file": str(file_path), "error": str(e)})
+        results.errors.append({"file": str(file_path), "error": str(e)})
         return False
 
 
@@ -256,9 +243,8 @@ def convert_document(
     file_path: Path,
     output_dir: Path,
     project_root: Path,
-    source_category: str | None = None,
-    doc_type: str | None = None,
-    filename_prefixes: list | None = None,
+    results: Results,
+    *,
     filename_override: str | None = None,
     readings: Path | None = None,
 ) -> bool:
@@ -266,10 +252,8 @@ def convert_document(
     rendered from `readings` — the record of this very file — or from a
     record `read.py` writes now."""
     try:
-        filename = filename_override or sanitize_filename(
-            file_path.stem, prefixes=filename_prefixes
-        )
-        yaml_data = _front(file_path, project_root, source_category, doc_type)
+        filename = filename_override or sanitize_filename(file_path.stem)
+        yaml_data = _front(file_path, project_root)
         with tempfile.TemporaryDirectory(prefix="convert-") as tmp:
             record = Path(readings) if readings else read_record(file_path, Path(tmp))
             check_source(record, file_path)
@@ -277,10 +261,10 @@ def convert_document(
             output_file = _write(
                 output_dir, filename, yaml_data, [document_body(record)]
             )
-        results["success"].append(str(output_file))
+        results.success.append(str(output_file))
         return True
     except Exception as e:  # noqa: BLE001 — a batch records each file's failure and goes on
-        results["errors"].append({"file": str(file_path), "error": str(e)})
+        results.errors.append({"file": str(file_path), "error": str(e)})
         return False
 
 
@@ -289,33 +273,33 @@ def convert_document(
 # ---------------------------------------------------------------------------
 
 
-def generate_report(output_dir: Path) -> None:
+def generate_report(output_dir: Path, results: Results) -> None:
     """Generate conversion report."""
     content = []
     content.append("# Conversion Report")
     content.append(REPORT_MARK + "\n")
     content.append(f"**Date:** {TODAY}")
-    total = len(results["success"]) + len(results["errors"])
+    total = len(results.success) + len(results.errors)
     content.append(f"**Total Processed:** {total}")
-    content.append(f"**Successful:** {len(results['success'])}")
-    content.append(f"**Skipped:** {len(results['skipped'])}")
-    content.append(f"**Warnings:** {len(results['warnings'])}")
-    content.append(f"**Errors:** {len(results['errors'])}\n")
+    content.append(f"**Successful:** {len(results.success)}")
+    content.append(f"**Skipped:** {len(results.skipped)}")
+    content.append(f"**Warnings:** {len(results.warnings)}")
+    content.append(f"**Errors:** {len(results.errors)}\n")
 
-    if results["errors"]:
+    if results.errors:
         content.append("## Errors\n")
         content.append("| File | Error |")
         content.append("|------|-------|")
-        for err in results["errors"]:
+        for err in results.errors:
             content.append(f"| {err['file']} | {err['error']} |")
 
-    if results["warnings"]:
+    if results.warnings:
         content.append("\n## Warnings\n")
-        for w in results["warnings"]:
+        for w in results.warnings:
             content.append(f"- {w}")
 
     content.append("\n## Successfully Converted\n")
-    for f in sorted(results["success"]):
+    for f in sorted(results.success):
         content.append(f"- {f}")
 
     with open(output_dir / "conversion-report.md", "w", encoding="utf-8") as f:
@@ -508,11 +492,16 @@ def _engine_document(
         write = (
             convert_sheets if src.suffix.lower() in SHEET_SUFFIXES else convert_document
         )
-        before = len(results["errors"])
+        results = Results()
         ok = write(
-            src, out.parent, project_root, readings=record, filename_override=out.stem
+            src,
+            out.parent,
+            project_root,
+            results,
+            readings=record,
+            filename_override=out.stem,
         )
-    return None if ok else results["errors"].pop(before)["error"]
+    return None if ok else results.errors[0]["error"]
 
 
 def _staged_for_agent(src: Path, out: Path, project_root: Path) -> dict:
@@ -537,7 +526,7 @@ def _staged_for_agent(src: Path, out: Path, project_root: Path) -> dict:
         "source": str(src),
         "run_dir": str(work),
         "output_file": str(out),
-        "front_matter_seed": _front(src, project_root, None, None),
+        "front_matter_seed": _front(src, project_root),
         "page_count": staged["page_count"],
         "pages": staged["pages"],
         "images": [str(p) for p in staged["images"]],
@@ -567,15 +556,17 @@ def _write_report(
             head = b""
         if REPORT_MARK.encode() not in head:
             return None
-    results["success"][:] = [d["output"] for d in done]
-    results["errors"][:] = errors
-    results["skipped"][:] = [n["source"] for n in needs_agent]
-    results["warnings"][:] = [
-        f"{n['source']}: staged for the agent, its document still to write"
-        for n in needs_agent
-    ]
+    results = Results(
+        success=[d["output"] for d in done],
+        skipped=[n["source"] for n in needs_agent],
+        warnings=[
+            f"{n['source']}: staged for the agent, its document still to write"
+            for n in needs_agent
+        ],
+        errors=list(errors),
+    )
     root.mkdir(parents=True, exist_ok=True)
-    generate_report(root)
+    generate_report(root, results)
     return str(path)
 
 
@@ -595,8 +586,6 @@ def convert(
     nothing over an existing document without `overwrite`. Each file fails alone. When
     the readers' libraries cannot be installed offline, the run stops there: what was
     done and staged is reported with `offline`, the command to run once online."""
-    for found in results.values():
-        found.clear()
     paths = [Path(i).expanduser().resolve() for i in inputs]
     _refuse_buckets(paths + ([Path(output).expanduser().resolve()] if output else []))
     planned = plan(paths, output)
