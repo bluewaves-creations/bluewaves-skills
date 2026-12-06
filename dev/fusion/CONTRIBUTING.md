@@ -29,6 +29,12 @@ doc-converter's readers, carried with their history and their bar:
 legacy suite against the engine. A change to a reader keeps both green; what the legacy
 suite left behind, and why, is in the repository's `ADR.md`.
 
+A change to a skill's description is measured, never guessed: fusion-converter's boundary
+set (`dev/fusion/fusion-converter/evals/`) and fusion-librarian's trigger set
+(`dev/fusion/fusion-librarian/evals/`, its `run.sh` documents the run) load each query's
+owner on Sonnet and Opus, every agent sealed by `dev/sandbox.py`. Their results READMEs
+name the scores and the descriptions that made them.
+
 ## Rewrite it entirely
 
 The intended fork: reimplement the tools in any language you like. Buckets

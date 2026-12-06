@@ -1,6 +1,6 @@
 # Boundary set (C72) — 2026-12-02
 
-Claude Code 2.1.334 (Claude Code); every skill of the three marketplaces installed through Claude Code alone (no copy in `~/.claude/skills`), Fusion from the working tree (`--plugin-dir`, the installed copy disabled for the session); 3 runs per query, `--max-turns 3`. A query passes when its owner loads, or no house skill when it has none, and no other house skill or bare copy does, in at least 2 of 3 runs. `librarian-find` is a probe beyond C72's set (deferred, ADR.md).
+Claude Code 2.1.334 (Claude Code); every skill of the three marketplaces installed through Claude Code alone (no copy in `~/.claude/skills`), Fusion from the working tree (`--plugin-dir`, the installed copy disabled for the session); 3 runs per query, `--max-turns 3`. A query passes when its owner loads, or no house skill when it has none, and no other house skill or bare copy does, in at least 2 of 3 runs. `librarian-find` is a probe beyond C72's set (deferred, ADR.md). Closed 2026-12-06 by the librarian's own trigger set (`dev/fusion/fusion-librarian/evals/results/README.md`), where the probe is `find-audit` and C72's 16 queries were re-run: 16/16 on both models.
 
 Rounds: 1 (first descriptions) Sonnet missed conv-scan; 2 (scans named) Sonnet loaded fusion-converter for intake-deck in a bucket; 3 (the inbox/ cue) all of C72's set passed; 4 (after the finish review: no `<file>` in intake's description, the bucket defined by BUCKET.md and LEDGER.md alone, `sources/` and `library/` queries outside a bucket added) below.
 

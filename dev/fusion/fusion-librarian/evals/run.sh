@@ -31,6 +31,8 @@ uv run -q make_workspace.py "$work" > /dev/null || exit 2
 mkdir "$work/runs"
 version=$(claude --version | cut -d' ' -f1)
 commit=$(git -C "$repo" rev-parse --short HEAD)
+# the description measured, even uncommitted: the SKILL.md blob
+skill=$(git -C "$repo" hash-object plugins/fusion/skills/fusion-librarian/SKILL.md | cut -c1-7)
 status=0
 mkdir -p results
 for model in ${MODELS:-claude-sonnet-5-5 claude-opus-5-5}; do
@@ -41,7 +43,7 @@ for model in ${MODELS:-claude-sonnet-5-5 claude-opus-5-5}; do
     --agent-cmd "$here/agent.sh $work $queries $model {query}" \
     --detect-regex '"name":\s*"Skill",\s*"input":\s*\{\s*"skill":\s*"(?:fusion:)?{skill}"' \
     --runs "${RUNS:-3}" --jobs "${JOBS:-6}" --timeout 300 --min-completed "${MIN_COMPLETED:-2}" \
-    --label "claude-code-$version/$model/fusion-librarian@$commit/$set_name-$round" \
+    --label "claude-code-$version/$model/fusion-librarian@$commit+skill-$skill/$set_name-$round" \
     --transcripts "$transcripts" --out "results/$name.json" < /dev/null > "$transcripts.log" 2>&1
   python3 - "results/$name.json" <<'PY'
 import json, sys

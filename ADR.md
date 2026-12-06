@@ -360,3 +360,9 @@ review item 9: task 4.1's "no behaviour change" held for every outcome, not this
   itself and loads no skill (0/3 over three rounds; Opus 3/3). It sits outside C72's set,
   and no wrong skill loads. Deferred to a librarian trigger pass measured on its own
   query set, not tuned blind from one probe.
+  Closed 2026-12-06: the librarian's own set (20 tuning queries, 6 held out, run sealed by
+  dev/sandbox.py) showed Sonnet searching alone on every find question (3 of 10 owned
+  queries missed), not on the curating ones. Stating the query gear's benefit did not move
+  it; "load it before searching or reading a bucket's files yourself" did: tuning 20/20 on
+  both models, held out 6/6, C72's boundary set still 16/16
+  (dev/fusion/fusion-librarian/evals/results/README.md).
