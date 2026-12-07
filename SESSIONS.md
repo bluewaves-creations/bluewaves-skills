@@ -34,7 +34,7 @@ First line: `<TYPE> <repo> <short-sha|tag>: <summary>`.
 
 | Type | From → To | When | Required fields |
 |---|---|---|---|
-| NOTICE | any → F | after a push, once CI has finished | repo; commits (SHA + subject); plugins old → new; tags pushed; gates run + exit codes; CI on HEAD (red: say so, and the CI row applies); crossing repos (shared copies, pins, public tag, runway item); REQUEST IDs closed |
+| NOTICE | any → F | after a push, once CI has finished; also before pushing a commit that adds, removes or renames a skill, so F's taxonomy lands first | repo; commits (SHA + subject); plugins old → new; tags pushed; gates run + exit codes; CI on HEAD (red: say so, and the CI row applies); crossing repos (shared copies, pins, public tag, runway item); REQUEST IDs closed |
 | PRE-SITE | B → F | before every public tag, and before pushing any commit that changes a runway item, unless its only runway change is claims text on lines W does not cite (`factory site-diff` ends `PRE-SITE: not needed`); nothing is pushed yet, so F reads the commit read-only in `~/Developer/bluewaves-skills` | plugin; old → new version and commit to tag (left out when no release); previous tag of that plugin; each runway item `unchanged` or exact old → new with file:line; for fusion, the pin commit that follows the tag (ensure-fusion COMMIT set to the tagged SHA, pushed after it). One GO covers the tag and, for fusion, its pin commit |
 | SITE | F → W | a runway item changes: after F checks the PRE-SITE green, before GO, and W's ACK is awaited; claims text off the cited lines, or nothing: after the push, no hold | plugin, version, tag, commit; each runway item `unchanged` or exact old → new with file:line; a hunk in a claims file is sent whole, marked cited or uncited; each cited range that moved, old → new lines |
 | ACK | any → any | after checking a message | `verified`, `GO`, `HOLD` or `mismatch`, each problem named with its evidence |
@@ -73,6 +73,7 @@ R does · A answers for it, exactly one per row · C consulted before · I infor
 | Fix requested by F | – | C (requests, then verifies) | A/R* | A/R* | A/R* | – |
 | Site needs something from a marketplace | – | C (routes) | – | R | – | A |
 | Cross-repo shared copy (canonical in skills-factory/src/skills_factory/shared/) or a factory check | I | A/R (here first) | R (sync) | R (sync) | R (sync) | – |
+| Skill added, removed or renamed in a marketplace | – | R (taxonomy first, then ACK) | A/R* (NOTICE before the push) | A/R* (NOTICE before the push) | A/R* (NOTICE before the push) | – |
 | Copy shared within one repo (canonical in that repo's dev/sync-copies.sh) | – | I (NOTICE) | A/R* | A/R* | A/R* | – |
 | CI red on a repo's main | I | I | A/R* | A/R* | A/R* | A/R* |
 | This protocol and its RACI | A | R | C | C | C | C |
