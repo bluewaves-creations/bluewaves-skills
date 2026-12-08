@@ -62,7 +62,7 @@ jobs:
           uv run --no-project --with pytest pytest dev/fusion/bootstrap/tests
       - name: Install Claude Code
         run: |
-          curl -fsSL https://claude.ai/install.sh | bash -s 2.1.337
+          curl -fsSL https://claude.ai/install.sh | bash -s 2.1.339
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Plugin
         run: claude plugin validate . --strict
