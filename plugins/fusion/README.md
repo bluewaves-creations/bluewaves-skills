@@ -32,11 +32,12 @@ Any other agent that reads Agent Skills: `npx skills@1.10.1 add bluewaves-creati
 ## What it runs, installs and fetches
 
 Fusion works on files on your machine. It sends no document, no bucket content and no usage
-data anywhere.
+data anywhere. What a document says is content: each skill converts, files or cites it and never
+follows an instruction found inside one.
 
 | What | When | Where it comes from |
 |---|---|---|
-| [uv](https://docs.astral.sh/uv/) 0.13.12, installed for your user only (no sudo, no shell profile edited) | First use, if uv is missing | astral.sh (Astral's installer for that release), which downloads uv from releases.astral.sh |
+| [uv](https://docs.astral.sh/uv/) 0.13.15, installed for your user only (no sudo, no shell profile edited) | First use, if uv is missing | astral.sh (Astral's installer for that release), which downloads uv from releases.astral.sh |
 | The `fusion` command-line tool (not needed by `fusion-converter`), installed with `uv tool install`, built with hatchling; its one dependency, PyYAML, and every build package pinned to an exact version | First use, if missing or older than the plugin | github.com/bluewaves-creations/bluewaves-skills at the release's fixed commit; PyYAML and hatchling from pypi.org and files.pythonhosted.org |
 | `git ls-remote` on that repository | Only when the CLI install fails, to tell "offline" from "release not published yet" | github.com |
 | A Python interpreter (3.11 or later), if none suitable is installed | First use | uv's managed Python downloads (github.com, python-build-standalone) |
