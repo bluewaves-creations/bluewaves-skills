@@ -2,6 +2,16 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-12 — fusion 27.0.2 and griffe-studio 27.0.1: the uv bootstrap ships
+
+The six ensure-uv.sh copies install uv 0.13.15 (8cf25f3, from skills-factory 370ac62,
+R-2026-12-12-3). They sit inside the plugins, so installed copies keep 0.13.13 until a
+release; the owner wants every plugin production grade, so both cut a patch release now
+rather than wait for their next fix. Fusion keeps its two commits (the version, then
+ensure-fusion.sh naming it). Craftsman carries no uv and stays at 27.0.1. No behaviour
+changes. Rejected: holding the bump for the next real release (installs would run a
+bootstrap older than the one tested).
+
 ## 2026-12-06 — Year versions: craftsman, fusion and griffe-studio at 27.0.0
 
 The owner's decision (2026-12-02) that plugins carry Apple-like year versions once the
