@@ -9,7 +9,7 @@
 # Shared by every bucket skill: byte-identical copies, kept so by the factory's drift gate.
 set -euo pipefail
 
-VERSION="27.0.3" # the plugin's version: released together, as tag fusion-v<VERSION>
+VERSION="27.0.4" # the plugin's version: released together, as tag fusion-v<VERSION>
 # The release's version commit: a release is two commits, the version, then this line naming it.
 COMMIT="20521d79c6231409620dae850dfe4ba59999fdbb"
 SOURCE="git+https://github.com/bluewaves-creations/bluewaves-skills@$COMMIT#subdirectory=cli/fusion"

@@ -76,7 +76,7 @@ wheels = [
 
 [[package]]
 name = "griffe-studio"
-version = "27.0.1"
+version = "27.0.2"
 source = { virtual = "." }
 dependencies = [
     { name = "fonttools" },
