@@ -25,6 +25,8 @@ Read before re-litigating anything. Newest first.
   names no file; the only remote code run is the two downloads above, both named. Answered.
 Griffe and Craftsman are not in the report. Rejected: checksumming Astral's installer here,
 since ensure-uv.sh is the factory's shared copy (proposed there instead).
+Answered by the factory's C61 (skills-factory 0c6bb54, synced here for R-2026-12-12-7):
+ensure-uv.sh runs Astral's installer only on its recorded sha256.
 
 ## 2026-12-12 — fusion 27.0.2 and griffe-studio 27.0.1: the uv bootstrap ships
 
