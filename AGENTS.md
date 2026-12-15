@@ -91,5 +91,5 @@ each batch, 2–4 tasks · attempt budget 3 → stop, ADR.md, ask · waivers lan
 | ADR.md | decisions and dead ends | any skill appends |
 | git log | narrative | typed commits, `[C-id]` tagged |
 
-[SESSIONS.md](SESSIONS.md): how the five sessions work together. A copy of skills-factory's:
+[SESSIONS.md](SESSIONS.md): how the house's sessions work together. A copy of skills-factory's:
 change it there first, then sync (`bash dev/sync-copies.sh`).

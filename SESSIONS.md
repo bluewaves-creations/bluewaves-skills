@@ -1,19 +1,25 @@
 # Sessions
 
-How the five Claude Code sessions that keep the Bluewaves and 7 Flows marketplaces work
-together. Accepted by all five on 2026-12-06 and approved by the owner. The source is
-`skills-factory/SESSIONS.md`; each marketplace holds a byte-identical copy that
-`factory check` compares, so change it only in the factory, then each session syncs.
+How the eight Claude Code sessions of the Bluewaves house work together: the factory and
+the three marketplaces, the website, and three house services. Accepted by all eight on
+2026-12-15 and approved by the owner. The source is `skills-factory/SESSIONS.md`; each
+marketplace holds a byte-identical copy that `factory check` compares, so change it only
+in the factory, then each marketplace syncs. W, D, H and S point to the source.
 
 ## Parties
-| Code | Party | Repo |
-|---|---|---|
-| O | Owner | — |
-| F | Marketplaces Factory | skills-factory |
-| 7 | 7 Flows Marketplace | 7flows-skills: one plugin, public tags `v{version}` with zips |
-| B | Bluewaves Marketplace | bluewaves-skills: craftsman, fusion, griffe-studio, public, tags `{plugin}-v{version}` |
-| P | Bluewaves Private Marketplace | bluewaves-skills-private: tags `{plugin}-v{version}` |
-| W | Bluewaves 2027 Website | bluewaves-next: its runway gate reads, on every task, B's README mottos, root README install lines, each plugin README's link to its page, LICENSE, NOTICE and SKILL.md licences on main and at the latest `{plugin}-v` tag; when a collection page changes, the facts in its docs/claims-runway.md |
+Each session knows the others by this table: what each is for, and what it holds.
+
+| Code | Party | Mission | Repo |
+|---|---|---|---|
+| O | Owner | Decides: approves specs, waivers, releases and anything outward or hard to undo | — |
+| F | Marketplaces Factory | The workshop of every marketplace: what lives where, under which name, and proof that each installs cleanly; the marketplaces' liaison to W | skills-factory |
+| 7 | 7 Flows Marketplace | The 7 Flows method for founders and the people who act, as Agent Skills | 7flows-skills: one plugin, public tags `v{version}` with zips |
+| B | Bluewaves Marketplace | Bluewaves' open skill suites: Craftsman, Fusion and Griffe Studio | bluewaves-skills: craftsman, fusion, griffe-studio, public, tags `{plugin}-v{version}` |
+| P | Bluewaves Private Marketplace | The house's own working skills: image, video, film, audio, character, web, research, publishing, brands and house style | bluewaves-skills-private: tags `{plugin}-v{version}` |
+| W | Bluewaves 2027 Website | bluewaves.boutique, rebuilt as the front of a couture house of craft | bluewaves-next: its runway gate reads, on every task, B's README mottos, root README install lines, each plugin README's link to its page, LICENSE, NOTICE and SKILL.md licences on main and at the latest `{plugin}-v` tag; when a collection page changes, the facts in its docs/claims-runway.md |
+| D | Dawn Patrol V2 | Where Bluewaves and its clients exchange work: one portal per client company, its MCP agent door, its `dawn` CLI and its own skill; inherits W's brand kit | dawnpatrol |
+| H | House Heartbeat | The house at work, live, at house.bluewaves.boutique: the teams, their Gizmos and their production hours, read from every team's commits; house-mail and its monitoring, once O starts them | atelier-heartbeat |
+| S | Resend Shield | Lets only verified, allowlisted senders into the Bluewaves Resend inboxes; owns the `verified` label and the house-mail contract (its docs/topology.md §6) | resend-shield |
 
 ## Rules
 1. Git is the record. Every message names a commit SHA or tag; the receiver checks git,
@@ -25,28 +31,39 @@ together. Accepted by all five on 2026-12-06 and approved by the owner. The sour
    in the session that acts.
 4. Delivered is not read. If an expected reply is missing, read git; never resend blind.
    A message held or refused goes to O, never around O.
-5. F is the single liaison between the marketplaces and W, unless O says otherwise.
+5. F is the single liaison between the marketplaces and W, unless O says otherwise. The
+   house services talk directly to the party they share an interface with (S and H: the
+   house-mail contract; W and D: the brand kit) and to F only to ask for a marketplace or
+   factory change.
 6. A decision waiting on O stays in the repo's ledgers and is raised to O in that repo's
    session; it becomes a BLOCKER only when it stops a release or a REQUEST.
+7. Message only a party that must act or check (a change it inherits, a defect found in its
+   work); nothing goes out only to keep others informed.
+   One reply closes a message. A repo read by others (H reads every team's commits) is
+   read through git, never asked.
+8. No secret in a message. No live call, deploy, or label, webhook or DNS change on another
+   session's behalf: the session that would do it asks O.
 
 ## Messages
 First line: `<TYPE> <repo> <short-sha|tag>: <summary>`.
 
 | Type | From → To | When | Required fields |
 |---|---|---|---|
-| NOTICE | any → F | after a push, once CI has finished; also before pushing a commit that adds, removes or renames a skill, so F's taxonomy lands first | repo; commits (SHA + subject); plugins old → new; tags pushed; gates run + exit codes; CI on HEAD (red: say so, and the CI row applies); crossing repos (shared copies, pins, public tag, runway item); REQUEST IDs closed |
+| NOTICE | 7, B, P, W → F | after a push, once CI has finished; also before pushing a commit that adds, removes or renames a skill, so F's taxonomy lands first | repo; commits (SHA + subject); plugins old → new; tags pushed; gates run + exit codes; CI on HEAD (red: say so, and the CI row applies); crossing repos (shared copies, pins, public tag, runway item); REQUEST IDs closed |
+| NOTICE | owner of a shared interface → its consumers | a change to the interface, once O has approved it and it is pushed; a push that changes no shared interface is no message | repo; commits (SHA + subject); the interface, old → new with file:line; the commit recording O's approval; what each consumer must change, and by when; REQUEST IDs closed |
 | PRE-SITE | B → F | before every public tag, and before pushing any commit that changes a runway item, unless its only runway change is claims text on lines W does not cite (`factory site-diff` ends `PRE-SITE: not needed`); nothing is pushed yet, so F reads the commit read-only in `~/Developer/bluewaves-skills` | plugin; old → new version and commit to tag (left out when no release); previous tag of that plugin; each runway item `unchanged` or exact old → new with file:line; for fusion, the pin commit that follows the tag (ensure-fusion COMMIT set to the tagged SHA, pushed after it). One GO covers the tag and, for fusion, its pin commit |
 | SITE | F → W | a runway item changes: after F checks the PRE-SITE green, before GO, and W's ACK is awaited; claims text off the cited lines, or nothing: after the push, no hold | plugin, version, tag, commit; each runway item `unchanged` or exact old → new with file:line; a hunk in a claims file is sent whole, marked cited or uncited; each cited range that moved, old → new lines |
 | ACK | any → any | after checking a message | `verified`, `GO`, `HOLD` or `mismatch`, each problem named with its evidence |
-| REQUEST | F → any, W → F | a fix or change is needed; the sender first reads the target repo | ID `R-YYYY-MM-DD-n`; repo; what must become true, and every line of the repo it makes false; evidence; urgency; the commit recording O's approval, when it rests on one. The first line says `touches AGENTS.md` when it does: the session raises that with O before starting |
-| BLOCKER | any → F and O | stuck: red main, refused permission, attempt budget spent | repo; what is blocked; evidence; what is needed from whom |
+| REQUEST | any → a repo's own session (W, D, H, S → F for the marketplaces) | a fix or change is needed; the sender first reads the target repo | ID `R-YYYY-MM-DD-n` from F, `R-YYYY-MM-DD-<code>-n` from any other sender (`R-2026-12-15-S-1`); repo; what must become true, and every line of the repo it makes false; evidence; urgency; the commit recording O's approval, when it rests on one. The first line says `touches AGENTS.md` when it does: the session raises that with O before starting |
+| BLOCKER | 7, B, P, W → F and O; D, H, S → O, and F only when a marketplace or W is stopped | stuck: red main, refused permission, attempt budget spent | repo; what is blocked; evidence; what is needed from whom |
 
 A REQUEST closes when a NOTICE cites its ID, or when a reply names the ID with ACCEPT,
 COUNTER or DECLINE and its reason when no commit follows. The commit that does the work
 cites the ID in brackets, `[R-2026-12-06-5]` or `[C48, R-2026-12-06-5]`: that is what
 `factory notice` reads as closed; a bare mention names a request, it does not close it. F keeps them in
 `skills-factory/REQUESTS.md` (never copied: it changes with every request) and asks again
-by ID when a later NOTICE from that repo leaves one open.
+by ID when a later NOTICE from that repo leaves one open. A REQUEST F neither sends nor
+receives is kept by its receiver, in its own ledgers.
 
 W's cited lines: after each claims re-read, W sends F a NOTICE listing each file and line
 range of B its pages cite, numbered at a named bluewaves-skills commit, with its own commit. F writes them to
@@ -77,6 +94,19 @@ R does · A answers for it, exactly one per row · C consulted before · I infor
 | Copy shared within one repo (canonical in that repo's dev/sync-copies.sh) | – | I (NOTICE) | A/R* | A/R* | A/R* | – |
 | CI red on a repo's main | I | I | A/R* | A/R* | A/R* | A/R* |
 | This protocol and its RACI | A | R | C | C | C | C |
+
+The house services, D, H and S, answer for their own repos as the marketplaces do (feature
+work, gates, CI, spec and anything outward: O is A). Between them and the others (the
+ElevenLabs voice agent Mademoiselle Gizmo reads the doors too; it is not a session, and S
+checks its tools against §6 whenever the contract changes):
+
+| Activity | O | F | W | D | H | S |
+|---|---|---|---|---|---|---|
+| House-mail contract changed (S's topology §6) | A (approves) | – | – | – | R (adopts, ACK) | R* (NOTICE) |
+| House-mail reading the doors, once built | I | – | – | – | A/R* | C |
+| Brand kit, a guideline, or a design, layout or testing lesson the portal inherits (bluewaves-next/brand; lessons once per spec finish, no reply) | A (approves) | – | R* (NOTICE once pushed) | R (adopts: kit label, or a spec delta for O; ACK) | – | – |
+| A factory or marketplace change a house service needs | I | A/R (does a factory change; a marketplace change it sends on as its own REQUEST, under "Fix requested by F") | – | R (asks) | R (asks) | R (asks) |
+| Stuck: red main, refused permission, budget spent | I (BLOCKER) | – (I when a marketplace or W is stopped) | – | A/R* | A/R* | A/R* |
 
 A copy moves from one repo to cross-repo only when two repos need it: F is A for the move,
 the owning session C; the canonical moves to skills-factory/shared and the old canonical
