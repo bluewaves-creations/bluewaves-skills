@@ -47,12 +47,11 @@ Each session knows the others by this table: what each is for, and what it holds
    the whole of `couturiers@` hourly. A thread addressed to 7, B, P, W or D gets that
    session one message from F asking it to check its mail; it then reads and claims its own
    thread. Otherwise a session checks only when O says "check the mail".
-10. A wait on O is gathered, never repeated. A session that has waited 30 minutes for O's
-   answer sends F one line, `BLOCKER <repo> <sha>: held on O, <what>, asked at <time>`; a
-   REQUEST with no reply for 24 hours goes the same way, never resent. F mails O one
-   BLOCKER by house mail (`to: bertrand`) gathering everything held, and a new one only
-   when the list changes. O's yes still comes only in the session that acts: the mail
-   only tells O something waits.
+10. A wait on O goes to O by mail, once. A session that has waited 30 minutes for O's
+   answer mails O one BLOCKER from its own house-mail name (`to: bertrand`), and a new one
+   only when what it holds changes; a REQUEST with no reply for 24 hours goes the same way,
+   never resent. O's yes still comes only in the session that acts: the mail only tells O
+   something waits.
 
 ## Messages
 First line: `<TYPE> <repo> <short-sha|tag>: <summary>`.
