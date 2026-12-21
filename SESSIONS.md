@@ -43,6 +43,16 @@ Each session knows the others by this table: what each is for, and what it holds
    read through git, never asked.
 8. No secret in a message. No live call, deploy, or label, webhook or DNS change on another
    session's behalf: the session that would do it asks O.
+9. One poller per house-mail door. Only the door's contact keeps a schedule on it: F polls
+   the whole of `couturiers@` hourly. A thread addressed to 7, B, P, W or D gets that
+   session one message from F asking it to check its mail; it then reads and claims its own
+   thread. Otherwise a session checks only when O says "check the mail".
+10. A wait on O is gathered, never repeated. A session that has waited 30 minutes for O's
+   answer sends F one line, `BLOCKER <repo> <sha>: held on O, <what>, asked at <time>`; a
+   REQUEST with no reply for 24 hours goes the same way, never resent. F mails O one
+   BLOCKER by house mail (`to: bertrand`) gathering everything held, and a new one only
+   when the list changes. O's yes still comes only in the session that acts: the mail
+   only tells O something waits.
 
 ## Messages
 First line: `<TYPE> <repo> <short-sha|tag>: <summary>`.
