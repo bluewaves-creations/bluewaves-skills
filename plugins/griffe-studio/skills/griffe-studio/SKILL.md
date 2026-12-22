@@ -172,7 +172,7 @@ To make a brand (colours, typefaces, logo, what it allows), read `docs/brands.md
 
   ```bash
   python3 -m venv .venv
-  .venv/bin/pip install typst==0.15.2 pymupdf==1.28.2 pillow==13.0.0 fonttools==4.69.1 pyyaml==6.0.4 markdown-it-py==4.3.0 mdit-py-plugins==0.7.0
+  .venv/bin/pip install typst==0.15.2 pymupdf==1.28.2 pillow==13.0.0 fonttools==4.69.1 pyyaml==6.0.5 markdown-it-py==4.4.0 mdit-py-plugins==0.8.0
   .venv/bin/python core/build.py <folder>/document.md
   ```
 

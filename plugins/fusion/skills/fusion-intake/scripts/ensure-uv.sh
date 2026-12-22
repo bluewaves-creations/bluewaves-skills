@@ -9,10 +9,10 @@ set -euo pipefail
 
 # A fixed release, not "latest": what a user's machine runs is what was reviewed. Raised with
 # every uv release the house moves to (one edit here, then each repo's dev/sync-copies.sh).
-UV_VERSION="0.13.15"
+UV_VERSION="0.14.0"
 # The sha256 of Astral's installer for that release, as the factory fetched it: a different
 # file under the same URL is never run. The installer then checks each uv archive itself.
-UV_INSTALLER_SHA256="5a0906a450d34d1fe2a5436538ca85129d0bd906a358aad064e0a4936ea4c277"
+UV_INSTALLER_SHA256="1cf969be5fcc047c827961e3d01261692caa370a456a3c422cdb1e8baed247f3"
 INSTALLER_URL="https://astral.sh/uv/$UV_VERSION/install.sh"
 # Shown to a person who installs it themselves: fetched first, then run, as this script does.
 INSTALL_COMMAND="curl -LsSf $INSTALLER_URL -o uv-install.sh && sh uv-install.sh"
