@@ -133,6 +133,7 @@ One invariant runs through the tests: **whatever the validator accepts, the buil
 - **Brand contract** (`test_brand.py`): every brand's colour pairs.
 - **Label line breaks** (`test_balance.py`): the break chooser for drawn labels on fixed widths (even lines, a last line no longer than the one above, a comma preferred near a tie).
 - **Charts and diagrams** (`test_figures.py`): every chart type and diagram form at its smallest and largest, in every format and slot, labels inside their frames and on the scale.
+- **Tables and ready-made drawings** (`test_documents.py`): a table of text columns in running text, and a ready-made SVG in every place a drawing may stand, built without a stop; one off the palette stopped by name.
 - **Every example, built strictly** (`build_all.sh`): every format of every example and both page libraries, every gate, no copy note.
 - **Measured criteria, never worse** (`test_measures.py`): the measured criteria on every built example and library, against a baseline that only moves down.
 - **The tools see planted faults** (`test_faults.py`): one fault of each kind planted in two clean pages; each must be reported under its own id, and nothing else.

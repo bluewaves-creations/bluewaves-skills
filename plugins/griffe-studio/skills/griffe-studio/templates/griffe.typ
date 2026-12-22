@@ -247,6 +247,8 @@
   if hung { v(-pic.at("top", default: 0) * 1mm) }
   image(pic.src, width: if width == auto { pic.w * 1mm } else { width }, alt: if alt == "" { none } else { alt })
 }
+// a drawing beside text fills its place, which it was drawn for; a ready-made one keeps the size it was given
+#let exhibit-picture(pic, alt) = picture(pic, alt, width: if "ready" in pic { auto } else { 100% })
 // the brand's logo at the width its rules give it (brand.yaml, logo): the supplied file, never redrawn
 #let logo(pic) = image(pic.src, width: calc.max(pic.w * 1mm, if pic.cols != none { span(pic.cols) } else { 0mm }), alt: B.name)
 #let photo(p, alt, w, h) = box(width: w, height: h, clip: true, image(p.src, width: w, height: h, fit: "cover", alt: if alt == "" { none } else { alt }))
@@ -636,7 +638,7 @@
   })
   let exhibit = if p.pic != none {
     item({
-      picture(p.pic, p.alt, width: 100%)
+      exhibit-picture(p.pic, p.alt)
       if p.caption != "" { v(0.75 * u); tx("small", p.caption) }
       if p.source != "" { v(0.4 * u); tx("caption", p.source, fill: c.muted) }
     })
@@ -745,10 +747,19 @@
 // a slide's point: its text on the left, its exhibit on the right; without an exhibit the text takes eight columns
 #let text-page(p) = design(lab: p.label, title: p.title, {
   at(0, hang, fits(block(width: span(if p.pic != none { 6 } else { 8 }) - gut, ty("body", runs(p.text)))))
-  if p.pic != none { at(7, hang, fits(block(width: span(5), { picture(p.pic, p.alt, width: 100%); if p.caption != "" { v(0.75 * u); tx("small", p.caption, fill: c.muted) } }))) }
+  if p.pic != none { at(7, hang, fits(block(width: span(5), { exhibit-picture(p.pic, p.alt); if p.caption != "" { v(0.75 * u); tx("small", p.caption, fill: c.muted) } }))) }
 })
 
 // ---------------------------------------------------------------- flow pages
+
+// a table's columns, on its own page or in running text: the text columns share the room the figures leave. A column of
+// figures is as wide as its widest figure, or as the longest word of its name: the name wraps over it. `lead`: in a
+// table of figures alone, the first column takes what is left, so the table still fills its measure
+#let table-columns(cols, rows, numeric, role, lead: false) = {
+  let wide(i) = calc.max(..rows.map(r => measure(ty(role, tabular: true, r.at(i, default: ""))).width),
+                         ..upper(cols.at(i)).split(" ").map(x => measure(ty("caption", caps: true, x)).width)) + 0.05pt
+  range(cols.len()).map(i => if numeric.at(i) and not (lead and i == 0 and numeric.all(x => x)) { wide(i) } else { 1fr })
+}
 
 // Running text: Typst sets it, on a flowing page whose column starts on a column line. Every gap between two blocks
 // is a number of reading lines, so the baselines keep one pitch down the page
@@ -789,9 +800,9 @@
       if prev != "head" { v(2 * line-h - cap("caption"), weak: true) }
       let n = b.head.len()
       // a table runs over as many pages as it takes: it breaks between rows, and its head stands again on each page
-      grid(columns: (1fr,) + (auto,) * (n - 1), column-gutter: 2 * gut, align: (x, y) => if b.numeric.at(x) { right } else { left },
+      context grid(columns: table-columns(b.head, b.rows, b.numeric, "body", lead: true), column-gutter: 2 * gut, align: (x, y) => if b.numeric.at(x) { right } else { left },
         inset: (x: 0pt, y: (line-h - cap-b) / 2),
-        grid.header(..b.head.map(x => label(fill: c.muted, x)), grid.hline(stroke: strong-rule)),
+        grid.header(..b.head.map(x => wlabel(fill: c.muted, x)), grid.hline(stroke: strong-rule)),
         ..b.rows.map(r => (r.map(x => block(breakable: false, ty("body", tabular: true, x))), grid.hline(stroke: hair))).flatten())
     } else if b.t == "terms" {
       // a glossary: a row a term, its meaning beside it on paper and under it on a phone
@@ -1069,11 +1080,8 @@
 // a table: a text column takes the room the figures leave, a column of figures takes its own width and aligns right.
 // It runs over as many pages as it has rows, its head on each. On a phone a table of many columns becomes cards
 #let table-grid(cols, rows, numeric, role) = context {
-  // a column of figures is as wide as its widest figure, or as the longest word of its name: the name wraps over it
-  let wide(i) = calc.max(..rows.map(r => measure(ty(role, tabular: true, r.at(i, default: ""))).width),
-                         ..upper(cols.at(i)).split(" ").map(x => measure(ty("caption", caps: true, x)).width)) + 0.5pt
   grid(
-    columns: cols.enumerate().map(((i, x)) => if numeric.at(i) { wide(i) } else { 1fr }), column-gutter: gut,
+    columns: table-columns(cols, rows, numeric, role), column-gutter: gut,
     align: (x, y) => if numeric.at(x) { right } else { left },
     grid.header(..cols.map(x => pad(bottom: 0.5 * u, wlabel(x, fill: c.muted))), grid.hline(stroke: strong-rule)),   // the head's first line on the hang line: no room over it
     ..rows.map(r => (r.enumerate().map(((i, x)) => block(breakable: false, inset: (y: 0.6 * u), if numeric.at(i) { ty(role, tabular: true, x) } else { tx(role, x, tabular: true) })), grid.hline(stroke: hair))).flatten())

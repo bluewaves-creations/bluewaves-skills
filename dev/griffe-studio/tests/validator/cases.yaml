@@ -454,3 +454,46 @@
     ```
   message: "`title` ends on `,`"
   fix: finish the phrase
+
+- name: an svg where a photograph goes
+  doc: |
+    ```griffe divider
+    variant: image
+    title: What we found
+    image: assets/drawing.svg
+    alt: Two areas side by side, the first one dark
+    ```
+  message: is a drawing, and this page sets a photograph
+  fix: put the drawing on a figure page
+
+- name: an svg that cannot be read
+  doc: |
+    ```griffe figure
+    variant: single
+    title: One owner closes a decision sooner
+    image: assets/broken.svg
+    alt: Two areas side by side, the first one dark
+    ```
+  message: is not an SVG that can be placed
+  fix: export it again
+
+- name: an svg without a size
+  doc: |
+    ```griffe figure
+    variant: single
+    title: One owner closes a decision sooner
+    image: assets/sizeless.svg
+    alt: Two areas side by side, the first one dark
+    ```
+  message: has no viewBox
+  fix: export it again
+
+- name: a ready-made svg on a figure page
+  ok: true
+  doc: |
+    ```griffe figure
+    variant: single
+    title: One owner closes a decision sooner
+    image: assets/drawing.svg
+    alt: Two areas side by side, the first one dark
+    ```

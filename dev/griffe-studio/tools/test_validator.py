@@ -34,6 +34,9 @@ def assets(d):
     w("lit-b.yaml", "type: bar\nitems:\n  - { label: Depot, value: 11, highlight: true }\n  - { label: Office, value: 8 }\n")
     w("cycle-notes.yaml", "diagram: cycle\nsteps:\n  - { label: Try, note: Two weeks }\n  - { label: Measure }\n  - { label: Adjust }\n")
     w("tall.yaml", "type: bar\nitems:\n" + "".join(f"  - {{ label: Each responsible owner writes one short note, value: {i + 3} }}\n" for i in range(12)))
+    w("drawing.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="9" height="10" fill="#28282D"/></svg>')
+    w("broken.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect')
+    w("sizeless.svg", '<svg xmlns="http://www.w3.org/2000/svg"><rect width="9" height="10" fill="#28282D"/></svg>')
     w("bad-diagram.yaml", "diagram: flow\nsteps:\n" + "".join(f"  - {{ label: Step {i} }}\n" for i in range(1, 10)))
 
 

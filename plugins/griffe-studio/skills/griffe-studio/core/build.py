@@ -16,7 +16,7 @@ What this file does, and nothing else:
      it, a photograph too small for its frame, and any audit error; each message names the page and what to change.
      A text that cannot set clean in its column is a copy note: the build finishes, and --strict stops on it too.
 """
-import json, math, os, re, sys, time
+import json, math, os, re, shutil, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -245,7 +245,21 @@ class Pictures:
             open(dst, "w", encoding="utf-8").write(svg); self.drawn(rel, svg, dst)
             w, h = (float(x) for x in re.search(r'width="([\d.]+)mm" height="([\d.]+)mm"', svg).groups())
             return {"src": self.rel(dst), "w": w, "h": h, "top": ink_top(dst, metrics.font(brands.load(self.name).file("text")).cap)}
+        if rel.lower().endswith(".svg"): return self.ready(rel, base, slot, room or height)
         return self.photo(rel)
+
+    def ready(self, rel, base, slot, room):
+        """a ready-made drawing, placed as it was drawn: at the size it gives in mm when its place holds that, else as
+        large as its place. Its colours and its type sizes are its author's; the audit holds them to the brand"""
+        src = os.path.join(self.src, rel); w, h, printed = document.svg_size(src)
+        room = room or scale.field(self.fmt) * (0.5 if slot == "exhibit" and self.fmt != "s169" else 1)   # on paper an exhibit stands under its text
+        k = min(charts.slot_width(self.fmt, slot) / w, room / h)
+        if printed: k = min(k, 1)
+        dst = os.path.join(self.out, "assets", f"{base}-ready.svg"); shutil.copyfile(src, dst)
+        import pymupdf
+        own = pymupdf.open(dst)[0].rect.width * 25.4 / 72   # ink_top measures at the size the reader gives the file
+        return {"src": self.rel(dst), "w": round(w * k, 2), "h": round(h * k, 2), "ready": True,
+                "top": round(ink_top(dst, metrics.font(brands.load(self.name).file("text")).cap) * w * k / own, 2)}
 
     def photo(self, rel, width_mm=None):
         base = os.path.splitext(os.path.basename(rel))[0]
@@ -304,7 +318,7 @@ def pages(front, items, pics, fmt):
     sd = scale_data(fmt); MM = 72 / 25.4; u = sd["unit"] / MM
     inner = sd["width"] - 2 * sd["margin"]; field = sd["height"] - sd["hang"] - sd["bottom"]   # the type area's width and the room under a head (mm)
     line = lambda role: sd["sizes"][role] * sd["lh"][role] / MM
-    is_chart = lambda rel: rel.lower().endswith((".yaml", ".yml"))
+    is_drawing = lambda rel: rel.lower().endswith((".yaml", ".yml", ".svg"))
     sections = [{"n": f"{i + 1:02d}", "title": tie(x.data["title"]), "lead": tie(x.data.get("lead", ""))}
                 for i, x in enumerate(x for x in items if not isinstance(x, document.Flow) and x.type == "divider")]
     out, dividers = [], 0
@@ -336,7 +350,7 @@ def pages(front, items, pics, fmt):
         elif k == "figure":
             src = (line("caption") + 0.75 * u) if d.get("source") else 0          # the source line under the drawing, and the space above it
             def one(rel, slot, room, width=inner):
-                if not is_chart(rel): return framed(pics, pics.photo(rel), fmt, width, room)
+                if not is_drawing(rel): return framed(pics, pics.photo(rel), fmt, width, room)
                 return pics.draw(rel, slot, height=room) if slide else pics.draw(rel, slot, height=room if slot == "full" and d.get("variant") == "pair" else None, room=room)
             if d.get("variant") == "pair":
                 cap = 2 * line("small") + 0.75 * u                                 # a caption of two lines under each

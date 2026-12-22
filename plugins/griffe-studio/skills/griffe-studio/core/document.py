@@ -9,6 +9,7 @@ A document is one markdown file:
 anything worth saying is an error, so an agent never has to judge whether to act on it.
 """
 import difflib, json, os, re, sys
+from xml.etree import ElementTree
 import yaml
 from markdown_it import MarkdownIt
 from mdit_py_plugins.footnote import footnote_plugin
@@ -433,13 +434,36 @@ def check_image(v, where, ctx, issues, line, page):
         if not b.can["photography"]:   # the brand's own rule, said before anything is built
             issues.append(Issue(line, page, f"`{where}`: the {b.cfg.get('name', b.name)} brand sets no photographs",
                                 "remove the photograph" + (", or use another page kind" if page in ("image", "feature") else "") + "; a chart or a diagram says it in this brand")); return
-    if page in PHOTO_PAGES and ext != ".svg":
+    if ext == ".svg":
+        if page in PHOTO_PAGES:
+            issues.append(Issue(line, page, f"`{where}`: {v} is a drawing, and this page sets a photograph", "put the drawing on a figure page, or give a jpg or a png here")); return
+        try: svg_size(p)
+        except ValueError as e: issues.append(Issue(line, page, f"`{where}`: {v} {e}", "export it again as a plain SVG with a viewBox"))
+        return
+    if page in PHOTO_PAGES:
         from PIL import Image
         w, h = Image.open(p).size; r = w / h
         name, best = min(RATIOS.items(), key=lambda kv: abs(kv[1] - r) / kv[1])
         if abs(best - r) / best > .01:
             issues.append(Issue(line, page, f"`{where}` is {w}×{h} ({r:.3f}); photographs use 3:2, 4:5, 1:1, 16:9 or 3:4",
                                 f"crop it to {name}"))
+
+
+SVG_MM = {"mm": 1, "cm": 10, "in": 25.4, "pt": 25.4 / 72}
+
+def svg_size(path):
+    """(width, height, printed) of a ready-made SVG: in mm, printed True, when it gives its size in mm, cm, in or pt;
+    else the two sides of its viewBox, printed False. ValueError says what the file lacks"""
+    try: root = ElementTree.parse(path).getroot()
+    except (ElementTree.ParseError, UnicodeDecodeError, LookupError) as e: raise ValueError(f"is not an SVG that can be placed ({e})")
+    if root.tag != "{http://www.w3.org/2000/svg}svg": raise ValueError("is not an SVG that can be placed (its root is not an <svg> in the SVG namespace)")
+    sides = [re.fullmatch(r"\s*([\d.]+)\s*([a-z]*)\s*", root.get(k, "")) for k in ("width", "height")]
+    if all(m and m[2] in SVG_MM and float(m[1]) > 0 for m in sides): return *(float(m[1]) * SVG_MM[m[2]] for m in sides), True
+    try: w, h = (float(x) for x in re.split(r"[\s,]+", root.get("viewBox", "").strip())[2:])
+    except ValueError: w = h = 0
+    if w > 0 and h > 0: return w, h, False
+    if all(m and m[2] in ("", "px") and float(m[1]) > 0 for m in sides): return float(sides[0][1]), float(sides[1][1]), False
+    raise ValueError("has no viewBox and no size, so its shape is not known")
 
 
 # ---------------------------------------------------------------- body text

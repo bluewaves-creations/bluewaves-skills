@@ -21,6 +21,7 @@ SUITES = [
     ("label line breaks", PY + ["tools/test_balance.py"], False),
     ("charts and diagrams", PY + ["tools/test_figures.py"], False),
     ("the tools see planted faults", PY + ["tools/test_faults.py"], False),
+    ("tables and ready-made drawings, built", PY + ["tools/test_documents.py"], False),
     ("the package, the neutral brand alone", PY + ["tools/test_package.py"], False),
     ("every example, built strictly", ["bash", "tools/build_all.sh"], True),
     ("measured criteria, never worse", PY + ["tools/test_measures.py"], True),
