@@ -2,6 +2,18 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-22 — Griffe: a ready-made SVG is held to the design standard [R-2026-12-22-1]
+
+The guide promised ready-made SVGs and the build crashed on them. They are now placed as
+drawn, and the audit judges them as it judges the page: colours from the palette (C2), type
+on the scale (T1). One sized in mm prints at that size when its place holds it, which is how
+its labels land on the scale; any other fills its place.
+A photograph in running text crashed too. It is framed as on a figure page, and the validator
+now asks for the five ratios wherever a photograph stands, as the audit (I1) always did.
+Rejected: letting a ready-made SVG keep colours or sizes off the standard (a change to C2 and
+T1, the owner's to make); refusing SVGs (the guide, the validator and the examples name them).
+Not built: a 4×4 risk map (R-2026-12-22-2), withdrawn on the owner's ruling, "not now".
+
 ## 2026-12-12 — fusion-intake's Agent Trust Hub audit: HIGH, answered [R-2026-12-12-5]
 
 `npx skills update` showed fusion-intake as "Gen Agent Trust Hub · FAIL · HIGH" (audited
