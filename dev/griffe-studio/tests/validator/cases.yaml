@@ -497,3 +497,9 @@
     image: assets/drawing.svg
     alt: Two areas side by side, the first one dark
     ```
+
+- name: a photograph off the ratios in running text
+  doc: |
+    ![The harbour before the morning meeting](assets/odd.jpg)
+  message: photographs use 3:2, 4:5, 1:1, 16:9 or 3:4
+  fix: crop it to

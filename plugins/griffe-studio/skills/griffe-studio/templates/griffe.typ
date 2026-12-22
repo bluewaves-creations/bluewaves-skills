@@ -252,6 +252,8 @@
 // the brand's logo at the width its rules give it (brand.yaml, logo): the supplied file, never redrawn
 #let logo(pic) = image(pic.src, width: calc.max(pic.w * 1mm, if pic.cols != none { span(pic.cols) } else { 0mm }), alt: B.name)
 #let photo(p, alt, w, h) = box(width: w, height: h, clip: true, image(p.src, width: w, height: h, fit: "cover", alt: if alt == "" { none } else { alt }))
+// a figure: a photograph in the frame made for it, or a drawing
+#let show-pic(f, hung: false) = if "ratio" in f.pic { photo(f.pic, f.alt, f.pic.w * 1mm, f.pic.h * 1mm) } else { picture(f.pic, f.alt, hung: hung) }
 
 // ---------------------------------------------------------------- pages
 
@@ -821,7 +823,7 @@
       // the next page and the text after it comes up to fill this one: the figure asks where it stands on the page
       // and measures itself
       let fig = item({
-        picture(b.pic, b.alt)
+        show-pic(b)
         v(0.75 * u)
         ty("small", filled(b.caption))
         if b.source != "" { v(pitch("caption") - cap("caption")); ty("caption", fill: c.muted, filled(b.source)) }
@@ -1009,7 +1011,6 @@
 // on a page). Each was drawn or framed for the room it has here
 #let figure-page(p) = {
   let src = if p.source != "" { v(0.75 * u); tx("caption", T.source + ": " + p.source, fill: c.muted) }
-  let show-pic(f, hung: false) = if "ratio" in f.pic { photo(f.pic, f.alt, f.pic.w * 1mm, f.pic.h * 1mm) } else { picture(f.pic, f.alt, hung: hung) }
   // a pair on a phone: one drawing a page when both do not fit one
   if pocket and p.variant == "pair" {
     flowing(lab: p.label, title: p.title, paged(gap: 1.5 * u, p.figures.enumerate().map(((i, f)) => item({

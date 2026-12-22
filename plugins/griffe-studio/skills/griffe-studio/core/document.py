@@ -440,13 +440,13 @@ def check_image(v, where, ctx, issues, line, page):
         try: svg_size(p)
         except ValueError as e: issues.append(Issue(line, page, f"`{where}`: {v} {e}", "export it again as a plain SVG with a viewBox"))
         return
-    if page in PHOTO_PAGES:
-        from PIL import Image
-        w, h = Image.open(p).size; r = w / h
-        name, best = min(RATIOS.items(), key=lambda kv: abs(kv[1] - r) / kv[1])
-        if abs(best - r) / best > .01:
-            issues.append(Issue(line, page, f"`{where}` is {w}×{h} ({r:.3f}); photographs use 3:2, 4:5, 1:1, 16:9 or 3:4",
-                                f"crop it to {name}"))
+    # wherever it stands: the audit holds every photograph to the five ratios
+    from PIL import Image
+    w, h = Image.open(p).size; r = w / h
+    name, best = min(RATIOS.items(), key=lambda kv: abs(kv[1] - r) / kv[1])
+    if abs(best - r) / best > .01:
+        issues.append(Issue(line, page, f"`{where}` is {w}×{h} ({r:.3f}); photographs use 3:2, 4:5, 1:1, 16:9 or 3:4",
+                            f"crop it to {name}"))
 
 
 SVG_MM = {"mm": 1, "cm": 10, "in": 25.4, "pt": 25.4 / 72}

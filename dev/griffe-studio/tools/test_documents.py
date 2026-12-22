@@ -3,7 +3,7 @@
     uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_documents.py
 
 Small documents, each around one thing an author may write that no example shows: a table of text columns in running
-text, and a ready-made SVG in every place a drawing may stand. The validator must pass each, and the build must set
+text, a photograph there, and a ready-made SVG in every place a drawing may stand. The validator must pass each, and the build must set
 it without a stop; an SVG that breaks the design standard must stop the build by name, never crash it.
 """
 import os, re, sys, tempfile
@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from where import SKILL
 sys.path.insert(0, os.path.join(SKILL, "core"))
 import pymupdf
+from PIL import Image
 import build, document
 
 FRONT = "---\ngriffe: 1\ntemplate: {t}\nbrand: neutral\nformats: [{f}]\nlang: en\ntitle: One owner for each decision\nclient: Northwind\ndate: 2026-11-20\n---\n\n"
@@ -58,6 +59,13 @@ def run():
             n += 1
             for r in doc(os.path.join(tmp, "t"), name, "report", "a4, letter, pocket", PARA + table + PARA):
                 if r["stops"]: fails.append(f"{name}, {r['fmt']}: {r['stops'][0]}")
+        # a photograph in running text, wide and tall: framed at its ratio, toned, its caption under it
+        for shape, size in (("wide", (1800, 1200)), ("tall", (1200, 1500))):
+            n += 1; d = os.path.join(tmp, "p"); os.makedirs(os.path.join(d, "assets"), exist_ok=True)
+            Image.linear_gradient("L").resize(size).convert("RGB").save(os.path.join(d, "assets", "own.jpg"))
+            for r in doc(d, f"photograph inline, {shape}", "report", "a4, letter, pocket", INLINE.replace("own.svg", "own.jpg")):
+                if r["stops"]: fails.append(f"photograph inline, {shape}, {r['fmt']}: {r['stops'][0]}")
+                if not any(p.get_image_info() for p in pymupdf.open(r["pdf"])): fails.append(f"photograph inline, {shape}, {r['fmt']}: it is not on the page")
         # places: where a drawing stands, the formats that have it, and the size its label is set in there
         for place, body, fmt, pt in [("inline", INLINE, f, p) for f, p in (("a4", 8), ("letter", 8), ("pocket", 9))] \
                 + [("figure", FIG, f, p) for f, p in (("a4", 8), ("pocket", 9), ("s169", 24))] \

@@ -246,6 +246,7 @@ class Pictures:
             w, h = (float(x) for x in re.search(r'width="([\d.]+)mm" height="([\d.]+)mm"', svg).groups())
             return {"src": self.rel(dst), "w": w, "h": h, "top": ink_top(dst, metrics.font(brands.load(self.name).file("text")).cap)}
         if rel.lower().endswith(".svg"): return self.ready(rel, base, slot, room or height)
+        if slot == "column": return framed(self, self.photo(rel), self.fmt, charts.slot_width(self.fmt, slot), scale.field(self.fmt))   # in running text
         return self.photo(rel)
 
     def ready(self, rel, base, slot, room):

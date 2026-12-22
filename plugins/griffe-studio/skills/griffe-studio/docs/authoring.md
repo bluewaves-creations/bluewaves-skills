@@ -170,7 +170,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
 
 ## Images
 
-- **Photographs** (on `cover`, `divider`, `image`, `feature`, `profiles`) use one of five ratios: 3:2, 4:5, 1:1, 16:9 or 3:4, within 1%. When a photograph does not fit, crop it, never stretch it. The validator names the nearest ratio. A crop with Pillow, run through uv:
+- **Photographs** (on `cover`, `divider`, `image`, `feature`, `profiles`, or as a figure) use one of five ratios: 3:2, 4:5, 1:1, 16:9 or 3:4, within 1%. When a photograph does not fit, crop it, never stretch it. The validator names the nearest ratio. A crop with Pillow, run through uv:
 
   ```python
   from PIL import Image
@@ -236,7 +236,7 @@ Markdown outside the blocks is body text. In portrait it flows across as many pa
 
 - **After `first`, `feature` and `appendix`**, body text continues on the same page. After any other block, it starts a new `body` page.
 - **Headings:** `##` and `###` only, never `#`. In Report and Deck a section opens with a `divider` block; in the other templates, `##` marks a topic within the text.
-- **Inline figures:** an image on its own line, with its caption as the image text, and an optional source as the title: `![Decisions with one owner closed in half the time](assets/owners.svg "Source: decision log, 2026")`.
+- **Inline figures:** an image on its own line, with its caption as the image text, and an optional source as the title: `![Decisions with one owner closed in half the time](assets/owners.svg "Source: decision log, 2026")`. A photograph may stand there too, in one of the five ratios.
 - **Lists:** bullet and numbered lists are allowed.
 - **Slides hold fewer words than pages.** Slides are read across a room: nothing the audience reads is set below 20 pt, so many fields have a lower limit in landscape documents (the validator says "at most N on a slide"); `docs/pages.md` lists them. On slides, a chart takes at most 6 bars (5 in a pair, 4 beside text); a flow at most 4 steps; a cycle shows its steps without notes; a tree at most 3 branches of 2 leaves, branch labels of 3 words and leaves of 4; a diagram beside text at most 3 steps, without notes; a matrix is 2×2 or 3×3. Text beside an exhibit has a shorter limit than the same field without one ("beside an exhibit on a slide").
 - **One divider design per document.** Every section opens the same way: all `solid`, or all `image`.
