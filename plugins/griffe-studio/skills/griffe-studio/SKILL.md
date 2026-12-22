@@ -14,7 +14,7 @@ compatibility: >-
   system libraries. Runs locally or in a sandbox on macOS and Linux. Evaluated with Claude Code 2.1 and Claude
   Opus 5.5, Sonnet 5.5 and Haiku 5.5 (dev/griffe-studio/evals/MATRIX.md in bluewaves-creations/bluewaves-skills); other harnesses are untested.
 metadata:
-  version: "27.0.2"
+  version: "27.0.3"
   syntax: "1"
 ---
 
