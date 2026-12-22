@@ -11,7 +11,7 @@ set -euo pipefail
 
 VERSION="27.0.5" # the plugin's version: released together, as tag fusion-v<VERSION>
 # The release's version commit: a release is two commits, the version, then this line naming it.
-COMMIT="895708ed00791ca49fbed64ee1696070e14e4776"
+COMMIT="a018466f51459b74a26378d0b8b7091e27aa9d18"
 SOURCE="git+https://github.com/bluewaves-creations/bluewaves-skills@$COMMIT#subdirectory=cli/fusion"
 here="$(cd "$(dirname "$0")" && pwd)"
 
