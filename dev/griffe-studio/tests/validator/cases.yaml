@@ -765,3 +765,76 @@
       - [Repair, Sites, Yearly, Passed]
     source: Supplier register
     ```
+
+- name: a deck of more sections than its contents slide holds
+  front: { template: deck, formats: [s169] }
+  doc: |
+    ```griffe contents
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 1
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 2
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 3
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 4
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 5
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 6
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 7
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 8
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 9
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 10
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 11
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 12
+    ```
+
+    ```griffe divider
+    variant: solid
+    title: Part 13
+    ```
+  message: the titles of 13 sections pass the foot of the contents slide
+  fix: join sections

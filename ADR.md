@@ -4,6 +4,9 @@ Read before re-litigating anything. Newest first.
 
 ## 2026-12-23 — Records, signs, one text, long books [C90, C91, C92, C93, C94]
 
+- **A drawn sign's stroke has a floor**, 0.7 of the text face's: a display face of strong contrast
+  has a hairline hyphen, and its signs vanished from titles.
+- **A deck's contents stand in two columns from six sections**, and the check says when they pass.
 - **A wide table becomes records**, one entry a row. Rejected: a sideways page, smaller type, and
   the study's second column set without its name under the entry's: every value keeps its name.
 - **Records are asked for, never chosen by the build.** The check offers them; the author decides.
@@ -30,6 +33,9 @@ As for the drawings before them, each must of the independent reviewer became a 
 - **A narrow place gets words, not a smaller drawing.** Questions become numbered steps; calls,
   owners and causes read from top to bottom, and a second owner says there what it owns.
 - **A cut breaks the line.** Rejected: a bar across a whole line, which reads as a plus sign.
+- **Two owners' lines stand on one column** and enter the name they share side by side, a gap
+  between them (the owner saw the first form, two columns a hair apart, and took it for a mistake).
+  Two owners of several shared names and of others besides: the outline on paper, refused on a slide.
 - **Owners' lines never cross.** An order without a crossing is looked for, else the drawing is
   refused. Two who own the same names and nothing else share one line.
 - **The side of the pass mark is the verdict.** A score under it has its dot and its figure on

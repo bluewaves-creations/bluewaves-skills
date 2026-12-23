@@ -202,7 +202,7 @@ For daily work:
       200 pages built, timed and audited, and the limits found written down.
 
 For every drawing:
-- [ ] C95. **Every place, the harness and the jury.** C79, C80 and C81 hold for each drawing of
+- [x] C95. **Every place, the harness and the jury.** C79, C80 and C81 hold for each drawing of
       C82 to C90: every template that takes a figure, four formats, every house brand, greyscale,
       no finding under W1 to W9 at the least, the most and the longest content, and award grade
       from a reviewer who did not draw it, before the owner sees it. The data is the author's:

@@ -776,15 +776,18 @@ def check(path):
 
     # a contents page lists the sections (its dividers): with fewer than three it would hold two lines on a page or a
     # slide of its own (P4, measured Q5), and a reader needs no map of two rooms
+    import balance, build
     sections = sum(1 for it in items if isinstance(it, Block) and it.type == "divider")
     for it in items:
         if isinstance(it, Block) and it.type == "contents" and sections < 3:
             issues.append(Issue(it.line, it.type, f"a contents page lists the sections, and this document has {sections}",
                                 "remove the contents block; a document of three sections or more takes one"))
+        elif isinstance(it, Block) and it.type == "contents" and "s169" in ctx.get("formats", []) and (known or not brand) and balance.contents_over([build.plain(str(x.data.get("title", ""))) for x in items if isinstance(x, Block) and x.type == "divider"], brand or "neutral"):
+            issues.append(Issue(it.line, it.type, f"the titles of {sections} sections pass the foot of the contents slide", "join sections (eight fit, ten with short titles), or remove the contents block"))
     # a page head holds a label and as many heading lines as its height allows on each format (core/scale.py,
     # head_lines): a longer title pushes the page's content off the hang line, so it is shortened here, before any build
     if orient == "portrait" and (known or not brand):   # (an unknown brand is reported above)
-        import scale, balance
+        import scale
         for it in items:
             title = it.data.get("title") if isinstance(it, Block) and it.type in HEADED and isinstance(it.data, dict) else None
             if not isinstance(title, str) or not title.strip(): continue

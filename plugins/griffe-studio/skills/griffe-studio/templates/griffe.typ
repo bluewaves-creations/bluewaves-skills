@@ -368,9 +368,9 @@
   }
 }
 // a page of items: on a phone they flow down as many pages as they take; elsewhere they are placed on the grid
-#let listing(p, lab: none, gap: 0pt, phone, grid-body) = {
+#let listing(p, lab: none, gap: 0pt, tail: 2, phone, grid-body) = {
   let lab = if lab == none { p.label } else { lab }
-  if pocket { flowing(lab: lab, title: p.title, paged(phone, gap: gap)) } else { design(lab: lab, title: p.title, grid-body) }
+  if pocket { flowing(lab: lab, title: p.title, paged(phone, gap: gap, tail: tail)) } else { design(lab: lab, title: p.title, grid-body) }
 }
 
 // ---------------------------------------------------------------- design pages
@@ -531,8 +531,8 @@
     v(0.75 * u)
     let what = { tx("body", x.title, weight: strong); if x.text != "" { v(0.5 * u); tx("small", x.text, fill: c.muted) } }
     // on paper the date stands in the first two columns; a phone's column cannot hold a date, so it stands over its entry
-    if paper { grid(columns: (2 * (colw + gut), 1fr), ty("small", weight: strong, tabular: true, x.date), what) }
-    else { ty("small", fill: c.numeral, weight: strong, tabular: true, x.date); v(0.6 * u); what }
+    if paper { grid(columns: (2 * (colw + gut), 1fr), ty("small", weight: strong, x.date), what) }
+    else { ty("small", fill: c.numeral, weight: strong, x.date); v(0.6 * u); what }
     v(0.75 * u)
   })
   let rows = p.items.map(row)
@@ -543,7 +543,7 @@
     for (i, x) in p.items.enumerate() {
       place(top + left, dx: col(i * k) - 4pt, dy: hang - 1pt, circle(radius: 4pt, fill: c.fg))
       at(i * k, hang + 1.25 * u, fits(room: field - 1.25 * u, block(width: span(k) - gut, {
-        ty("small", fill: c.muted, tabular: true, x.date)
+        ty("small", fill: c.muted, x.date)
         v(0.6 * u)
         tx("small", x.title, weight: strong)
         if x.text != "" { v(0.5 * u); tx("small", x.text) }
@@ -720,7 +720,7 @@
     v(0.75 * u)
     tx("body", x.action)
     v(0.5 * u)
-    tx("small", x.owner + " · " + x.date, fill: c.muted, tabular: true)
+    tx("small", x.owner + " · " + x.date, fill: c.muted)
     v(0.75 * u)
   })), {
   // a table on the grid: what is done in the first seven columns, by whom in the next three, by when in the last two
@@ -731,7 +731,7 @@
     pad(bottom: 0.5 * u, label(fill: c.muted, T.action)), pad(bottom: 0.5 * u, label(fill: c.muted, T.owner)), pad(bottom: 0.5 * u, label(fill: c.muted, T.due)),
     ..p.items.enumerate().map(((i, x)) => (
       grid.hline(stroke: if i == 0 { strong-rule } else { hair }),
-      cell(tx(r, x.action)), cell(tx(r, x.owner)), cell(right: 0mm, ty(r, tabular: true, x.date)),
+      cell(tx(r, x.action)), cell(tx(r, x.owner)), cell(right: 0mm, ty(r, x.date)),
     )).flatten(),
     grid.hline(stroke: hair),
   ))))
@@ -796,7 +796,7 @@
 
 // a record: one row of a wide table under its rule, its name at the left or over its values, each value under its
 // column's name. No page cuts it, and the last one keeps the table's source with it. `form`: core/balance.py, record_form
-#let record(head, row, form, source: none) = {
+#let record(head, row, form, source: none, opens: false) = {   // `opens`: the first entry, under a title or an introduction
   let (first, each, across) = form
   let role = if slide { "small" } else { "body" }
   let name = ty(role, weight: strong, layout(size => setlines(row.at(0), size.width, optical: false, say: false)))
@@ -811,12 +811,16 @@
     foot
   })
   // an entry longer than a phone's page breaks between its values, never inside one
-  if not pocket { whole } else { context if measure(block(width: span(S.cols), whole)).height <= H - m-top - m-bot { whole } else {
+  if not pocket { whole } else { context if measure(block(width: span(S.cols), whole)).height <= (if opens { field } else { H - m-top - m-bot }) { whole } else {
     item({ top; name; v(0.8 * u); lines.first() })
-    for (k, l) in lines.slice(1).enumerate() { step; item({ l; if k == lines.len() - 2 { foot } }) }
+    let last = lines.slice(-2).join(step)   // two lines of values at least on the page that ends the entry, when a page holds them
+    let pair = lines.len() > 2 and measure(block(width: span(S.cols), { last; foot })).height <= H - m-top - m-bot
+    for l in lines.slice(1, lines.len() - if pair { 2 } else { 1 }) { step; item(l) }
+    step
+    item({ if pair { last } else { lines.last() }; foot })
   } }
 }
-#let records(head, rows, form, source: none) = for (i, r) in rows.enumerate() { record(head, r, form, source: if i == rows.len() - 1 { source }) }
+#let records(head, rows, form, source: none) = for (i, r) in rows.enumerate() { record(head, r, form, opens: i == 0, source: if i == rows.len() - 1 { source }) }
 
 // Running text: Typst sets it, on a flowing page whose column starts on a column line. Every gap between two blocks
 // is a number of reading lines, so the baselines keep one pitch down the page
@@ -958,12 +962,12 @@
 // the contents: a row a section, its number, its name, the page it starts on. Each page number is asked of the section
 // itself, in the same compile. The sections' leads go when the rows would pass the page with them
 #let contents(p) = {
-  let row(s, lead) = item(context {
+  let row(s, lead, role: if slide { "body" } else { "lead" }) = item(context {
     line(length: 100%, stroke: hair)
     v(0.75 * u)
     grid(columns: (colw + gut, 1fr, measure(ty("small", tabular: true, str(counter(page).final().first()))).width), align: (left, left, right),   // every title breaks at one measure, whatever its page number
       ty("small", fill: c.numeral, tabular: true, s.n),
-      pad(right: gut, { tx(if slide { "body" } else { "lead" }, s.title, serif: true); if lead and s.lead != "" { v(0.5 * u); tx("small", s.lead, fill: c.muted) } }),
+      pad(right: gut, { tx(role, s.title, serif: true); if lead and s.lead != "" { v(0.5 * u); tx("small", s.lead, fill: c.muted) } }),
       ty("small", tabular: true, context {
         let found = query(<section>).filter(m => m.value == s.n)
         if found.len() > 0 { str(counter(page).at(found.first().location()).first()) }
@@ -974,7 +978,10 @@
   let n = if paper { 8 } else { 10 }
   let whole(lead) = block(width: span(n), rows(lead).join())
   context if paper and measure(whole(false)).height > field { flowing(lab: p.label, title: p.title, paged(p.sections.map(s => block(width: span(n), row(s, false))), width: span(n), tail: 5)) }   // a long book's contents run over as many pages as they take
-  else { listing(p, rows(true), at(0, hang, first-fit(((not slide, whole(true)), (true, whole(false))), field))) }
+  else if slide {   // from six sections a slide's list stands in two columns, read down the first and then the second (core/balance.py, contents_over)
+    let two(role) = { let half = calc.ceil(p.sections.len() / 2); grid(columns: (span(6),) * 2, column-gutter: gut, ..(p.sections.slice(0, half), p.sections.slice(half)).map(ss => ss.map(s => row(s, false, role: role)).join())) }
+    listing(p, rows(true), at(0, hang, first-fit(((p.sections.len() < 6, whole(false)), (true, block(width: span(S.cols), two("body"))), (true, block(width: span(S.cols), two("small")))), field)))
+  } else { listing(p, rows(true), tail: 4, at(0, hang, first-fit(((true, whole(true)), (true, whole(false))), field))) }
 }
 
 // a page that opens a document under a masthead of its own, the text running on under it. The masthead takes the

@@ -297,6 +297,17 @@ def record_over(head, rows, fmt, brand="neutral", source=False):
     return None if used <= room + 0.5 else most
 
 
+def contents_over(titles, brand="neutral"):
+    """whether a deck's sections pass the foot of its contents slide, set two across at the smaller size, the last the
+    template tries (`contents`, templates/griffe.typ)"""
+    import scale, brand as brands
+    b = brands.load(brand); f = scale.FORMATS["s169"]; s = f["scale"]; g = scale.geometry("s169"); MM = scale.MM; col, gut, u = g["col"] * MM, g["gutter"] * MM, scale.SLIDE_LINE
+    m = metrics.font(b.file("display" if s["small"] >= 24 else "heading")); t = metrics.font(b.file("text_large"))
+    width = 6 * col + 5 * gut - col - 2 * gut - t.width("00", s["small"]); pitch = s["small"] * scale.LINE_HEIGHT_SLIDE["small"]; half = -(-len(titles) // 2)
+    tall = lambda part: sum(1.5 * u + m.cap * s["small"] + (len(wrap(x, width, s["small"], m)) - 1) * pitch for x in part)
+    return max(tall(titles[:half]), tall(titles[half:])) > (f["size"][1] - scale.HANG["s169"] - scale.SLIDE_HEAD - scale.MARGIN_BOTTOM["s169"]) * MM + 0.5
+
+
 def table_need(head, rows, numeric, fmt, brand="neutral", page=False):
     """what a table in running text needs across on a format, against what its column gives: (points needed, points
     given, the longest word of each column, widest first). The page lays its columns out by the same rule

@@ -8,6 +8,7 @@ import os
 
 SIGNS = "✓✗●→↔"
 FAMILY = "Griffe Signs"
+FLOOR = 0.7   # of the text face's stroke: the hyphen of a display face of strong contrast is a hairline, and says nothing of its letters' weight
 WIDE = {"✓": 0.78, "✗": 0.74, "●": 0.62, "→": 0.90, "↔": 0.98}   # each sign's advance, in ems
 
 
@@ -52,7 +53,7 @@ def make(brand, folder):
     if all(brand.has(c, r, k, drawn=False) for c in SIGNS for r in brand.faces for k in ("regular", "strong", "italic")): return None
     os.makedirs(folder, exist_ok=True); U = 1000
     for role, cut, weight, style, family in (("text", "regular", 400, "Regular", FAMILY), ("text", "strong", 500, "Medium", FAMILY), ("display", "regular", 400, "Regular", FAMILY + " Display")):   # a title's signs have the title's stroke
-        w, cap = _shape(brand.file(role, cut)); glyphs = {".notdef": TTGlyphPen(None).glyph(), "space": TTGlyphPen(None).glyph()}; wide = {".notdef": (500, 0), "space": (300, 0)}
+        w, cap = _shape(brand.file(role, cut)); w = max(w, FLOOR * _shape(brand.file("text"))[0]); glyphs = {".notdef": TTGlyphPen(None).glyph(), "space": TTGlyphPen(None).glyph()}; wide = {".notdef": (500, 0), "space": (300, 0)}
         for ch in SIGNS:
             pen = TTGlyphPen(None)
             if ch == "●":

@@ -51,6 +51,7 @@ SPECS = {
     "owners, two": (dict(diagram="owners", names=[own("Holding"), own("Services", "Holding", 100)]), ALL),
     "owners, no shares": (dict(diagram="owners", names=[own("Holding"), own("Partner"), dict(name="Services", owners={"Holding": None, "Partner": None})]), ALL),
     "owners, two shared": (dict(diagram="owners", names=[own("North fund"), own("Port company", "North fund", 50, "Harbour city", 50), own("Harbour city"), own("Ferry line", "Harbour city", 70, "Island bank", 30, highlight=True), own("Island bank")]), ALL),
+    "owners, two shared and others": (dict(diagram="owners", names=[own("Holding"), own("Services", "Holding", 100), own("Port company", "Holding", 60, "City", 40, highlight=True), own("Yard", "Holding", 50, "City", 50), own("City"), own("Ferry line", "City", 100)]), PAPER),
     "causes": (CAUSES, ALL),
     "causes, two": ({"diagram": "causes", "effect": "We miss orders", "from": [cause("One supplier"), cause("No spare stock", cut="a month of stock")]}, ALL),
     "causes, three meet": ({"diagram": "causes", "effect": "We miss orders", "from": [cause("One supplier"), cause("No spare stock"), cause("Late payments", cut="a monthly review")]}, ALL),
@@ -86,5 +87,19 @@ def wrong():
     yield "one cause", {"diagram": "causes", "effect": "We miss orders", "from": [cause("A")]}, "1 cause, expected 2 to 9"
 
 
+def one_column():
+    """the lines of two owners who meet on a name stand on one column, a gap between them"""
+    import re, diagrams
+    out = []
+    for fmt in ("s169", "a4", "letter"):
+        svg = diagrams.render(GROUP, "neutral", fmt, "full", room=600)
+        lines = [tuple(map(float, m)) for m in re.findall(r'<line x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)"', svg)]; up = sorted({round(a, 1) for a, _, b, _ in lines if a == b})
+        twice = [(a, b) for a in lines for b in lines if a < b and a[1] == a[3] == b[1] == b[3] and min(a[2], b[2]) - max(a[0], b[0]) > 0.5]
+        if twice: out.append(f"owners, a group, {fmt}: a line is drawn twice, {twice[0]}")
+        if len(up) != 2: out.append(f"owners, a group, {fmt}: vertical lines at {up}, two columns expected")
+    print("\n".join(out) or "ok: two owners' lines stand on one column")
+    return bool(out)
+
+
 if __name__ == "__main__":
-    sys.exit(main(SPECS, wrong, PAGES))
+    sys.exit(main(SPECS, wrong, PAGES) or one_column())

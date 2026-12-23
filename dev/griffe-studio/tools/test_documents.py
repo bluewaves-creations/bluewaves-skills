@@ -157,6 +157,16 @@ def run():
         for x in doc(os.path.join(tmp, "r"), "a long entry", "report", "a4, letter, pocket", body):
             low = max(s["bbox"][3] for p in pymupdf.open(x["pdf"]) for b in p.get_text("dict")["blocks"] for l in b.get("lines", []) for s in l["spans"] if "writes" in s["text"] or "meeting" in s["text"]); tall = pymupdf.open(x["pdf"])[0].rect.height
             if x["stops"] or low > tall - 14 / 25.4 * 72 + 3: fails.append(f"a long entry, {x['fmt']}: {x['stops'][:1]}, text down to {low:.0f} of {tall:.0f} pt")
+        for most in range(3, 11):   # a deck's contents: one column to five sections, two from six
+            n += 1; x = doc(os.path.join(tmp, "r"), f"a deck of {most} sections", "deck", "s169", "```griffe contents\n```\n\n" + "".join(f"```griffe divider\nvariant: solid\ntitle: Part {k}, the sites\n```\n\n" for k in range(1, most + 1)))[0]
+            if x["stops"]: fails.append(f"contents of {most} sections on a slide: {x['stops'][0]}")
+        import brand as brands, signs as drawn   # a drawn sign is never a hairline beside its brand's text
+        n += 1; thin = drawn.FLOOR * drawn._shape(brands.load("neutral").file("text"))[0]
+        if drawn.make(brands.load("neutral"), os.path.join(tmp, "signs")):
+            from fontTools.ttLib import TTFont
+            for name in os.listdir(os.path.join(tmp, "signs")):
+                g = TTFont(os.path.join(tmp, "signs", name))["glyf"]["uni2192"]; ys = [y for _, y in g.coordinates[: g.endPtsOfContours[0] + 1]]   # the arrow's shaft
+                if max(ys) - min(ys) < 1000 * thin - 2: fails.append(f"{name}: a stroke of {max(ys) - min(ys)}, under {1000 * thin:.0f}")
         for most in (16, 17, 18, 20, 34):   # contents longer than a page: never fewer than five sections on the last
             n += 1; d = os.path.join(tmp, "r"); body = "```griffe title\n```\n\n```griffe contents\n```\n\n" + "".join(f"```griffe divider\nvariant: solid\ntitle: Part {k}, the sites\n```\n\n" for k in range(1, most + 1))
             for x in doc(d, f"{most} sections", "report", "a4, letter", body):

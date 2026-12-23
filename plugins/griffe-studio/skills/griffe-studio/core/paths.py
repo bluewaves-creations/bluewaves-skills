@@ -276,17 +276,22 @@ def _flow(p, air, nodes, kids, second=()):
             under = [o for o in nodes if d[o] == d[k] and y[o] > y[k]]
             if under and min(y[o] for o in under) - y[k] < ((len(name[k]) + len(note[k]) - 1) * 1.2 + 1.5) * z: raise Refused(f"“{nodes[k][0]}” has too many lines on {p.fmt} → shorten it")
     segs = []; tips = lambda k: X(k) + tx + p.width(name[k][0], strong=nodes[k][2]) + 0.7 * z; low = 0
+    meet = {}   # a name whose two owners come from above and from below: their lines stand on one column and enter side by side, a gap between them, so neither seems to run on into the other
+    for a, b in second:
+        cs = kids.get(up.get(b)) or [None]; side = 1 if y[a] > y[b] else -1
+        if len(cs) > 1 and side == 1 and y[up[b]] < y[b] == max(y[c] for c in cs) and min(X(c) for c in cs) == X(b) and {c for o, c in second if o == a} != set(cs): meet[b] = 0.17 * z
     for k in nodes:
         cs = kids.get(k) or []
         if cs:
             s = min(X(c) for c in cs) - 1.5 * z
             segs.append((k, tips(k), y[k], s, y[k], None))
-            if len(cs) > 1: segs.append((k, s, y[k], s, max(y[c] for c in cs), None))
-            segs += [(k, s, y[c], X(c) - 0.65 * z, y[c], c) for c in cs]
+            if len(cs) > 1: segs.append((k, s, y[k], s, max(y[c] - meet.get(c, 0) for c in cs), None))
+            segs += [(k, s, y[c] - meet.get(c, 0), X(c) - 0.65 * z, y[c] - meet.get(c, 0), c) for c in cs]
     for a, b in second:   # the second owner's line joins the first one's just before the name
         first, both = up.get(b), {c for o, c in second if o == a}
         s = X(b) - (1.5 if both == set(kids.get(first) or []) and len(both) > 1 and not kids.get(a) else 1.0) * z   # two who own the same names, and nothing else, share one line that splits
-        segs.append((a, tips(a), y[a], s, y[a], None)); segs.append((a, s, y[a], s, y[b], None))
+        if b in meet: s = X(b) - 1.5 * z; segs.append((a, s, y[b] + meet[b], X(b) - 0.65 * z, y[b] + meet[b], b))
+        segs.append((a, tips(a), y[a], s, y[a], None)); segs.append((a, s, y[a], s, y[b] + meet.get(b, 0), None))
     for (a, x1, y1, x2, y2, c1), (b, u1, v1, u2, v2, c2) in itertools.combinations(segs, 2):   # no two lines cross
         if a == b or (b, c1) in second or (a, c2) in second or {c for o, c in second if o in (a, b)} == set(kids.get(a) or kids.get(b) or [0]): continue   # one owner, or two who meet on the name both own
         if (x1 == x2) == (u1 == u2):
@@ -297,7 +302,14 @@ def _flow(p, air, nodes, kids, second=()):
     for _, x1, y1, x2, y2, _c in segs:
         for k in nodes:   # nor runs through a name
             if y1 == y2 and k != _ and x1 < X(k) + tx + p.width(name[k][0], strong=nodes[k][2]) and x2 > X(k) and -0.6 * z < y1 - y[k] < (0.5 + 1.2 * (len(name[k]) + len(note[k]) - 1)) * z and not (abs(x2 - X(k)) < z): raise Refused("lines cross")
-        e = w / 2 if x1 == x2 else 0; p.line(x1, min(y1, y2) - e if x1 == x2 else y1, x2, max(y1, y2) + e if x1 == x2 else y2, w)
+    ways = {}   # each line is drawn once: two that run on one another would print heavier than the rest
+    for _, x1, y1, x2, y2, _c in segs: ways.setdefault((x1 == x2, round(x1 if x1 == x2 else y1, 2)), []).append(sorted((y1, y2) if x1 == x2 else (x1, x2)))
+    for (up_, at_), runs in ways.items():
+        whole = []
+        for a, b in sorted(runs):
+            if whole and a <= whole[-1][1] + 0.01: whole[-1][1] = max(b, whole[-1][1])
+            else: whole.append([a, b])
+        for a, b in whole: p.line(*((at_, a - w / 2, at_, b + w / 2) if up_ else (a, at_, b, at_)), w)
     for k, (_, _, hot) in nodes.items():
         p.dot(X(k) + R, y[k], 1.2 * R if hot else R, p.accent if hot else p.fg); low = max(low, _set(p, X(k) + tx, y[k], name[k], note[k], strong=hot))
     if p.slot == "full" and len(set(y.values())) < 3: low = max(low, min(p.room, p.inked / (0.157 * p.W)))   # one row of names is a line of text: the white under it is its own
@@ -320,6 +332,9 @@ def _shares(p, n):
 def owners(spec, p, air):
     names = spec["names"]; nodes = {str(n["name"]): (str(n["name"]), _shares(p, n), bool(n.get("highlight"))) for n in names}; why = None
     pairs = [(k, list(_owners(n))) for k, n in zip(nodes, names)]; two = [k for k, o in pairs if len(o) == 2]; out = p.out; tries = 0
+    has = lambda o: {k for k, os_ in pairs if o in os_}; own = {k: o for k, o in pairs}
+    if any(set(own[a]) == set(own[b]) and has(own[a][0]) != has(own[a][1]) for a, b in itertools.combinations(two, 2)):   # two who share several names, and own others besides, would have their lines run side by side
+        raise Refused(f"the owners' lines would cross on {p.fmt} → draw the shared names on a figure of their own, or say the second owner in the text")
     for flip in itertools.product((0, 1), repeat=len(two)):   # which owner leads and in which order: the first drawing without a crossing
         lead = {k: (o if len(o) < 2 or not flip[two.index(k)] else o[::-1]) for k, o in pairs}; kids = {}
         for k in nodes:
