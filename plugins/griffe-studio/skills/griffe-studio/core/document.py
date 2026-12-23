@@ -354,6 +354,19 @@ def check_mapping(v, fields, where, ctx, issues, line, page, extra=(), keys=None
         check_value(v[k], f, full, ctx, issues, keys.get(k, line), page)
 
 
+def held(spec, ctx, where, page):
+    """a drawing of risks is drawn here in each format of the document, in the place it will have: what one of them
+    cannot hold to the standard is said now, never at the build"""
+    import risk, scale
+    said = []; source = bool((ctx.get("block") or {}).get("source")); pair = where.startswith("figures[")
+    for f in ctx.get("formats", []):
+        slot = ("half" if pair and f == "s169" else "full") if page == "figure" else "exhibit" if where.startswith("exhibit") else "column"
+        room = scale.room(f, source, pair) if page == "figure" else None
+        try: risk.render(spec, ctx.get("brand", "neutral"), f, slot, room, ctx.get("lang", "en"))
+        except risk.Refused as e: said.append(str(e))
+    return list(dict.fromkeys(said))
+
+
 def check_image(v, where, ctx, issues, line, page):
     p = os.path.normpath(os.path.join(ctx["dir"], v))
     if os.path.isabs(v) or not p.startswith(ctx["dir"]):
@@ -408,7 +421,9 @@ def check_image(v, where, ctx, issues, line, page):
         # a drawing with a figure page to itself fits the field under the page's head on every format the document
         # builds in (core/scale.py field): drawn here as the build draws it, so a chart or a diagram the page cannot
         # hold is shortened before any build, never left to push the page's content overleaf
-        if page == "figure" and where == "image" and ctx.get("orientation") == "portrait" and not errs:
+        if spec.get("diagram") in diagrams.risk.KINDS if "diagram" in spec else False:
+            if not errs: errs += held(spec, ctx, where, page)
+        elif page == "figure" and where == "image" and ctx.get("orientation") == "portrait" and not errs:
             import scale
             for f in ctx.get("formats", []):
                 if f not in charts.FIELD: continue
@@ -519,7 +534,7 @@ def check_tables(it, ctx, issues, owner):
             need, room, longest = balance.table_need(head, rows, numeric, f, ctx["brand"])
             if need > room:
                 issues.append(Issue(it.line + t.map[0], owner, f"the columns of this table would run into each other on {f}: its longest words need {need / 72 * 25.4:.0f} mm side by side, and the text is {room / 72 * 25.4:.0f} mm wide",
-                                    "shorten " + " or ".join(f"“{x}”" for x in longest[:2]) + ", take out a column, or put the table on a `table` page"))
+                                    "shorten " + " or ".join(f"“{x}”" for x in longest[:2]) + (", take out a column, or put the table on a `table` page" if ctx.get("table_page") else ", or take out a column")))
                 break
 
 
@@ -689,7 +704,8 @@ def check(path):
         near = suggest(brand, brands.names())   # a misspelt name is corrected; a brand kept elsewhere needs its folder named, not another brand
         issues.append(Issue(fk.get("brand", 2), "front matter", f"brand `{brand}` not found (looked in: {', '.join(brands.search())})",
                               near if near.startswith("did you mean") else "add --brands DIR to this command, DIR being the folder the brand is kept in or the brand's own skill folder (or set GRIFFE_BRANDS); found now: " + ", ".join(f"`{n}`" for n in brands.names())))
-    recipe = tpl[orient]; ctx.update(orientation=orient, recipe=recipe["recipe"], formats=fmts, brand=brand if known else "neutral")
+    recipe = tpl[orient]; ctx["table_page"] = "table" in recipe["recipe"].split() or "CONTENT" in recipe["recipe"] and "table" in recipe.get("content", [])
+    ctx.update(orientation=orient, recipe=recipe["recipe"], formats=fmts, lang=front.get("lang", "en"), brand=brand if known else "neutral")
     letter = "P" if orient == "portrait" else "L"
 
     # blocks

@@ -78,7 +78,7 @@ IDs are stable: audit findings and review notes cite them.
 - **M1 · Shared baselines.** Columns that sit side by side share their baselines, including next to a thicker accent rule. *Stylesheet; review.*
 - **M2 · Proximity.** A label sits closer to its value than to anything else: name and role, date and recipient, label and figure. Captions, sources and attributions sit with what they describe, never at the page foot; a margin note shares its call's baseline, and a footnote hangs its text past its letter, as sources and steps do. Key figures side by side on paper and slides set their sources on one baseline, the row as tall as its longest label; on a phone each source hangs under its own label. A key figure's label beside its figure stands its cap height on the figure's; under its figure, its cap height stands one reading line below the figure's baseline (measured on the first layout, `balance.figure_labels`). *Stylesheet; review.*
 - **M3 · Nothing off the page, nothing on top of something else.** *Gates 8 and 10.*
-- **M4 · Rules, not boxes.** Structure comes from rules, dots and white space. No outlined boxes, no shadows, no tints. *Audit G1 and G2.*
+- **M4 · Rules, not boxes.** Structure comes from rules, dots and white space. No outlined boxes, no shadows, no tints. *Audit G1 and G2.* One exception, the charcoal of a risk map (`terrain`): its four areas are the subject, so each is one seamless shape of the brand's own ink on its own ground (none, 14 %, 28 % and all of it), darker as it is more urgent, and named once inside. It is not a style: a flow, a table, a page or a ready-made drawing never takes it.
 
 ### A — Access and production
 
@@ -87,7 +87,7 @@ IDs are stable: audit findings and review notes cite them.
 - **A3 · Fonts.** Every font is embedded and maps to Unicode; there are no Type 3 fonts. *Gate 1; audit.*
 - **A4 · Weight.** Photographs are downsampled to 300 ppi at their printed size; a page stays under about 1 MB. *Build; audit warning.*
 - **C1 · Contrast.** WCAG 2.2 AA on every run of text: 4.5:1 below 18 pt, 3:1 at 18 pt and above. *Audit, error.*
-- **C2 · Palette.** Every colour printed is a brand colour. *Audit, error.*
+- **C2 · Palette.** Every colour printed is a brand colour. *Audit, error.* The two charcoals of a risk map are allowed on the page of that map alone (M4); text on them is read against the tone it stands on (C1), and the brand contract holds the brand's ink to 4.5:1 on both.
 
 ### F — Fitness across formats
 
@@ -161,6 +161,7 @@ One invariant runs through the tests: **whatever the validator accepts, the buil
 - **Label line breaks** (`test_balance.py`): the break chooser for drawn labels on fixed widths (even lines, a last line no longer than the one above, a comma preferred near a tie).
 - **Charts and diagrams** (`test_figures.py`): every chart type and diagram form at its smallest and largest, in every format and slot, labels inside their frames and on the scale.
 - **White space in drawings** (`test_drawings.py`): one fault of each kind planted in a clean drawing, each reported under its own id and nothing else; then every chart, diagram and matrix at its limits, in every format and slot, held to W1–W9 against `tests/drawings.json`, which only moves down.
+- **The three drawings of risk** (`test_risk.py`): every wrong file named with its fix; the map, the moves and the ranking from their least to their longest content, in every format, place and language, each drawn without a W finding or refused with what to change; then built in every template that takes a figure, and a map's charcoal refused in a drawing that is not one. `--sheets` writes the pages in colour and in grey for the jury.
 - **Tables and ready-made drawings** (`test_documents.py`): a table of text columns in running text, in every template that takes one, and a ready-made SVG in every place a drawing may stand, built without a stop; one off the palette stopped by name. A character the brand lacks, planted in every printed field of every worked example, is named by the validator where, and only where, the build would stop on it.
 - **Every example, built strictly** (`build_all.sh`): every format of every example and both page libraries, every gate, no copy note.
 - **Measured criteria, never worse** (`test_measures.py`): the measured criteria on every built example and library, against a baseline that only moves down.
@@ -184,8 +185,9 @@ names and that its logo files exist, and holds its colours to the pairs the layo
 | `--bg` on `--fg` (dark pages) | 7:1 |
 | `--color-muted-on-graphite` on `--fg` | 4.5:1 |
 | `--accent-on-dark` on `--fg` | 4.5:1 |
+| `--fg` on a risk map's two charcoals | 4.5:1 |
 
-The last four are skipped for a brand that prints no accent page or no dark page.
+The four pairs above the last are skipped for a brand that prints no accent page or no dark page.
 
 When a brand's accent is too light or too dark for small text, it adds the tints (`--accent-text`, `--accent-on-dark`) rather than changing the accent.
 

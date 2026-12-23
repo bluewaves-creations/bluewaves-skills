@@ -226,7 +226,48 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
     - { label: The log, highlight: true, leaves: [Decision and reasons] }
   ```
 
-  A label has at most 4 words, a note at most 8; at most one step or branch is highlighted. In a narrow place a cycle is drawn as a vertical loop, with a line returning to its first step. Pick the form by the idea: an order is a `flow`, a habit that returns to its start is a `cycle`, a whole made of parts is a `tree`. Anything else (a matrix, a timeline, a comparison) already has its own page.
+  A label has at most 4 words, a note at most 8; at most one step or branch is highlighted. In a narrow place a cycle is drawn as a vertical loop, with a line returning to its first step. Pick the form by the idea: an order is a `flow`, a habit that returns to its start is a `cycle`, a whole made of parts is a `tree`. Risks have three forms of their own, below. Anything else (items placed on two axes without scores, a timeline, a comparison) already has its own page.
+- **Risks have three forms.** One question each: *where do they stand* is a `terrain`, *where are they going* is a `drift`, *which come first* is a `ledger`. They are diagrams like the others: the same `diagram` key, placed the same way.
+
+  ```yaml
+  diagram: terrain           # a map of 4 by 4: likelihood across, impact up
+  x: [Rare, Possible, Likely, Frequent]
+  y: [Minor, Moderate, Major, Critical]   # from the bottom of the map
+  areas: [Decide, Act, Watch, Accept]     # from the most urgent; the darker the charcoal, the more urgent
+  cells:                     # as the map is seen, its top row first: each cell's score and its area
+    - [4 Watch, 8 Act, 12 Decide, 16 Decide]
+    - [3 Watch, 6 Watch, 9 Act, 12 Decide]
+    - [2 Accept, 4 Watch, 6 Watch, 8 Act]
+    - [1 Accept, 2 Accept, 3 Watch, 4 Watch]
+  risks:                     # 12 at most, each by its name
+    - { label: Sole source, x: Frequent, y: Critical, highlight: true }
+    - { label: Port strike, x: Possible, y: Critical }
+    - { label: Late audits, x: Frequent, y: Major }
+  ```
+
+  ```yaml
+  diagram: drift             # last year, today and the target: 2 to 12 risks, 7 on a slide
+  scale: [1, 16]             # the lowest and the highest score
+  act: 8                     # optional: the score from which the reader acts
+  names: { before: 2025, now: 2026 }   # optional: other words for last year, today and target
+  risks:                     # leave out `before` for a new risk, `target` when none is set
+    - { label: Sole source, before: 9, now: 16, target: 6, highlight: true }
+    - { label: Late audits, before: 16, now: 12, target: 6 }
+    - { label: Data entry, now: 4, target: 2 }
+  ```
+
+  ```yaml
+  diagram: ledger            # ranked, one column an area: 12 risks at most, 10 on a slide
+  areas: [Decide, Act]       # 2 to 4, from the most urgent
+  total: { Act: 6 }          # optional: prints “2 of 6” where an area holds more than it shows
+  risks:                     # change: points since last year, or `new`; control: weak, partial, good or proven
+    - { label: Sole source, score: 16, area: Decide, change: 7, owner: Buying, control: weak, highlight: true }
+    - { label: Late audits, score: 12, area: Decide, change: -4, owner: Quality }
+    - { label: Price drift, score: 9, area: Act, owner: Finance }
+    - { label: Port strike, score: 8, area: Act, owner: Logistics }
+  ```
+
+  The levels, the areas and the scores are yours. Griffe checks that they agree and never computes one: a higher score cannot stand in a calmer area, and a risk that gives its `score` or `area` on a map must match its cell. A map shows a choice: past 12 risks, keep those the reader must decide on, or make one map per subject; the full register is a table or a spreadsheet. A ledger prints a control only when it is weak, because that is the one to act on. On a slide each form takes a `figure` page with no source line under a full map, and a risk's name of about 12 letters keeps to one line.
 - **Alt text** describes what the image shows, for a reader who cannot see it: what is in the picture, or what the chart says. It is required with every image, at least three words.
 - **Resolution** is checked at build: a photograph must keep enough pixels for its printed size.
 

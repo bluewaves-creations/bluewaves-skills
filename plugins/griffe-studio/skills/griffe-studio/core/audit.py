@@ -119,6 +119,27 @@ def running_texts(path):
     return [squeeze(t) for t, run, _ in json.load(open(j, encoding="utf-8"))["blocks"] if run]
 
 
+def maps_of(path):
+    """the words of each charcoal map the build drew (core/risk.py terrain), from the structure file beside the PDF:
+    charcoal may stand on a page that says them, and nowhere else (design standard M4, C2)"""
+    j = path[:-4] + ".structure.json"
+    return [[squeeze(w) for w in m] for m in json.load(open(j, encoding="utf-8")).get("maps", [])] if os.path.isfile(j) else []
+
+
+def polygon(d):
+    """the corners of a filled shape drawn with level and upright lines alone, a list a side; None for any other"""
+    sides = []
+    for it in d.get("items", []):
+        if it[0] == "re": r = it[1]; sides += [(r.tl, r.tr), (r.tr, r.br), (r.br, r.bl), (r.bl, r.tl)]
+        elif it[0] == "l": sides.append((it[1], it[2]))
+        else: return None
+    return sides if sides and all(abs(a.x - b.x) < 0.05 or abs(a.y - b.y) < 0.05 for a, b in sides) else None
+
+
+def within(sides, x, y):
+    return sum(abs(a.x - b.x) < 0.05 and a.x > x and min(a.y, b.y) <= y < max(a.y, b.y) for a, b in sides) % 2 == 1
+
+
 def allowed_sizes(fmt):
     """the type scale of the format, plus the derived roles it declares (numerals, statements, section numbers)"""
     s = scale.FORMATS[fmt]["scale"]
@@ -144,7 +165,7 @@ def audit(path, survey=False):
     read_fonts = _Read()
     errs, warns, sizes, measures = [], [], Counter(), []
     ok_sizes = allowed_sizes(fmt)
-    known = list(P.values())
+    known = list(P.values()); maps = maps_of(path); tones = [hex2rgb(t) for t in B.tones()]
 
     # A — production and access (catalog level)
     cat = doc.pdf_catalog(); xr = doc.xref_object(cat)
@@ -191,6 +212,11 @@ def audit(path, survey=False):
             is_ring, rs = ring(d)
             if is_ring or d.get("fill") is None or (d.get("fill_opacity") or 1) <= 0.5: continue
             fills += [(r, rgb(d.get("fill"))) for r in rs if r.width > 4 and r.height > 4]
+        # a map's areas: charcoal in one shape each, the ground of the text that stands on them
+        words = squeeze(page.get_text()) if maps else ""
+        charted = any(all(w in words for w in m) for m in maps)
+        areas = [(polygon(d), rgb(d["fill"])) for d in drawings if charted and d.get("fill") is not None and d.get("color") is None and min(d["rect"].width, d["rect"].height) > 12]
+        areas = [(s, c) for s, c in areas if s and any(near(c, t) for t in tones)]
         images = [im["bbox"] for im in page.get_image_info()]
 
         # G — boxes and shadows: the brand draws rules, dots and type, never outlined boxes or translucent shapes
@@ -212,6 +238,7 @@ def audit(path, survey=False):
                 errs.append(("G2", f"page {pno}: a translucent fill (shadow or tint), {r.width:.0f}×{r.height:.0f} pt"))   # hairline rules are fills too
             for key in ("fill", "color"):
                 c = rgb(d.get(key))
+                if key == "fill" and c and any(near(c, t) for t in tones) and any(c == k and s == polygon(d) for s, k in areas): continue
                 if c and not any(near(c, k) for k in known) and not near(c, (0, 0, 0), 0):
                     errs.append(("C2", f"page {pno}: colour #{'%02X%02X%02X' % c} is not in the brand palette"))
 
@@ -279,6 +306,8 @@ def audit(path, survey=False):
                     bg = paper
                     for r, f in fills:
                         if r.contains(pymupdf.Point(*mid)) and r.width > bx.width and f: bg = f
+                    for sides, f in areas:
+                        if within(sides, *mid): bg = f
                     large = sz >= 18 or (sz >= 14 and "Bold" in s["font"])
                     need = 3 if large else 4.5
                     cr = contrast(c, bg)

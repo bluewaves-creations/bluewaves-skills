@@ -562,7 +562,7 @@ items:
 
 ### matrix
 
-Items positioned on two axes, such as risk or priority. For choosing between alternatives, use options.
+Items positioned on two axes, such as effort and effect. Risks with scores and areas are a map, the terrain diagram of a figure page. For choosing between alternatives, use options.
 
 - **Formats:** portrait and landscape
 

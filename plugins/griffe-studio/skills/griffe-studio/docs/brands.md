@@ -138,7 +138,7 @@ Six roles are optional. A brand sets them when it keeps its accent away from a p
 | `--highlight-fill` | The one bar a chart fills | `--highlight` |
 | `--diagram-line` | The lines of a diagram | `--fg` |
 
-Every colour a page may print is a `#RRGGBB` token of this file: the audit refuses any other.
+Every colour a page may print is a `#RRGGBB` token of this file: the audit refuses any other. One drawing is excepted: a risk map (`diagram: terrain`) stands on two charcoals mixed from `--fg` and `--bg` (14% and 28% of the ink), which no brand declares; the brand contract checks that `--fg` reads at 4.5:1 on both.
 
 ## Fonts
 

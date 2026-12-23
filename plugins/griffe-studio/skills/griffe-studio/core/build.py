@@ -222,7 +222,8 @@ def rooted(path): return "/" + os.path.relpath(os.path.abspath(path), _root[0]).
 class Pictures:
     """photographs toned and charts drawn into the build's assets; each returns {src, w, h} (mm), src from the root"""
 
-    def __init__(self, src_dir, out_dir, brand, brand_name, fmt):
+    def __init__(self, src_dir, out_dir, brand, brand_name, fmt, lang="en"):
+        self.lang = lang
         self.src, self.out, self.brand, self.name, self.fmt = src_dir, out_dir, brand, brand_name, fmt
         self.fails = []   # what stops the build: a drawing's label outside it or over another, a photograph too small for its frame
         os.makedirs(os.path.join(out_dir, "assets"), exist_ok=True)
@@ -259,12 +260,14 @@ class Pictures:
         base = os.path.splitext(os.path.basename(rel))[0]
         if rel.lower().endswith((".yaml", ".yml")):
             spec = yaml.safe_load(open(os.path.join(self.src, rel), encoding="utf-8"))
-            svg = (diagrams.render(spec, self.name, self.fmt, slot, height=height, room=room) if "diagram" in spec
+            try: svg = (diagrams.render(spec, self.name, self.fmt, slot, height=height, room=room, lang=self.lang) if "diagram" in spec
                    else charts.chart(spec, self.name, self.fmt, slot, height=height, fit=room))
+            except diagrams.risk.Refused as e: raise SystemExit(f"{rel}: {e}")   # (the check says it first, in every format)
             dst = os.path.join(self.out, "assets", f"{base}-{self.fmt}-{slot}.svg")
             open(dst, "w", encoding="utf-8").write(svg); self.drawn(rel, svg, dst)
             w, h = (float(x) for x in re.search(r'width="([\d.]+)mm" height="([\d.]+)mm"', svg).groups())
-            return {"src": self.rel(dst), "w": w, "h": h, "top": ink_top(dst, metrics.font(brands.load(self.name).file("text")).cap)}
+            says = {"map": [str(x) for k in ("x", "y", "areas") for x in spec[k]]} if spec.get("diagram") == "terrain" else {}   # the audit lets charcoal stand on the page that says these
+            return {**says, "src": self.rel(dst), "w": w, "h": h, "top": ink_top(dst, metrics.font(brands.load(self.name).file("text")).cap)}
         if rel.lower().endswith(".svg"): return self.ready(rel, base, slot, room or height)
         if slot == "column": return framed(self, self.photo(rel), self.fmt, charts.slot_width(self.fmt, slot), scale.field(self.fmt))   # in running text
         return self.photo(rel)
@@ -369,17 +372,15 @@ def pages(front, items, pics, fmt):
             p.update(client=plain(front.get("client", "")), lead=tie(d["lead"]), photo=framed(pics, ph, fmt, inner, sd["height"] * (0.3 if pocket else 0.38)),
                      alt=plain(d.get("alt", "")), blocks=[])
         elif k == "figure":
-            src = (line("caption") + 0.75 * u) if d.get("source") else 0          # the source line under the drawing, and the space above it
             def one(rel, slot, room, width=inner):
                 if not is_drawing(rel): return framed(pics, pics.photo(rel), fmt, width, room)
                 return pics.draw(rel, slot, height=room) if slide else pics.draw(rel, slot, height=room if slot == "full" and d.get("variant") == "pair" else None, room=room)
             if d.get("variant") == "pair":
-                cap = 2 * line("small") + 0.75 * u                                 # a caption of two lines under each
-                room = (field - src - cap - 4) if slide else (field - src - 2 * cap - 1.5 * u) / 2
+                room = scale.room(fmt, bool(d.get("source")), pair=True)
                 half = (inner - sd["gutter"]) / 2
                 figs = [{"pic": one(f["image"], "half" if slide else "full", room, half if slide else inner), "alt": plain(f.get("alt", "")), "caption": tie(f.get("caption", ""))} for f in d["figures"]]
             else:
-                figs = [{"pic": one(d["image"], "full", field - src - 2), "alt": plain(d.get("alt", "")), "caption": ""}]
+                figs = [{"pic": one(d["image"], "full", scale.room(fmt, bool(d.get("source")))), "alt": plain(d.get("alt", "")), "caption": ""}]
             p.update(figures=figs, source=tie(d.get("source", "")), variant=d.get("variant", "single"))
         elif k == "image":
             ph = pics.photo(d["image"]); wide = ph["ratio"] > 1.01
@@ -505,7 +506,12 @@ def structure(pgs, fmt=None):
         walk(p, i)
         if p["kind"] == "flow" and p["blocks"] and p["blocks"][0]["t"] == "h": heads.append(p["blocks"][0]["text"])
         elif p.get("title") and p["kind"] not in ("cover", "divider", "first", "feature", "image") and not (p["kind"] == "title" and (fmt == "pocket" or p["title"] in opened)): heads.append(p["title"])   # a page that composes itself hangs nothing
-    return {"blocks": blocks, "heads": heads, "subs": subs}
+    maps = []
+    def charted(v):
+        if isinstance(v, dict) and "map" in v: maps.append(v["map"])
+        for x in v.values() if isinstance(v, dict) else v if isinstance(v, list) else (): charted(x)
+    charted(pgs)
+    return {"blocks": blocks, "heads": heads, "subs": subs, "maps": maps}
 
 
 def brand_data(name):
@@ -538,9 +544,7 @@ def bearings(b):
 def scale_data(fmt):
     g = scale.geometry(fmt); s = dict(scale.FORMATS[fmt]["scale"]); s.update(scale.ROLES[fmt])
     lh = dict(scale.LINE_HEIGHT); lh.update(scale.LINE_HEIGHT_SLIDE if fmt == "s169" else {})
-    # a slide's head holds two heading lines (a slide's title is its takeaway, a sentence): 6 mm more than the scale
-    # gives the current engine, which lets the head grow instead. It moves to core/scale.py when that engine leaves
-    head = scale.HEAD[fmt] + (6 if fmt == "s169" else 0)
+    head = scale.HEAD[fmt] + (scale.SLIDE_HEAD if fmt == "s169" else 0)
     return {"fmt": fmt, "width": g["width"], "height": g["height"], "margin": g["margin"], "gutter": g["gutter"], "col": g["col"],
             "cols": g["cols"], "sizes": s, "lh": lh, "unit": scale.SLIDE_LINE if fmt == "s169" else scale.unit(fmt),
             "top": scale.MARGIN_TOP[fmt], "bottom": scale.MARGIN_BOTTOM[fmt], "hang": scale.MARGIN_TOP[fmt] + head, "head": head,
@@ -600,7 +604,7 @@ def build(path, formats=None, out=None, quiet=False, check=True, strict=False):
     results = []
     for fmt in formats or front["formats"]:
         t0 = time.time()
-        pics = Pictures(os.path.dirname(path), out, brand, front["brand"], fmt)
+        pics = Pictures(os.path.dirname(path), out, brand, front["brand"], fmt, front.get("lang", "en"))
         data = {"scale": scale_data(fmt), "brand": bdata, "brand_name": front["brand"],
                 # an editorial and a letter read as prose (design standard T10); an editorial's paragraphs run on, indented
                 "reading": front.get("template") in ("editorial", "letter"), "indent": front.get("template") == "editorial", "lang": front.get("lang", "en"), "words": {k: v for k, v in W.words(front.get("lang", "en")).items() if isinstance(v, str)},

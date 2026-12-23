@@ -25,6 +25,14 @@ WORDS = {
 }
 
 
+# what a drawing of risks prints of its own (core/risk.py)
+RISK = {
+    "en": dict(before="last year", now="today", target="target", same="same", new="new", reached="on target", score="Score", act="We act from {}", up="up {}", down="down {}", part="{} of {}", weak="weak control"),
+    "fr": dict(before="avant", now="aujourd’hui", target="cible", same="stable", new="nouveau", reached="à la cible", score="Score", act="Nous agissons dès {}", up="+{}", down="−{}", part="{} sur {}", weak="maîtrise faible"),
+    "pt": dict(before="ano passado", now="hoje", target="meta", same="igual", new="novo", reached="na meta", score="Pontuação", act="Agimos a partir de {}", up="sobe {}", down="desce {}", part="{} de {}", weak="controlo fraco"),
+}
+
+
 MONTHS = {"en": "January February March April May June July August September October November December",
           "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
           "pt": "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro"}
@@ -32,6 +40,10 @@ MONTHS = {"en": "January February March April May June July August September Oct
 
 def words(lang):
     return WORDS.get(str(lang).split("-")[0], WORDS["en"])
+
+
+def risk(lang):
+    return RISK.get(str(lang).split("-")[0], RISK["en"])
 
 
 def human_date(iso, lang="en"):

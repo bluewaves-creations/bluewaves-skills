@@ -45,6 +45,9 @@ HEAD = {"a4": 64, "letter": 64, "pocket": 30, "s169": 42}          # height of a
 HANG = {f: MARGIN_TOP[f] + HEAD[f] for f in MARGIN_TOP}               # the hang line, from the page's top edge: every page under a head starts its first ink here
 HEAD_PAD = {"a4": 0, "letter": 0, "pocket": 14, "s169": 0}
 
+# a slide's head holds two heading lines (a slide's title is its takeaway, a sentence): this much more than HEAD, in mm
+SLIDE_HEAD = 6
+
 def field(fmt, source=True):
     """the tallest drawing a figure page holds under its head (mm): from the hang line to the foot margin, less the
     block under the drawing when it has one (two caption lines, a source line and the gap above them). Charts and
@@ -52,6 +55,13 @@ def field(fmt, source=True):
     s = FORMATS[fmt]["scale"]; lh = LINE_HEIGHT_SLIDE if fmt == "s169" else LINE_HEIGHT
     caption = (3 * s["caption"] * lh.get("caption", LINE_HEIGHT["caption"]) + (SLIDE_LINE if fmt == "s169" else unit(fmt))) / MM
     return FORMATS[fmt]["size"][1] - HANG[fmt] - MARGIN_BOTTOM[fmt] - (caption if source else 0)            # space kept under the heading inside the head (pt), where the head grows with it
+
+def room(fmt, source=False, pair=False):
+    """the most a drawing on a figure page may take (mm): the field, less the source line when there is one; for a
+    pair, less the two-line caption under each, and on paper shared by the two. The build and the check both ask here"""
+    s = FORMATS[fmt]["scale"]; lhs = dict(LINE_HEIGHT, **(LINE_HEIGHT_SLIDE if fmt == "s169" else {})); line = lambda r: s[r] * lhs[r] / MM; u = (SLIDE_LINE if fmt == "s169" else unit(fmt)) / MM
+    left = field(fmt, False) - SLIDE_HEAD * (fmt == "s169") - (line("caption") + 0.75 * u if source else 0); cap = 2 * line("small") + 0.75 * u
+    return left - 2 if not pair else left - cap - 4 if fmt == "s169" else (left - 2 * cap - 1.5 * u) / 2
 
 def head_lines(fmt):
     """how many heading lines a page head holds: its height, less the space kept under the heading and the label above

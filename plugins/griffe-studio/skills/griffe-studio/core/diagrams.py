@@ -18,18 +18,21 @@ Rules, dots and type only: no boxes, no shadows, one accent for the step that ma
     root: Decision practice
     branches:
       - { label: Rule, leaves: [One owner, Named in the invitation] }
+
+The three drawings of risk, terrain, drift and ledger, are drawn by core/risk.py.
 """
 import html, math, os, re, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
-import scale, charts
+import scale, charts, risk
 
 MM = 72 / 25.4
 
 
 def validate(spec):
     e = []; kind = spec.get("diagram")
+    if kind in risk.KINDS: return risk.validate(spec)
     if kind not in ("flow", "cycle", "tree"):
-        return ["diagram must be flow, cycle or tree → write `diagram: flow`, `cycle` or `tree`"]
+        return ["diagram must be flow, cycle, tree, terrain, drift or ledger → write `diagram: flow`, or one of the others"]
     if kind in ("flow", "cycle"):
         steps = spec.get("steps") or []; lo, hi = (2, 7) if kind == "flow" else (3, 6)
         if not lo <= len(steps) <= hi: e.append(f"{len(steps)} steps, expected {lo} to {hi} → " + ("merge steps, or split the diagram in two" if len(steps) > hi else "add steps, or say it in a sentence"))
@@ -52,10 +55,11 @@ def validate(spec):
     return e
 
 
-def render(spec, brand="neutral", fmt="a4", width="full", height=None, room=None):
+def render(spec, brand="neutral", fmt="a4", width="full", height=None, room=None, lang="en"):
     """the drawing for its slot; on a figure page, a drawing taller than the field under the head (core/scale.py field)
     is drawn again one size step down, then two (labels at body size, notes at small), so it never runs into the foot
     margin or pushes the page's content overleaf"""
+    if spec.get("diagram") in risk.KINDS: return risk.render(spec, brand, fmt, width, room or height, lang)
     svg = _render(spec, brand, fmt, width, height, room=room)
     if fmt in charts.FIELD and width == "full":   # the drawing fits the field under the page's head (core/scale.py field; `room` when the page knows it has no source line)
         tall = lambda x: float(re.search(r'height="([\d.]+)mm"', x).group(1)) > (room or charts.FIELD[fmt])

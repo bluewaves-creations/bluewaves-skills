@@ -135,25 +135,25 @@ Files (S = plugins/griffe-studio/skills/griffe-studio):
 - dev/griffe-studio/tools/test_risk.py — every limit, every format, every brand, W1–W9
 
 ### Batch 6 — the charcoal map, end to end (C74, C75, C76)
-- [ ] 6.1 Terrain draws with names, then numbers and a key, on the four formats (C74, C75).
+- [x] 6.1 Terrain draws every risk by its name, twelve at most, on the four formats (C74, C75).
       Doc: docs/design-standard.md S1, D2, W1–W9. Files: create S/core/risk.py; modify
       S/core/diagrams.py, S/core/document.py. Interfaces: risk.validate(spec) → [str];
-      risk.render(spec, brand, fmt, slot, room, lang) → svg; risk.refusal(spec, brand, fmt,
-      slot, room, lang) → str or None. Done: test_risk.py green for terrain.
-- [ ] 6.2 The exception to M4 and C2 (C76). Files: S/core/audit.py, S/core/brand.py,
+      risk.render(spec, brand, fmt, slot, room, lang) → svg; risk.Refused, raised by render
+      with what to change. Done: test_risk.py green for terrain.
+- [x] 6.2 The exception to M4 and C2 (C76). Files: S/core/audit.py, S/core/brand.py,
       docs/design-standard.md. Done: a built map passes the audit in every format; the same
       tones in a ready-made SVG are refused; test_brand.py checks the tones' pairs.
 ### Batch 7 — Drift and Ledger (C77, C78)
-- [ ] 7.1 Drift (C77). Files: S/core/risk.py, S/core/words.py. Done: test_risk.py green for drift.
-- [ ] 7.2 Ledger (C78). Files: same. Done: test_risk.py green for ledger.
+- [x] 7.1 Drift (C77). Files: S/core/risk.py, S/core/words.py. Done: test_risk.py green for drift.
+- [x] 7.2 Ledger (C78). Files: same. Done: test_risk.py green for ledger.
 ### Batch 8 — every place, every brand, judged (C79, C80, C81)
-- [ ] 8.1 Six templates, four formats, every house brand; greyscale (C79). Files:
+- [x] 8.1 Six templates, four formats, every house brand; greyscale (C79). Files:
       dev/griffe-studio/tools/test_documents.py, tests/validator/cases.yaml, the page library.
       Done: test_all.py green.
-- [ ] 8.2 The limits (C80): least, most and longest, no W finding; each refusal names its line.
+- [x] 8.2 The limits (C80): least, most and longest, no W finding; each refusal names its line.
       Done: test_risk.py and test_drawings.py green.
-- [ ] 8.3 Docs: authoring.md, catalogue.md, SKILL.md, the plugin README. Done: test_docs.py green.
-- [ ] 8.4 The jury, on built pages in every format (C81). Done: award grade, no must left.
+- [x] 8.3 Docs: authoring.md, catalogue.md, SKILL.md, the plugin README. Done: test_docs.py green.
+- [x] 8.4 The jury, on built pages in every format (C81). Done: award grade, no must left.
 
 ## Gaps
 - (none open: the two fusion-converter gaps deferred at finish are closed, ADR.md 2026-12-02:

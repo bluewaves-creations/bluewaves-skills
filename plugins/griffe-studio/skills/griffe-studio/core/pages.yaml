@@ -196,7 +196,7 @@ numbers:
 
 matrix:
   formats: [P, L]
-  purpose: Items positioned on two axes, such as risk or priority. For choosing between alternatives, use options.
+  purpose: Items positioned on two axes, such as effort and effect. Risks with scores and areas are a map, the terrain diagram of a figure page. For choosing between alternatives, use options.
   variants:
     2x2: { use: "two levels per axis", fields: {} }
     3x3: { use: "three levels per axis", fields: {} }

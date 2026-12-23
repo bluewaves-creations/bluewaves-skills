@@ -96,9 +96,9 @@ owner's.
 ## Griffe draws risk its own way: Terrain, Drift and Ledger
 
 Status: C74–C81 frozen 2026-12-23 on the owner's approval ("Approved"), given with three
-differences from the request named to them: 7 risks on a slide's Drift, not 10; a full map on a
-slide names its most urgent area and draws the rest as dots; Ledger prints a control only when
-it is weak. [R-2026-12-23-2]
+differences from the request named to them: 7 risks on a slide's Drift, not 10; a full map's
+dots, since replaced (C75); Ledger prints a control only when it is weak. C75 and C77 amended
+the same day on the owner's choice. [R-2026-12-23-2]
 
 Story: an author shows where risks stand (Terrain), where they move (Drift) and which come
 first (Ledger), on a slide, a page or a phone, and each looks made for its page. Griffe's
@@ -107,7 +107,7 @@ design standard decides the form; the author's data decides what it says. The ow
 heavy, or awkward. We aim for design award grade"; "Pay a lot of attention to spacing and use
 of white space"; "It should perfectly align with the existing design foundations".
 
-- [ ] C74. **Terrain, the charcoal map.** A map of 4 × 4 levels in four areas, from paper to
+- [x] C74. **Terrain, the charcoal map.** A map of 4 × 4 levels in four areas, from paper to
       graphite: the darker, the more urgent. Each area is one seamless shape and says its name
       once, inside, in its first cell. Everything is set flush left on one inset: a cell's score,
       its risk's name under it, the level under its column. A row shares its baselines with the
@@ -115,29 +115,30 @@ of white space"; "It should perfectly align with the existing design foundations
       - Data: the names of the levels, each cell's score and area, and the areas' names are the
         author's. Griffe checks that they agree, names the line that does not, and never
         computes a score.
-- [ ] C75. **Terrain when it is full.** Names while every cell holds them; then numbers, with
-      the names listed under their area's rule, up to 60 on paper; on a slide, the risks of the
-      most urgent area are numbered and named beside the map, and every other risk is a dot. A
-      map prints scores or numbers, never both.
-- [ ] C76. **One exception to M4 and C2, written in the standard:** areas of charcoal on
+- [x] C75. **Terrain shows a choice.** Twelve risks at most, in every format, each by its name in
+      its cell; a row grows when a cell holds more than one. Beyond twelve Griffe refuses: "a map
+      holds twelve risks: keep those the reader must decide on". No numbered map, no key, no
+      count. (Amended 2026-12-23 on the owner's choice, "Replace C75", after the room that asked
+      for sixty risks took it back: nobody would read them.)
+- [x] C76. **One exception to M4 and C2, written in the standard:** areas of charcoal on
       Terrain alone, mixed from the brand's own ink and ground (14 % and 28 %), never a colour.
       Text on every tone holds C1, and the audit reads the tone behind the text. A brand whose
       mixes cannot carry its text is refused by the brand contract, with the pair named.
-- [ ] C77. **Drift.** One line per risk on the scale of scores: an open dot for last year, a
+- [x] C77. **Drift.** One line per risk on the scale of scores: an open dot for last year, a
       full dot for today, a small one for the target, each named once beside its own mark; "same",
       "new" and "on target" said in words; one rule where action starts, at the score it names.
-      7 risks on a slide, 20 on paper.
-- [ ] C78. **Ledger.** The ranked list, in one column per area under a rule whose weight says
+      7 risks on a slide, 12 on paper (amended with C75).
+- [x] C78. **Ledger.** The ranked list, in one column per area under a rule whose weight says
       the urgency: score, name, change and owner; a change is printed when there is one, a control
       when it is weak, and an area that shows part of its risks says so ("4 of 6"). 10 risks on
       a slide.
-- [ ] C79. **Every place a drawing may stand.** The three build in every template that takes a
+- [x] C79. **Every place a drawing may stand.** The three build in every template that takes a
       figure (report, deck, proposition, brief, handout, editorial; a letter takes none), in a4,
       letter, pocket and s169, for every house brand, and read in greyscale.
-- [ ] C80. **The harness.** Each drawing has no finding under W1 to W9 (`drawings.py`) at its
+- [x] C80. **The harness.** Each drawing has no finding under W1 to W9 (`drawings.py`) at its
       least content, its most and its longest words, in every format it allows; what cannot be
       set that way is refused at the check, with its line and what to change.
-- [ ] C81. **The jury.** Each drawing, in each format, passes the jury of the design standard at
+- [x] C81. **The jury.** Each drawing, in each format, passes the jury of the design standard at
       award grade, by a reviewer who did not draw it, before the owner sees it.
 
 Non-goals: a legend, a traffic light, an outlined box; moves drawn on the map; Measure, Stair,

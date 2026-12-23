@@ -113,6 +113,12 @@ def run():
         n += 1
         for r in doc(os.path.join(tmp, "t"), "four columns of long words", "report", "a4, letter", PARA + WIDE):
             if r["stops"]: fails.append(f"four columns of long words, {r['fmt']}: {r['stops'][0]}")
+        # a table too wide is sent to a `table` page only by a template that has one
+        for family, has in (("report", True), ("brief", False)):
+            n += 1; d = os.path.join(tmp, "w"); os.makedirs(d, exist_ok=True); path = os.path.join(d, "document.md")
+            open(path, "w", encoding="utf-8").write(FRONT.format(t=family, f="pocket") + ("" if has else "```griffe first\nvariant: brief\nlead: Name one owner.\n```\n\n") + PARA + WIDE)
+            said = [i.fix for i in document.check(path) if "run into each other" in i.msg]
+            if len(said) != 1 or ("`table` page" in said[0]) != has: fails.append(f"a table too wide in a {family}: the validator says {said or 'nothing'}")
         # every template that takes running text, in the voice it reads in: the same table, and the same sign refused or printed
         OPEN = {"report": "", "proposition": "", "brief": "```griffe first\nvariant: brief\nlead: Name one owner.\n```\n\n", "editorial": "",
                 "letter": "```griffe first\nvariant: letter\nto: [Maria Santos]\nsignature: { name: Tomás Reis }\n```\n\n", "handout": "```griffe first\nvariant: handout\nsession: Workshop 1\n```\n\n"}

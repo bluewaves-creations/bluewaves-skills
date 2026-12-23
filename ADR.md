@@ -2,6 +2,23 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-23 — Griffe: three drawings of risk, and one exception to the palette [R-2026-12-23-2]
+
+A room asked for a heat map of sixty risks in traffic-light colours. It gets three drawings, one
+question each: where the risks stand (terrain), where they go (drift), which come first (ledger).
+The map's four areas are charcoal, mixed from the brand's own ink and ground: the owner preferred
+tones to rules of different weights, and grey print keeps them. That is the one exception to "no
+tints", and the audit allows it only on a page whose map the build drew. A map holds twelve named
+risks and refuses more; numbers with a key, dots and a count per cell were drawn, judged and
+dropped, since nobody would read them. All three are forms of `diagram:`, so every template takes
+them with no page of their own. The check draws each one in every format of the document, in the
+room `scale.room` gives it, and the build asks the same function: two copies of that sum had
+drifted 6 mm apart on slides. Rejected: a colour per level, a legend, outlined cells, moves drawn
+on the map, a score Griffe computes.
+The jury failed the first build on what no measure sees: "on target" beside last year's dot, an
+area's name read with the next cell's score. A word now stands beside its own mark or under it,
+never at the other end of a line, and an area's name follows its first score.
+
 ## 2026-12-23 — Griffe: the white space of a drawing is measured, and judged [R-2026-12-23-2]
 
 The audit finds a broken drawing, not a crowded one: eight studies passed it and a juror who

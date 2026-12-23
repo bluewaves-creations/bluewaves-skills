@@ -180,6 +180,10 @@ class Brand:
         for k, fallback in OPTIONAL.items(): out[k] = self.tokens.get(k) or out[fallback]
         return out
 
+    def tones(self):
+        """the charcoal of a map (core/risk.py terrain), from the ground to the ink"""
+        return [self.tokens["bg"], *(mix(self.tokens["fg"], self.tokens["bg"], k) for k in TONES), self.tokens["fg"]]
+
     def tracking(self, key="tracking-label"):
         return float(re.sub(r"[^\d.\-]", "", self.tokens.get(key, "0")) or 0)
 
@@ -216,6 +220,14 @@ def ratio(a, b):
     return (x + 0.05) / (y + 0.05)
 
 
+TONES = (0.14, 0.28)   # how much of the ink stands in the two tones between paper and ink (core/risk.py, terrain)
+
+
+def mix(ink, ground, k):
+    a, b = ([int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in (ink, ground))
+    return "#%02X%02X%02X" % tuple(round(y + (x - y) * k) for x, y in zip(a, b))
+
+
 def contract(name):
     """what a brand fails of its contract, each line saying what to change; [] when it keeps it"""
     try: b = load(name); b.named()
@@ -228,6 +240,11 @@ def contract(name):
             fails.append(f"{name}: --{fg} or --{bg} is missing or not a #RRGGBB colour"); continue
         r = ratio(x, y)
         if r < need: fails.append(f"{name}: {what}: --{fg} {x} on --{bg} {y} is {r:.2f}:1, needs {need}:1: darken or lighten --{fg}")
+    ink = [t.get(k) or "" for k in ("fg", "bg")]
+    if all(map(hexa.fullmatch, ink)):
+        for k in TONES:
+            tone = mix(*ink, k); r = ratio(ink[0], tone)
+            if r < 4.5: fails.append(f"{name}: text on a map's charcoal: --fg {ink[0]} on {tone} ({k:.0%} of --fg in --bg {ink[1]}) is {r:.2f}:1, needs 4.5:1: darken --fg or lighten --bg")
     for fmt in ("a4", "pocket"):
         lg = b.logo(fmt)
         if lg and not os.path.isfile(lg["file"]): fails.append(f"{name}: logo file missing: {lg['file']}")
