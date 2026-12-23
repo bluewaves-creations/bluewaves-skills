@@ -1,0 +1,84 @@
+"""Bluewaves — Griffe Studio · what moves and how far: stair (core/stair.py), strata (core/strata.py), range and profile
+(core/ranges.py).
+
+    uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_moves.py [--sheets DIR] [--only NAME]
+
+The same suite as tools/test_answers.py, over its own drawings: what the check refuses, each drawing at its least, its
+most and its longest in every format, place and language, and the pages of every template, built and audited.
+"""
+import copy, os, sys
+if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_answers import ALL, PAPER, main
+
+def of(spec, **k): return dict(copy.deepcopy(spec), **k)
+def at(label, value, **k): return dict(label=label, value=value, **k)
+def by(label, change, **k): return dict(label=label, change=change, **k)
+def stair(a, b, *steps, **k): return {"diagram": "stair", "from": a, "steps": list(steps), "to": b, **k}
+def theme(label, *strength, **k): return dict(label=label, strength=list(strength), **k)
+def far(label, low, likely, high, **k): return dict(label=label, low=low, likely=likely, high=high, **k)
+
+STAIR = stair(at("Today", 10), at("Next year", 6), by("Second source", -3), by("Audits", -2), by("New site", 1))
+OVER = {"diagram": "stair", "levels": [at(2022, 6), at(2023, 9), at(2024, 12, highlight=True), at(2025, 10), at(2026, 7)]}
+STRATA = {"diagram": "strata", "periods": [2023, 2024, 2025, 2026, 2027], "levels": ["faint", "present", "strong", "dominant"], "themes": [theme("Supply", 1, 2, 3, 4, 4), theme("Climate", 1, 1, 2, 2, 3), theme("Cyber", 2, 3, 3, 3, 2), theme("People", 3, 2, 2, 1, 1), theme("Trade rules", None, None, 1, 2, 4, highlight=True)]}
+RANGE = {"diagram": "range", "unit": "€ million", "scale": [0, 40], "limit": {"value": 25, "label": "We can carry"}, "rows": [far("Recall", 8, 18, 36, highlight=True), far("Port strike", 10, 16, 24), far("Cyber", 4, 12, 30), far("Late permits", 6, 9, 14), far("Flood", 1, 3, 9)]}
+PROFILE = {"diagram": "profile", "unit": "Points", "scale": [0, 20], "limit": {"value": 12, "label": "Pass from"}, "rows": [at("Delivery", 17), at("Price", 15), at("Quality", 14), at("Safety", 13), at("Finances", 12), at("Training", 9), at("Traceability", 6, highlight=True)]}
+
+SPECS = {
+    "stair": (STAIR, ALL),
+    "stair, two steps": (stair(at("Today", 10), at("Next year", 12), by("New site", 5), by("Audits", -3)), ALL),
+    "stair, eight steps": (stair(at("Today", 40), at("Next year", 31), *[by(f"Step {k}", c) for k, c in zip("ABCDEFGH", (-6, 3, -4, 2, -5, 4, -2, -1))]), PAPER),
+    "stair, long labels": (stair(at("The score of today", 10), at("The score next year", 6), by("Second source in Asia", -3, highlight=True), by("Audits of every site", -2), by("Opening of the warehouse", 1)), ALL),
+    "stair, below zero": (stair(at("Cash today", 1.5), at("Cash in June", -0.75), by("Tax", -3.25), by("Late payments", 1)), ALL),
+    "stair, large figures": (stair(at("Budget", 1250000), at("Forecast", 1184500), by("Freight", 84500), by("Energy", -120000), by("Staff", -30000), unit="€"), ALL),
+    "stair, a level over time": (OVER, ALL),
+    "stair, in per cent": (stair(at("Today", 48), at("Next year", 35), by("Second source", -9), by("Audits", -4), unit="%"), ALL),
+    "stair, ten dates": ({"diagram": "stair", "unit": "%", "levels": [at(2017 + k, v) for k, v in enumerate((40, 42, 42, 47, 51, 49, 55, 58, 58, 61))]}, PAPER),
+    "stair, three dates": ({"diagram": "stair", "levels": [at("January", 4), at("June", 4), at("December", 9)]}, ALL),
+    "strata": (STRATA, ALL),
+    "strata, two": (of(STRATA, periods=[2025, 2026, 2027], themes=[theme("Supply", 1, 2, 4), theme("People", 4, 1, None)]), ALL),
+    "strata, ten over eight": (of(STRATA, periods=list(range(2020, 2028)), themes=[theme(f"Theme {k}", *[1 + (j * (n + 1) // 5) % 4 for j in range(8)]) for n, k in enumerate("ABCDEFGHIJ")]), PAPER),
+    "strata, six on a slide": (of(STRATA, themes=STRATA["themes"] + [theme("Energy", 4, 4, 3, None, None)]), ALL),
+    "strata, first seen early and late": (of(STRATA, themes=[theme("Supply", None, 1, 2, 3, 4), theme("Climate", None, None, None, 1, 3), theme("Cyber", 4, 3, 1, None, None), theme("People", 3, 2, 1, 1, None)]), ALL),
+    "strata, long words": (of(STRATA, levels=["barely there", "often heard", "very strong", "above all"], themes=[theme("Supply of critical materials", 1, 2, 3, 4, 4), theme("People and their skills", None, 1, 2, 2, 3, highlight=True)]), ALL),
+    "range": (RANGE, ALL),
+    "range, no limit": ({k: v for k, v in RANGE.items() if k != "limit"}, ALL),
+    "range, narrow first": (of(RANGE, rows=[far("Flood", 14, 16, 19), far("Recall", 8, 18, 36, highlight=True)]), ALL),
+    "range, small to large": (of(RANGE, rows=RANGE["rows"][::-1]), ALL),
+    "range, all near zero": (of(RANGE, rows=[far("Flood", 0, 1, 3), far("Late permits", 0, 2, 4)]), ALL),
+    "range, likely at an end": (of(RANGE, rows=[far("Flood", 8, 8, 20), far("Recall", 12, 30, 30)]), ALL),
+    "range, limit at zero": (of(RANGE, scale=[-10, 40], limit={"value": -10, "label": "Nothing under"}), ALL),
+    "range, twelve": (of(RANGE, rows=RANGE["rows"] + [far(f"Site {k}", v, v + 4, v + 11) for k, v in zip("ABCDEFG", (2, 5, 9, 12, 16, 21, 25))]), PAPER),
+    "range, on the limit": (of(RANGE, rows=[far("Recall", 5, 25, 38, highlight=True), far("Cyber", 25, 27, 30), far("Flood", 2, 9, 25)]), ALL),
+    "profile": (PROFILE, ALL),
+    "profile, in per cent": (of(PROFILE, unit="%", scale=[0, 100], limit={"value": 80, "label": "Pass from"}, rows=[at("Delivery", 99), at("Price", 80), at("Quality", 79, highlight=True), at("Safety", 81), at("Training", 12)]), ALL),
+    "profile, two": (of(PROFILE, rows=PROFILE["rows"][:2]), ALL),
+    "profile, twelve close to it": (of(PROFILE, rows=[at(f"Test {k}", v) for k, v in zip("ABCDEFGHIJKL", (20, 13, 12.5, 12, 11.9, 11.5, 11, 10.5, 10, 9, 4, 0))]), PAPER),
+    "profile, long names": (of(PROFILE, unit="Points of twenty", limit={"value": 12, "label": "We accept from"}, rows=[at("Delivery to every site", 17), at("Traceability of each batch", 6, highlight=True)]), ALL),
+}
+PAGES = {"stair": "The supply score falls from ten to six", "stair, a level over time": "The score peaked in 2024", "strata": "Trade rules now match supply", "range": "A recall could cost more than we carry", "profile": "One supplier fails on two criteria"}
+
+
+def wrong():
+    """(what is wrong, the spec, what the check must say)"""
+    yield "steps that do not add up", stair(at("Today", 10), at("Next year", 7), by("A", -3), by("B", -1)), "the steps lead from 10 to 6, and `to` says 7"
+    yield "one step", stair(at("Today", 10), at("Next year", 7), by("A", -3)), "1 steps, expected 2 to 8"
+    yield "a step of nothing", stair(at("Today", 10), at("Next year", 7), by("A", -3), by("B", 0)), "changes nothing"
+    yield "a stair without its start", {"diagram": "stair", "steps": STAIR["steps"], "to": STAIR["to"]}, "`from` needs a label"
+    yield "both stairs", dict(STAIR, levels=OVER["levels"]), "keep one"
+    yield "a flat level", {"diagram": "stair", "levels": [at("A", 1), at("B", 1), at("C", 1)]}, "the level never changes"
+    yield "two themes highlighted", of(STRATA, themes=[dict(t, highlight=True) for t in STRATA["themes"]]), "more than one highlighted theme"
+    yield "a strength of five", of(STRATA, themes=[theme("Supply", 1, 2, 3, 4, 5)] + STRATA["themes"]), "give a strength from 1, faint, to 4, dominant"
+    yield "a theme that blinks", of(STRATA, themes=[theme("Supply", 1, None, 3, 4, 4)] + STRATA["themes"]), "disappears between two periods"
+    yield "a strength too few", of(STRATA, themes=[theme("Supply", 1, 2)] + STRATA["themes"]), "2 strengths for 5 periods"
+    yield "three levels", of(STRATA, levels=["a", "b", "c"]), "four different words"
+    yield "a range out of order", of(RANGE, rows=[far("Recall", 8, 38, 36), far("Flood", 1, 3, 9)]), "write them in that order"
+    yield "a range off the scale", of(RANGE, rows=[far("Recall", 8, 18, 46), far("Flood", 1, 3, 9)]), "or widen `scale`"
+    yield "a limit off the scale", of(RANGE, limit={"value": 60, "label": "We can carry"}), "is off the scale"
+    yield "a profile without a mark", {k: v for k, v in PROFILE.items() if k != "limit"}, "a profile without a mark to pass"
+    yield "one row", of(PROFILE, rows=PROFILE["rows"][:1]), "1 rows, expected 2 to 12"
+
+
+if __name__ == "__main__":
+    sys.exit(main(SPECS, wrong, PAGES))

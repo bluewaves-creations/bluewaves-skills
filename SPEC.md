@@ -174,16 +174,16 @@ First, asked by four or five rooms each:
       touches a rule. 6 lanes and 10 entries on a slide, 12 and 20 on paper.
 
 Then:
-- [ ] C86. **Path.** Lines carry the answers, dots the moments, words the action. Questions, 3
+- [x] C86. **Path.** Lines carry the answers, dots the moments, words the action. Questions, 3
       deep on a slide and 4 on paper, where two branches may meet; who alerts whom, 12 roles at
       most, a missing delay said to be missing; who owns whom, where one may have two owners;
       causes that meet, with the place where an action cuts the chain. On Pocket, questions are
       numbered steps that say where to go next.
-- [ ] C87. **Stair.** From a start to an end by 2 to 8 signed steps, refused when they do not add
+- [x] C87. **Stair.** From a start to an end by 2 to 8 signed steps, refused when they do not add
       up; the same line shows a level over time.
-- [ ] C88. **Strata.** Themes over 3 to 8 periods, strength 1 to 4 as the weight of a stroke and
+- [x] C88. **Strata.** Themes over 3 to 8 periods, strength 1 to 4 as the weight of a stroke and
       as a word at its end; "not yet seen" is written. 6 themes on a slide, 10 on paper.
-- [ ] C89. **Drift, wider.** A range (low, likely, high) and a score against a pass mark or a
+- [x] C89. **Drift, wider.** A range (low, likely, high) and a score against a pass mark or a
       limit, on Drift's own line and dots. 7 lines on a slide, 12 on paper. An unchanged score
       reads "same" in Ledger as it does in Drift.
 

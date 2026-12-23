@@ -160,7 +160,7 @@ Twenty-six page types: twenty-five blocks plus `body`, which is the markdown wri
 
 ### Exhibit pages
 
-- **figure** · P, L · [`single`, `pair`] — A chart or diagram that needs full width. Its title is the one-line takeaway; a source line is optional. Data and diagrams only; photographs belong on `image`. Risks with scores go here: a map (`diagram: terrain`), their moves (`drift`) or their ranking (`ledger`). Things rated by criteria are `diagram: levels`, parts of a total `measure`, work on a time scale `span`; a chart read against a limit or a plan says it in its own file.
+- **figure** · P, L · [`single`, `pair`] — A chart or diagram that needs full width. Its title is the one-line takeaway; a source line is optional. Data and diagrams only; photographs belong on `image`. Risks with scores go here: a map (`diagram: terrain`), their moves (`drift`) or their ranking (`ledger`). Things rated by criteria are `diagram: levels`, parts of a total `measure`, work on a time scale `span`, a decision `path`, an alert `calls`, ownership `owners`, a chain of `causes`, steps from a start to an end `stair`, themes that grow or fade `strata`, a low, likely and high `range`, scores against a mark `profile`; a chart read against a limit or a plan says it in its own file.
 - **image** · P, L · — A full-bleed photograph, optional caption. A breathing page. At most one per section.
 - **numbers** · P, L · — 3 to 6 headline figures, each with a label and, when known, a source. More than 6 → `table`.
 - **matrix** · P, L · [`2x2`, `3x3`, `4x4`] — Items positioned on two axes, such as a prioritisation grid. Risks with scores and areas are a map: `figure` with `diagram: terrain`. Positioning, not choosing; for choosing use `options`.

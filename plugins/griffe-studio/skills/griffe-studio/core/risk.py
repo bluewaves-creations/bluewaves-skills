@@ -385,7 +385,7 @@ def ledger(spec, p):
     z2 = z if p.slide else p.zs; line = (1.175 if p.slide else 1.25) * z; gap = 0.45 * z
     num = max(p.width(p.show(r["score"]), strong=True) for r in spec["risks"]) + 0.65 * z
     weak = lambda r: w["weak"] if r.get("control") == "weak" else ""; owner = lambda r: str(r.get("owner") or "")
-    change = lambda r: "" if not r.get("change") else w["new"] if r["change"] == "new" else w["up" if r["change"] > 0 else "down"].format(p.show(abs(r["change"])))
+    change = lambda r: "" if r.get("change") is None else w["same"] if r["change"] == 0 else w["new"] if r["change"] == "new" else w["up" if r["change"] > 0 else "down"].format(p.show(abs(r["change"])))
     run = lambda *ws: sum(ws) + gap * (sum(x > 0 for x in ws) - 1)
     first = lambda r: num + run(p.width(r["label"], strong=bool(r.get("highlight"))), p.width(change(r)) if change(r) else 0)
     second = lambda r: run(*(p.width(t, z2) if t else 0 for t in (owner(r), weak(r)))) if owner(r) or weak(r) else 0

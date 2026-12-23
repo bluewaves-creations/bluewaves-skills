@@ -9,6 +9,7 @@ import scale, charts, brand as brands, words
 
 MM = 72 / 25.4
 FULL = 0.16   # the most of a drawing its text may ink (design standard W9)
+WORDS = 0.28   # the same for words alone, which are read as a page's text is
 CAP, FOOT = 0.72, 0.25   # ems: a capital's height, as the design standard's white space is read, and what hangs under a last line
 
 
@@ -57,9 +58,12 @@ class Pen:
         """the first column line a text of this width stands clear of; on a phone, whose columns are wide, the width itself"""
         if self.fmt == "pocket": return width + 0.9 * self.z
         return max(least, math.ceil((width + 0.9 * self.z) / self.pitch)) * self.pitch
-    def svg(self, H, row=0):
-        """the drawing, H points tall. `row`: how far apart its rows stand, when a caption under it could pass for one more"""
+    def svg(self, H, row=0, text=False):
+        """the drawing, H points tall. `row`: how far apart its rows stand, when a caption under it could pass for one more.
+        `text`: words alone, without a mark, which are read as a page's text is"""
         if H > self.room + 0.5: raise Refused(f"the drawing is {H / MM:.0f} mm tall on {self.fmt}, and its place holds {self.room / MM:.0f} mm → keep fewer rows, or leave out the source line if there is one")
-        if self.inked > FULL * self.W * H: raise Refused(f"text fills the drawing on {self.fmt}: {self.inked / self.W / H:.0%} of it, {FULL:.0%} at most → keep fewer rows, shorten the words, round the figures, or give it a page of its own")
+        full = WORDS if text else FULL
+        if self.inked > full * self.W * H: raise Refused(f"text fills the drawing on {self.fmt}: {self.inked / self.W / H:.0%} of it, {full:.0%} at most → keep fewer rows, shorten the words, round the figures, or give it a page of its own")
         H = min(H + 0.2 * row, max(H, self.room)) if not self.slide else H
-        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.W / MM:.2f}mm" height="{H / MM:.2f}mm" viewBox="0 0 {self.W:.2f} {H:.2f}">' + "".join(self.out) + "</svg>"
+        kind = ' class="words"' if text else ""
+        return f'<svg xmlns="http://www.w3.org/2000/svg"{kind} width="{self.W / MM:.2f}mm" height="{H / MM:.2f}mm" viewBox="0 0 {self.W:.2f} {H:.2f}">' + "".join(self.out) + "</svg>"

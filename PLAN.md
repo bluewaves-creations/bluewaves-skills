@@ -177,8 +177,11 @@ C95 closes a drawing: a batch is done when its drawings pass every place, the ha
 - [x] 10.2 Span (C85). Done: its test green.
 - [x] 10.3 Docs, every place, every brand, the jury (C95). Done: as 9.3.
 ### Batch 11 — Path (C86)
-- questions, on Pocket as numbered steps; who alerts whom; who owns whom; causes that meet; C95
+- [x] 11.1 Questions, on Pocket as numbered steps; who alerts whom; who owns whom; causes that
+      meet (C86). Done: test_paths.py green in every place and brand, no must left.
 ### Batch 12 — Stair, Strata, Drift wider (C87, C88, C89)
+- [x] 12.1 Stair, Strata, Range and Profile; Ledger says "same". Done: test_moves.py green in
+      every place and brand, the jury's musts fixed, each with its case.
 ### Batch 13 — daily work (C90, C91, C92, C93)
 ### Batch 14 — the two guides, a book of 200 pages (C94)
 

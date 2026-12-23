@@ -16,6 +16,7 @@ import charts, scale
 
 # in ems, but FULL: a share of the drawing, measured on the fullest slide of the house's examples. Rows further apart than ROWS are blocks, not one list
 SIDE, MARK, INSIDE, LINE, NEAR, NUMBERS, LEAD, ROWS, FULL = 0.4, 0.25, 0.45, 0.35, 0.35, 2.5, 2.0, 3.0, 0.16
+WORDS = 0.28   # the same for a drawing of words alone (a path's numbered steps), which is read as a page's text is
 CAP, DESCENT = 0.72, 0.2
 EVEN = 0.6   # pt: two positions closer than this are one
 SAYS = {"D4": "clipped", "W1": "side by side", "W2": "against a mark", "W3": "against the edge of its area", "W4": "line on line",
@@ -107,7 +108,7 @@ def findings(svg, brand="neutral", slide=False):
         if near and min(near) < MARK * t.z - 0.1: say("W2", f"'{t.t}' stands {min(near):.1f} pt from a rule or a dot, {MARK * t.z:.1f} at least")
     tick = lambda x, z: any(abs(s[0][0] - s[1][0]) < 0.1 and abs(s[0][1] - s[1][1]) < 0.5 * z and abs(s[0][0] - x) < EVEN for s, _ in lines)   # what stands on a tick of a scale is where the scale says
     marks = [(q[0], q[1]) for s, _ in lines for q in s]
-    carried = lambda t: any(0 <= t.x0 - o.x1 < t.z and abs(o.y - t.y) < EVEN for o in texts if o is not t) or any(-EVEN < t.x0 - x < t.z and abs(y - t.y) < 1.2 * t.z or 0 < t.x0 - x < 1.8 * t.z and abs(y - t.y) < 0.5 * t.z or abs(t.x1 - x) < EVEN and 0 < t.y - y < 1.7 * t.z for x, y in marks) or any(abs(a[1] - b[1]) < 0.1 and 0.3 * t.z < a[1] - t.y < 0.8 * t.z and min(a[0], b[0]) < t.x1 and max(a[0], b[0]) > t.x0 and abs(a[0] - b[0]) < 0.9 * W for (a, b), _ in lines)   # a word that follows another on its line, stands at the end of its own stroke, over it or under its closing tick, is where that one is
+    carried = lambda t: any(0 < x - r - t.x1 < 0.8 * t.z and t.top < y < t.y for x, y, r in dots) or any(0 <= t.x0 - o.x1 < t.z and abs(o.y - t.y) < EVEN for o in texts if o is not t) or any(-EVEN < t.x0 - x < t.z and abs(y - t.y) < 1.2 * t.z or 0 < t.x0 - x < 1.8 * t.z and abs(y - t.y) < 0.5 * t.z or abs(t.x1 - x) < EVEN and 0 < t.y - y < 1.7 * t.z for x, y in marks) or any(abs(a[1] - b[1]) < 0.1 and 0.3 * t.z < a[1] - t.y < 0.8 * t.z and min(a[0], b[0]) < t.x1 and max(a[0], b[0]) > t.x0 and abs(a[0] - b[0]) < 0.9 * W or abs(a[0] - b[0]) < 0.1 and 0 < t.x0 - a[0] < t.z and min(a[1], b[1]) < t.y < max(a[1], b[1]) or abs(a[1] - b[1]) < 0.1 and 0 < t.x0 - min(a[0], b[0]) < t.z and 0 < t.y - a[1] < 4 * t.z and t.x1 < max(a[0], b[0]) and abs(a[0] - b[0]) < 0.4 * W for (a, b), _ in lines)   # a figure just before its own dot, a word that follows another on its line, stands at the end of its own stroke, over it, beside it, hung under its start or under its closing tick, is where that one is
     for kind in ("start", "end", "middle"):
         run = [t for t in texts if t.anchor == kind]
         held = [t for t in run if sum(abs(t.edge - o.edge) < EVEN for o in run) >= 3]
@@ -127,7 +128,8 @@ def findings(svg, brand="neutral", slide=False):
                 led = any(on(s) and 0 < x - s < LEAD * z for s in starts for z in [max(t.z for t in held if abs(t.edge - x) < EVEN)])   # a text led by its numeral, its dot or its line, which holds the column
                 if not on(x) and not led and not tick(x, max(t.z for t in held if abs(t.edge - x) < EVEN)): say("W8", f"{sum(abs(t.edge - x) < EVEN for t in held)} texts start {x - round(x / pitch) * pitch:+.1f} pt off a column line")
     share = sum((t.x1 - t.x0) * CAP * t.z for t in texts) / (W * H)
-    if share > FULL: say("W9", f"text inks {share:.0%} of the drawing, {FULL:.0%} at most")
+    full = WORDS if 'class="words"' in svg else FULL
+    if share > full: say("W9", f"text inks {share:.0%} of the drawing, {full:.0%} at most")
     return list(dict.fromkeys(out))
 
 

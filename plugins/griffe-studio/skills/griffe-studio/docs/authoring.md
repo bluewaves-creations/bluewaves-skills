@@ -267,7 +267,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
     - { label: The log, highlight: true, leaves: [Decision and reasons] }
   ```
 
-  A label has at most 4 words, a note at most 8; at most one step or branch is highlighted. In a narrow place a cycle is drawn as a vertical loop, with a line returning to its first step. Pick the form by the idea: an order is a `flow`, a habit that returns to its start is a `cycle`, a whole made of parts is a `tree`. Risks have three forms of their own, and levels, parts of a total and work in time have theirs, below. Anything else (items placed on two axes without scores, a timeline, a comparison) already has its own page.
+  A label has at most 4 words, a note at most 8; at most one step or branch is highlighted. In a narrow place a cycle is drawn as a vertical loop, with a line returning to its first step. Pick the form by the idea: an order is a `flow`, a habit that returns to its start is a `cycle`, a whole made of parts is a `tree`. Risks have three forms of their own, and levels, parts of a total, work in time lines that lead somewhere and what moves have theirs, below. Anything else (items placed on two axes without scores, a timeline, a comparison) already has its own page.
 - **Risks have three forms.** One question each: *where do they stand* is a `terrain`, *where are they going* is a `drift`, *which come first* is a `ledger`. They are diagrams like the others: the same `diagram` key, placed the same way.
 
   ```yaml
@@ -301,7 +301,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   diagram: ledger            # ranked, one column an area: 12 risks at most, 10 on a slide
   areas: [Decide, Act]       # 2 to 4, from the most urgent
   total: { Act: 6 }          # optional: prints “2 of 6” where an area holds more than it shows
-  risks:                     # change: points since last year, or `new`; control: weak, partial, good or proven
+  risks:                     # change: points since last year (0 prints “same”), or `new`; control: weak, partial, good or proven
     - { label: Sole source, score: 16, area: Decide, change: 7, owner: Buying, control: weak, highlight: true }
     - { label: Late audits, score: 12, area: Decide, change: -4, owner: Quality }
     - { label: Price drift, score: 9, area: Act, owner: Finance }
@@ -351,6 +351,108 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   ```
 
   A `gate` is what must be true at the end of the work, with its `owner` when it has one. Three to six dated phases with a sentence each are a `timeline` page instead.
+- **Lines that lead somewhere have four forms.** *What do I do* is a `path`, *who alerts whom* is `calls`, *who owns whom* is `owners`, *what leads to it* is `causes`. On Pocket and in narrow places a path becomes numbered steps that say where to go next, and the three others are read from top to bottom.
+
+  ```yaml
+  diagram: path              # questions with two answers each; 3 in a row on a slide, 4 on paper
+  question: Is anyone hurt?
+  answers:
+    - answer: yes
+      question: Is the site safe?
+      answers:
+        - { answer: yes, act: "Call 112, then stay", note: at once }
+        - { answer: no, act: Warn the crisis team, note: within 1 hour, highlight: true }
+    - answer: no
+      question: Can it stop supply?
+      answers:             # the same act on two neighbouring branches is drawn once, where they meet
+        - { answer: yes, act: Warn the crisis team, note: within 1 hour }
+        - { answer: no, act: Log it, note: no deadline }
+  ```
+
+  ```yaml
+  diagram: calls             # 2 to 12 roles, 3 levels on a slide, 4 on paper
+  role: Site manager
+  calls:
+    - role: Crisis lead
+      within: 15 min
+      by: phone              # optional
+      highlight: true
+      calls:
+        - { role: Board, within: 2 hours, by: phone }
+    - { role: Safety officer }   # no `within`: “delay not set” is printed, never a guess
+  ```
+
+  ```yaml
+  diagram: owners            # 2 to 12 names, two owners at most for one of them
+  names:
+    - { name: Holding }
+    - { name: Services, owner: Holding, share: 100 }
+    - { name: Port company, owners: { Holding: 60, Partner: 40 }, highlight: true }
+    - { name: Partner }
+  ```
+
+  ```yaml
+  diagram: causes            # 2 to 9 causes, 2 in a row on a slide, 3 on paper
+  effect: We miss orders
+  from:
+    - cause: The line stops
+      from:
+        - { cause: One supplier, cut: a second supplier }   # the one action that breaks the chain: “cut by a second supplier”
+        - { cause: No spare stock }
+    - { cause: Late payments }
+  ```
+
+  A question has at most 8 words, an act or a note 6, a cause or a cut 5, a role or a name 4; a slide has room for a little less, and Griffe says so.
+- **What moves, and how far, has four forms.** *How do we get from here to there* is a `stair`, *what grows and what fades* is `strata`, *how far could it go* is a `range`, *what passes* is a `profile`.
+
+  ```yaml
+  diagram: stair             # 2 to 8 signed steps; Griffe checks that they add up
+  from: { label: Today, value: 10 }
+  steps:
+    - { label: Second source, change: -3 }
+    - { label: Audits, change: -2 }
+    - { label: New site, change: 1 }
+  to: { label: Next year, value: 6 }
+  ```
+
+  ```yaml
+  diagram: stair             # the same line for a level over time: 3 to 10 dates
+  levels:
+    - { label: 2024, value: 12 }
+    - { label: 2025, value: 10 }
+    - { label: 2026, value: 7 }
+  ```
+
+  ```yaml
+  diagram: strata            # 2 to 10 themes, 6 on a slide, over 3 to 8 periods
+  periods: [2024, 2025, 2026, 2027]
+  levels: [faint, present, strong, dominant]                  # your four words, from the weakest
+  themes:                                                     # a strength from 1 to 4 a period
+    - { label: Supply, strength: [1, 2, 3, 4] }
+    - { label: Trade rules, strength: [null, null, 2, 4], highlight: true }   # “not yet seen” is written
+  ```
+
+  ```yaml
+  diagram: range             # low, likely, high: 2 to 12 rows, 7 on a slide
+  unit: € million
+  scale: [0, 40]
+  limit: { value: 25, label: We can carry }                   # optional, prints “We can carry 25”
+  rows:
+    - { label: Recall, low: 8, likely: 18, high: 36, highlight: true }
+    - { label: Port strike, low: 10, likely: 16, high: 24 }
+  ```
+
+  ```yaml
+  diagram: profile           # one score a row, against the mark to pass
+  unit: Points
+  scale: [0, 20]
+  limit: { value: 12, label: Pass from }
+  rows:
+    - { label: Delivery, value: 17 }
+    - { label: Traceability, value: 6, highlight: true }
+  ```
+
+  The rows keep your order. A level over time marks its last date: when the title names another one, give that one `highlight: true`. The strengths and the scores are yours; Griffe never computes one.
 - **Alt text** describes what the image shows, for a reader who cannot see it: what is in the picture, or what the chart says. It is required with every image, at least three words.
 - **Resolution** is checked at build: a photograph must keep enough pixels for its printed size.
 

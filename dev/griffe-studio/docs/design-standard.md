@@ -127,7 +127,7 @@ A drawing can break no rule and still be crowded. `dev/griffe-studio/tools/drawi
 | W6 | Rows step evenly, or plainly differ: never almost | 0.12 |
 | W7 | Two bare numbers of one size never stand side by side unless a dot, a word or space says which is which | 2.5 |
 | W8 | On a slide, what three texts share as their left edge is a column line; a text led by its numeral, dot or line lets that hold the column | ±0.75 pt |
-| W9 | The text of a drawing inks a sixth of it at most: the fullest slide Griffe has finished | 16 % |
+| W9 | The text of a drawing inks a sixth of it at most: the fullest slide Griffe has finished; words alone, without a mark (a path's numbered steps), are read as a page's text is | 16 %, 28 % for words alone |
 
 A label that runs out of its drawing is reported as D4.
 
@@ -162,7 +162,8 @@ One invariant runs through the tests: **whatever the validator accepts, the buil
 - **Charts and diagrams** (`test_figures.py`): every chart type and diagram form at its smallest and largest, in every format and slot, labels inside their frames and on the scale.
 - **White space in drawings** (`test_drawings.py`): one fault of each kind planted in a clean drawing, each reported under its own id and nothing else; then every chart, diagram and matrix at its limits, in every format and slot, held to W1–W9 against `tests/drawings.json`, which only moves down.
 - **The three drawings of risk** (`test_risk.py`): every wrong file named with its fix; the map, the moves and the ranking from their least to their longest content, in every format, place and language, each drawn without a W finding or refused with what to change; then built in every template that takes a figure, and a map's charcoal refused in a drawing that is not one. `--sheets` writes the pages in colour and in grey for the jury.
-- **The other measured drawings** (`test_answers.py`): a chart read against a limit or a plan (`core/plots.py`) and a table of levels (`core/levels.py`), parts of a total (`core/parts.py`) and work in time (`core/span.py`), held to the same tests as the drawings of risk; they share one pen (`core/pen.py`), which refuses a drawing whose text passes W9.
+- **The other measured drawings** (`test_answers.py`): a chart read against a limit or a plan (`core/plots.py`) and a table of levels (`core/levels.py`), parts of a total (`core/parts.py`), work in time (`core/span.py`) and lines that lead somewhere (`core/paths.py`, `test_paths.py`), held to the same tests as the drawings of risk; they share one pen (`core/pen.py`), which refuses a drawing whose text passes W9.
+- **What moves and how far** (`test_moves.py`): a stair, strata, a range and a profile (`core/stair.py`, `core/strata.py`, `core/ranges.py`), by the same suite: what the check refuses, then every place, brand and language without a finding, and every template built.
 - **Tables and ready-made drawings** (`test_documents.py`): a table of text columns in running text, in every template that takes one, and a ready-made SVG in every place a drawing may stand, built without a stop; one off the palette stopped by name. A character the brand lacks, planted in every printed field of every worked example, is named by the validator where, and only where, the build would stop on it.
 - **Every example, built strictly** (`build_all.sh`): every format of every example and both page libraries, every gate, no copy note.
 - **Measured criteria, never worse** (`test_measures.py`): the measured criteria on every built example and library, against a baseline that only moves down.

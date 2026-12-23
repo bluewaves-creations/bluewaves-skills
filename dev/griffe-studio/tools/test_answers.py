@@ -146,13 +146,13 @@ def wrong():
     yield "nothing known", of(v, rows=[row("A"), row("B")]), "nothing is known yet"
 
 
-def check(fails):
+def check(fails, specs, wrong):
     n = 0
     for name, spec, want in wrong():
         n += 1; said = diagrams.measured(spec).validate(spec)
         if not any(want in s for s in said): fails.append(f"{name}: the check says {said or 'nothing'}, wanted “{want}”")
         if any(" → " not in s for s in said): fails.append(f"{name}: a message without its fix: {said}")
-    for name, (spec, _) in SPECS.items():
+    for name, (spec, _) in specs.items():
         said = diagrams.measured(spec).validate(spec)
         if said: fails.append(f"{name}: the check refuses it: {said[0]}")
     return n
@@ -161,14 +161,14 @@ def check(fails):
 PAGES = {"limit": "Two sites pass our limit", "limit, columns": "Two sites pass our limit", "plan": "Audits run three days over plan", "line, plan and limit": "Costs are close to our limit", "levels": "Two controls are missing", "measure": "Depot is best on cost", "span": "Three pieces of work are not ready", "running total": "Two sites make most delays"}
 
 
-def pages(fails, sheets=None):
+def pages(fails, specs, shown, sheets=None):
     """the drawings where a reader meets them: every template that takes a figure, in its formats"""
     n = 0
     with tempfile.TemporaryDirectory() as tmp:
         for t, head in list(OPEN.items()) + [("proposition on slides", "")]:
             n += 1; slide = t in ("deck", "proposition on slides"); d = os.path.join(tmp, t.replace(" ", "-")); os.makedirs(os.path.join(d, "assets")); body = head
-            for k, (name, title) in enumerate(PAGES.items()):
-                yaml.safe_dump(SPECS[name][0], open(os.path.join(d, "assets", f"{k}.yaml"), "w", encoding="utf-8"), sort_keys=False)
+            for k, (name, title) in enumerate(shown.items()):
+                yaml.safe_dump(specs[name][0], open(os.path.join(d, "assets", f"{k}.yaml"), "w", encoding="utf-8"), sort_keys=False)
                 if t != "brief": body += f"```griffe figure\nvariant: single\ntitle: {title}\nimage: assets/{k}.yaml\nalt: {title}, by site\n" + ("source: Site reviews, 2026\n" if not slide and k % 2 else "") + "```\n\n"
                 if not slide and (t != "brief" or k == 0): body += PARA + f"![{title}](assets/{k}.yaml)\n\n" + PARA
             path = os.path.join(d, "document.md"); open(path, "w", encoding="utf-8").write(FRONT.format(t=t.split()[0], f="s169" if slide else "a4, letter, pocket", b=BRAND) + body)
@@ -183,20 +183,21 @@ def pages(fails, sheets=None):
     return n
 
 
-def main():
+def main(specs, wrong, shown):
+    """one suite over some drawings: core/paths.py has its own (tools/test_paths.py)"""
     fails = []; a = sys.argv[1:]; sheets = a[a.index("--sheets") + 1] if "--sheets" in a else None
     if sheets: os.makedirs(sheets, exist_ok=True)
     if "--only" in a:   # one drawing's cases while it is being made; the suite is the whole
-        want = a[a.index("--only") + 1]; names = [n for n in SPECS if n.startswith(want)]
-        with ProcessPoolExecutor(6) as pool: fails = [f for _, _, said in pool.map(draw, names, *zip(*(SPECS[n] for n in names))) for f in said]
-        print("\n".join(fails) if fails else f"ok, but only {len(names)} cases of {len(SPECS)}, and no page built"); return 1 if fails else 0
-    wrongs = check(fails)
+        want = a[a.index("--only") + 1]; names = [n for n in specs if n.startswith(want)]
+        with ProcessPoolExecutor(6) as pool: fails = [f for _, _, said in pool.map(draw, names, *zip(*(specs[n] for n in names))) for f in said]
+        print("\n".join(fails) if fails else f"ok, but only {len(names)} cases of {len(specs)}, and no page built"); return 1 if fails else 0
+    wrongs = check(fails, specs, wrong)
     with ProcessPoolExecutor(6) as pool:
-        parts = pool.map(draw, SPECS, *zip(*SPECS.values())); docs = pages(fails, sheets); parts = list(parts)
+        parts = pool.map(draw, specs, *zip(*specs.values())); docs = pages(fails, specs, shown, sheets); parts = list(parts)
     drawn, refused = (sum(p[k] for p in parts) for k in (0, 1)); fails += [f for p in parts for f in p[2]]
     print("\n".join(fails) if fails else f"ok: {wrongs} wrong files named, {drawn} places ({refused} refused with what to change, the others drawn without a finding), {docs} documents built")
     return 1 if fails else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(SPECS, wrong, PAGES))

@@ -20,11 +20,12 @@ Rules, dots and type only: no boxes, no shadows, one accent for the step that ma
       - { label: Rule, leaves: [One owner, Named in the invitation] }
 
 The three drawings of risk, terrain, drift and ledger, are drawn by core/risk.py; a table of levels, parts side by side and work in
-time by core/levels.py, core/parts.py and core/span.py.
+time by core/levels.py, core/parts.py and core/span.py; decisions, alerts, ownership and causes by core/paths.py;
+a stair by core/stair.py, strata by core/strata.py, a range and a profile by core/ranges.py.
 """
 import html, math, os, re, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
-import scale, charts, levels, parts, plots, risk, span
+import scale, charts, levels, parts, paths, plots, ranges, risk, span, stair, strata
 from pen import Refused
 
 MM = 72 / 25.4
@@ -34,14 +35,14 @@ def measured(spec):
     """the module of a drawing that measures its place and refuses what it cannot hold, or None: a chart or a diagram
     drawn at its own height"""
     if "diagram" not in spec: return plots if plots.takes(spec) else None
-    return next((m for m in (risk, levels, parts, span) if spec["diagram"] in m.KINDS), None)
+    return next((m for m in (risk, levels, parts, span, paths, stair, strata, ranges) if spec["diagram"] in m.KINDS), None)
 
 
 def validate(spec):
     e = []; kind = spec.get("diagram")
     if measured(spec): return measured(spec).validate(spec)
     if kind not in ("flow", "cycle", "tree"):
-        return ["diagram must be flow, cycle, tree, terrain, drift, ledger, levels, measure or span → write `diagram: flow`, or one of the others"]
+        return ["diagram must be flow, cycle, tree, terrain, drift, ledger, levels, measure, span, path, calls, owners, causes, stair, strata, range or profile → write `diagram: flow`, or one of the others"]
     if kind in ("flow", "cycle"):
         steps = spec.get("steps") or []; lo, hi = (2, 7) if kind == "flow" else (3, 6)
         if not lo <= len(steps) <= hi: e.append(f"{len(steps)} steps, expected {lo} to {hi} → " + ("merge steps, or split the diagram in two" if len(steps) > hi else "add steps, or say it in a sentence"))

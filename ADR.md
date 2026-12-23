@@ -2,6 +2,25 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-23 — Path, Stair, Strata, Range and Profile: what two juries settled [C86, C87, C88, C89]
+
+As for the drawings before them, each must of the independent reviewer became a case, of
+`test_paths.py` or `test_moves.py`. Decided on the way:
+- **An act is one thing.** Marked once, it is marked on every branch that leads to it.
+- **A narrow place gets words, not a smaller drawing.** Questions become numbered steps; calls,
+  owners and causes read from top to bottom, and a second owner says there what it owns.
+- **A cut breaks the line.** Rejected: a bar across a whole line, which reads as a plus sign.
+- **Owners' lines never cross.** An order without a crossing is looked for, else the drawing is
+  refused. Two who own the same names and nothing else share one line.
+- **The side of the pass mark is the verdict.** A score under it has its dot and its figure on
+  that side: a dot closer than its own radius moves by less than that radius. Rejected: the dot
+  astride the rule, where 79 out of 80 looked passed.
+- **The author's order of rows is kept.** Low, likely and high are named on the first row, or on
+  the first line with room. Rejected: asking the author to put the widest row first.
+- **Percentages change by points** on a stair: "−9 pts", never "−9%".
+- **W5 and W8 again:** a figure just before its dot, or a label hung under its own tread, stands
+  where its value says. W9 allows a drawing of words alone 28 %, since it is read as text.
+
 ## 2026-12-23 — Limits, Levels, Measure and Span: what four juries settled [C82, C83, C84, C85]
 
 An independent reviewer judged every drawing in A4, Letter, Pocket and on slides, with hard

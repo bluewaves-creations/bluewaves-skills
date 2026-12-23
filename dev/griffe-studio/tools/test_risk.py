@@ -32,7 +32,7 @@ TEN = [at("Sole source", 3, 3, highlight=True), at("Cyber", 2, 3), at("Late audi
 MOVES = [move("Sole source", 9, 16, 6, highlight=True), move("Cyber", 12, 12, 6), move("Late audits", 16, 12, 6), move("Price drift", 12, 9, 4),
          move("Port strike", 8, 8, 6), move("Data entry", None, 4, 2), move("Contracts", 6, 3, 3)]
 RANKS = [rank("Sole source", 16, "Decide", change=7, owner="Buying", control="weak", highlight=True), rank("Cyber", 12, "Decide", owner="Systems", control="partial"),
-         rank("Late audits", 12, "Decide", change=-4, owner="Quality"), rank("Price drift", 9, "Act", change=-3, owner="Finance"), rank("Port strike", 8, "Act", owner="Logistics"),
+         rank("Late audits", 12, "Decide", change=-4, owner="Quality"), rank("Price drift", 9, "Act", change=0, owner="Finance"), rank("Port strike", 8, "Act", owner="Logistics"),
          rank("Turnover", 8, "Act", owner="People"), rank("Safety", 6, "Watch", owner="Sites"), rank("Permits", 6, "Watch", owner="Legal"),
          rank("Data entry", 4, "Watch", change="new", owner="Systems"), rank("Contracts", 3, "Watch", change=-3, owner="Legal")]
 DRIFT, LEDGER = {"diagram": "drift", "scale": [1, 16], "act": 8}, {"diagram": "ledger", "areas": AREAS[:3]}

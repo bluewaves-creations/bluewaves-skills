@@ -23,6 +23,8 @@ SUITES = [
     ("white space in drawings, never worse", PY + ["tools/test_drawings.py"], False),
     ("the three drawings of risk, in every place", PY + ["tools/test_risk.py"], False),
     ("the other measured drawings, in every place", PY + ["tools/test_answers.py"], False),
+    ("paths, calls, owners and causes, in every place", PY + ["tools/test_paths.py"], False),
+    ("stairs, strata, ranges and profiles, in every place", PY + ["tools/test_moves.py"], False),
     ("the tools see planted faults", PY + ["tools/test_faults.py"], False),
     ("tables and ready-made drawings, built", PY + ["tools/test_documents.py"], False),
     ("the package, the neutral brand alone", PY + ["tools/test_package.py"], False),
