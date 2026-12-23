@@ -25,11 +25,11 @@ WORDS = {
 }
 
 
-# what a drawing of risks prints of its own (core/risk.py)
-RISK = {
-    "en": dict(before="last year", now="today", target="target", same="same", new="new", reached="on target", score="Score", act="We act from {}", up="up {}", down="down {}", part="{} of {}", weak="weak control"),
-    "fr": dict(before="avant", now="aujourd’hui", target="cible", same="stable", new="nouveau", reached="à la cible", score="Score", act="Nous agissons dès {}", up="+{}", down="−{}", part="{} sur {}", weak="maîtrise faible"),
-    "pt": dict(before="ano passado", now="hoje", target="meta", same="igual", new="novo", reached="na meta", score="Pontuação", act="Agimos a partir de {}", up="sobe {}", down="desce {}", part="{} de {}", weak="controlo fraco"),
+# what the drawings made from data print of their own (core/pen.py)
+DRAWN = {
+    "en": dict(before="last year", now="today", target="target", same="same", new="new", reached="on target", score="Score", act="We act from {}", up="up {}", down="down {}", part="{} of {}", weak="weak control", actual="Actual", plan="Plan", running="Running total", planned="planned", none="no data", unscored="not scored", total="Total", of="of {}", done="done", ready="ready", unready="not ready"),
+    "fr": dict(before="avant", now="aujourd’hui", target="cible", same="stable", new="nouveau", reached="à la cible", score="Score", act="Nous agissons dès {}", up="+{}", down="−{}", part="{} sur {}", weak="maîtrise faible", actual="Réel", plan="Prévu", running="Cumul", planned="prévu", none="inconnu", unscored="non noté", total="Total", of="sur {}", done="fait", ready="prêt", unready="pas prêt"),
+    "pt": dict(before="ano passado", now="hoje", target="meta", same="igual", new="novo", reached="na meta", score="Pontuação", act="Agimos a partir de {}", up="sobe {}", down="desce {}", part="{} de {}", weak="controlo fraco", actual="Real", plan="Previsto", running="Acumulado", planned="previsto", none="sem dados", unscored="sem nota", total="Total", of="de {}", done="feito", ready="pronto", unready="não pronto"),
 }
 
 
@@ -42,8 +42,18 @@ def words(lang):
     return WORDS.get(str(lang).split("-")[0], WORDS["en"])
 
 
-def risk(lang):
-    return RISK.get(str(lang).split("-")[0], RISK["en"])
+def drawn(lang):
+    return DRAWN.get(str(lang).split("-")[0], DRAWN["en"])
+
+
+def figure(v, lang="en", group=True, digits=None):
+    """a number as its language prints it: 1,250.5 in English, 1 250,5 in French and Portuguese; `digits`:
+    exactly so many decimals, for figures a reader adds up"""
+    s = f"{v:,.6f}".rstrip("0").rstrip(".") if isinstance(v, float) else f"{v:,}"
+    if digits is not None: s = f"{v:,.{digits}f}"
+    if not group: s = s.replace(",", "")
+    s = s.replace("-", "−")
+    return s if str(lang).split("-")[0] not in ("fr", "pt") else s.replace(",", "\u00a0").replace(".", ",")
 
 
 def human_date(iso, lang="en"):

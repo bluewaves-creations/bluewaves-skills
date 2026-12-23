@@ -206,7 +206,7 @@ def wrap(text, width, size, font, soft=True, grow=False):
     decision habit" fits, never a line ending on "in" above "the pilot." The fewest lines always: a drawing's height
     is laid out from them. A word wider than the width
     sets its lines where they fall as they fit."""
-    words = str(text).split()
+    words = re.findall(r"(?:\S|\u00a0)+", str(text))   # a no-break space holds a figure to its unit
     if len(words) < 2: return words or [""]
     widths = [font.width(w, size) for w in words]; space = font.width(" ", size)
     n = _lines(widths, space, width)

@@ -260,9 +260,9 @@ class Pictures:
         base = os.path.splitext(os.path.basename(rel))[0]
         if rel.lower().endswith((".yaml", ".yml")):
             spec = yaml.safe_load(open(os.path.join(self.src, rel), encoding="utf-8"))
-            try: svg = (diagrams.render(spec, self.name, self.fmt, slot, height=height, room=room, lang=self.lang) if "diagram" in spec
-                   else charts.chart(spec, self.name, self.fmt, slot, height=height, fit=room))
-            except diagrams.risk.Refused as e: raise SystemExit(f"{rel}: {e}")   # (the check says it first, in every format)
+            try: svg = (diagrams.render(spec, self.name, self.fmt, slot, height=height, room=room, lang=self.lang) if "diagram" in spec or diagrams.measured(spec)
+                   else charts.chart(spec, self.name, self.fmt, slot, height=height, fit=room, lang=self.lang))
+            except diagrams.Refused as e: raise SystemExit(f"{rel}: {e}")   # (the check says it first, in every format)
             dst = os.path.join(self.out, "assets", f"{base}-{self.fmt}-{slot}.svg")
             open(dst, "w", encoding="utf-8").write(svg); self.drawn(rel, svg, dst)
             w, h = (float(x) for x in re.search(r'width="([\d.]+)mm" height="([\d.]+)mm"', svg).groups())

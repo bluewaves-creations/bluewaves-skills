@@ -27,25 +27,16 @@ scores the author's numbers: Griffe checks that they agree and never computes on
     risks:
       - { label: Sole source, score: 16, area: Decide, change: 7, owner: Buying, control: weak, highlight: true }
 """
-import html, math, os, re, sys
+import os, re, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
-import scale, charts, brand as brands, words
+import scale, charts, brand as brands
+from pen import CAP, FOOT, MM, Pen, Refused, number, show
 
-MM = 72 / 25.4
 KINDS = ("terrain", "drift", "ledger")
 MOST = {"terrain": (12, 12), "drift": (7, 12), "ledger": (10, 12)}   # on a slide, on paper
-CAP = 0.72   # a capital's height, in ems, as the design standard's white space is read
-
-
-class Refused(Exception):
-    """a drawing its place cannot hold to the standard: what is wrong → what to change"""
 
 
 # ---------------------------------------------------------------- the check
-
-def number(v): return isinstance(v, (int, float)) and not isinstance(v, bool)
-def show(v): return f"{v:g}".replace("-", "−")
-
 
 def cell(v):
     m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s+(\S.*?)\s*", str(v))
@@ -139,38 +130,7 @@ def check_ledger(spec, risks):
     return e
 
 
-# ---------------------------------------------------------------- the pen
-
-class Pen:
-    def __init__(self, brand, fmt, slot, room, lang):
-        b = brands.load(brand); t = b.tokens; self.family = charts.brand_tokens(brand)[1]
-        self.m, self.mb = charts.Metrics(b.file("text")), charts.Metrics(b.file("text", "strong"))
-        self.fg, self.bg, self.muted = t["fg"], t["bg"], t["muted"]; self.tones = b.tones(); self.soft = brands.mix(t["fg"], t["bg"], 0.86)
-        self.accent, self.accent_text = b.colors()["highlight"], t["accent-text"]
-        self.quiet_dark, self.accent_dark = t.get("color-muted-on-graphite"), t.get("accent-on-dark")
-        self.fmt, self.slot, self.slide = fmt, slot, fmt == "s169"; self.w = words.risk(lang)
-        g = scale.geometry(fmt); self.gutter = g["gutter"] * MM; self.pitch = (g["col"] + g["gutter"]) * MM
-        self.W = charts.slot_width(fmt, slot) * MM; self.room = (room or scale.field(fmt)) * MM; self.out = []
-        self.sizes = scale.FORMATS[fmt]["scale"]
-        # a drawing with a page to itself is set larger than one in running text; a slide has one size
-        page = slot == "full"; s = self.sizes
-        self.z = s["body"] if page and fmt in ("a4", "letter") else s["small"]
-        self.zs = s["small"] if page else s["caption"]
-
-    def width(self, txt, size=None, strong=False): return (self.mb if strong else self.m).width(str(txt), size or self.z)
-    def text(self, x, y, txt, fill=None, anchor="start", strong=False, size=None):
-        self.out.append(f'<text x="{x:.2f}" y="{y:.2f}" font-family="{self.family}" font-size="{size or self.z}" font-weight="{500 if strong else 400}" fill="{fill or self.fg}" text-anchor="{anchor}">{html.escape(str(txt))}</text>')
-    def line(self, x1, y1, x2, y2, w=1.0, c=None): self.out.append(f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="{c or self.fg}" stroke-width="{w}"/>')
-    def dot(self, x, y, r, c=None): self.out.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r:.2f}" fill="{c or self.fg}"/>')
-    def ring(self, x, y, r, c=None, w=1.0): self.out.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r - w / 2:.2f}" fill="{self.bg}" stroke="{c or self.fg}" stroke-width="{w}"/>')
-    def column(self, width, least=1):
-        """the first column line a text of this width stands clear of; on a phone, whose columns are wide, the width itself"""
-        if self.fmt == "pocket": return width + 0.9 * self.z
-        return max(least, math.ceil((width + 0.9 * self.z) / self.pitch)) * self.pitch
-    def svg(self, H):
-        if H > self.room + 0.5: raise Refused(f"the drawing is {H / MM:.0f} mm tall on {self.fmt}, and its place holds {self.room / MM:.0f} mm → keep fewer risks, or leave out the source line if there is one")
-        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.W / MM:.2f}mm" height="{H / MM:.2f}mm" viewBox="0 0 {self.W:.2f} {H:.2f}">' + "".join(self.out) + "</svg>"
-
+# ---------------------------------------------------------------- the drawing
 
 def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
     kind = spec["diagram"]; most = MOST[kind][0]
@@ -183,7 +143,7 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
 
 # ---------------------------------------------------------------- terrain
 
-HEAD, FOOT = 1.34, 0.25   # ems from the map to the baseline of its columns' names on paper, and what hangs under a last line
+HEAD = 1.34   # ems from the map to the baseline of its columns' names on paper
 
 def outline(cells, X, Y):
     """one closed line round an area, whatever its shape, so no seam shows inside it"""
@@ -268,7 +228,7 @@ def lay(p, z, zl, cw, pad, xs, grid, held, first):
         for i in range(4):
             a = first.get((j, i))
             if a and p.width(a, zl) > inner: return None, f"“{a}” is wider than its cell on {p.fmt} → shorten the area's name"
-            if a and p.width(show(grid[j][i][0]), z, True) + 0.55 * z + p.width(a, zl) > inner: tight = True
+            if a and p.width(p.show(grid[j][i][0]), z, True) + 0.55 * z + p.width(a, zl) > inner: tight = True
         extra.append(step if tight else 0)
     apart = {c: 0.5 * z if len(rs) > 1 and any(len(ls) > 1 for _, ls in rs) else 0 for c, rs in said.items()}   # a name on two lines never reads as two risks
     names = lambda c: step * sum(len(ls) for _, ls in said.get(c, [])) + apart.get(c, 0) * (len(said.get(c, [])) - 1)
@@ -303,10 +263,10 @@ def paint(p, z, zl, x0, cw, laid, xs, ys, areas, grid, first, tone):
             rs = said.get((j, i), []); hot = any(r.get("highlight") for r, _ in rs)
             red = p.accent_dark if dark else p.accent_text
             if not red or brands.ratio(red, ground) < (3 if z >= 18 else 4.5): red = ink   # where the accent cannot be read, the weight alone says it
-            p.text(X[i] + pad, base, show(score), red if hot else quiet or ink, strong=hot, size=z)
+            p.text(X[i] + pad, base, p.show(score), red if hot else quiet or ink, strong=hot, size=z)
             if (j, i) in first:
                 if extra[j]: p.text(X[i] + pad, base - step, first[(j, i)], quiet or ink, size=zl)
-                else: p.text(X[i] + pad + p.width(show(score), z, hot) + 0.55 * z, base, first[(j, i)], quiet or ink, size=zl)
+                else: p.text(X[i] + pad + p.width(p.show(score), z, hot) + 0.55 * z, base, first[(j, i)], quiet or ink, size=zl)
             y = base
             for n, (r, ls) in enumerate(rs):
                 y += apart.get((j, i), 0) * (n > 0)
@@ -323,7 +283,7 @@ def drift(spec, p):
     label = str(spec.get("label") or w["score"])
     x0 = p.column(max([p.width(label)] + [p.width(r["label"], strong=bool(r.get("highlight"))) for r in risks]), 2 if p.slide else 1)
     if x0 > p.W * 0.5: raise Refused(f"the names take {x0 / p.W:.0%} of the drawing on {p.fmt} → shorten the longest")
-    R = 0.32 * z; small = 0.14 * z; edge = max(p.width(show(v)) for v in (lo, hi)) / 2 + 1
+    R = 0.32 * z; small = 0.14 * z; edge = max(p.width(p.show(v)) for v in (lo, hi)) / 2 + 1
     left, right = x0 + max(edge, R), p.W - max(edge, R); X = lambda v: left + (v - lo) / (hi - lo) * (right - left)
     head = 2 * z; n = len(risks); room = p.room - head - (0.36 + FOOT) * z
     step = min(room / (n + 0.3), (3.2 if p.slide else 2.6 if p.fmt == "pocket" else 2.1) * z)   # the scale stands 1.3 rows under the last
@@ -394,7 +354,7 @@ def drift(spec, p):
         for a, b in cuts + [(fy - (CAP + 0.75) * z, None)]:
             if a - y > 0.3 * z: p.line(X(act), y, X(act), a, 1.0 if p.slide else 0.6)
             y = b
-    for x, word, hot in over: p.text(x, CAP * z + 0.3, word, p.accent_text if hot else p.muted, strong=hot)
+    for x, word, hot in over: p.text(x, p.head(word), word, p.accent_text if hot else p.muted, strong=hot)
     for k, r in enumerate(risks):
         y = Y(k); hot = bool(r.get("highlight")); c = p.accent if hot else p.fg; a, b, t = r.get("before"), r["now"], r.get("target")
         p.text(0, y + 0.36 * z, r["label"], strong=hot)
@@ -410,10 +370,10 @@ def drift(spec, p):
     p.text(0, fy, label, p.muted)
     mid = None
     if act is not None:
-        t = w["act"].format(show(act)); wd = p.width(t, strong=True); x = min(max(X(act) - wd / 2, x0), p.W - wd); mid = (x, x + wd); p.text(x, fy, t, strong=True)
+        t = w["act"].format(p.show(act)); wd = p.width(t, strong=True); x = min(max(X(act) - wd / 2, x0), p.W - wd); mid = (x, x + wd); p.text(x, fy, t, strong=True)
     for v in (lo, hi):
-        wd = p.width(show(v)); x = X(v) - wd / 2
-        if not mid or x + wd + 0.6 * z <= mid[0] or x - 0.6 * z >= mid[1]: p.text(x, fy, show(v), p.muted)
+        wd = p.width(p.show(v)); x = X(v) - wd / 2
+        if not mid or x + wd + 0.6 * z <= mid[0] or x - 0.6 * z >= mid[1]: p.text(x, fy, p.show(v), p.muted)
     return p.svg(fy + FOOT * z)
 
 
@@ -423,9 +383,9 @@ def ledger(spec, p):
     areas = [str(a) for a in spec["areas"]]; z = p.z; w = p.w; total = {str(k): v for k, v in (spec.get("total") or {}).items()}
     held = {a: sorted((r for r in spec["risks"] if str(r["area"]) == a), key=lambda r: -r["score"]) for a in areas}
     z2 = z if p.slide else p.zs; line = (1.175 if p.slide else 1.25) * z; gap = 0.45 * z
-    num = max(p.width(show(r["score"]), strong=True) for r in spec["risks"]) + 0.65 * z
+    num = max(p.width(p.show(r["score"]), strong=True) for r in spec["risks"]) + 0.65 * z
     weak = lambda r: w["weak"] if r.get("control") == "weak" else ""; owner = lambda r: str(r.get("owner") or "")
-    change = lambda r: "" if not r.get("change") else w["new"] if r["change"] == "new" else w["up" if r["change"] > 0 else "down"].format(show(abs(r["change"])))
+    change = lambda r: "" if not r.get("change") else w["new"] if r["change"] == "new" else w["up" if r["change"] > 0 else "down"].format(p.show(abs(r["change"])))
     run = lambda *ws: sum(ws) + gap * (sum(x > 0 for x in ws) - 1)
     first = lambda r: num + run(p.width(r["label"], strong=bool(r.get("highlight"))), p.width(change(r)) if change(r) else 0)
     second = lambda r: run(*(p.width(t, z2) if t else 0 for t in (owner(r), weak(r)))) if owner(r) or weak(r) else 0
@@ -463,7 +423,7 @@ def ledger(spec, p):
             if a in total and total[a] > len(held[a]): p.text(x + p.width(a, strong=True) + gap, y0 + 1.5 * z, w["part"].format(len(held[a]), total[a]), p.muted)
             for i, r in enumerate(held[a]):
                 y = y0 + 3.45 * z + i * step; hot = bool(r.get("highlight"))
-                p.text(x, y, show(r["score"]), p.accent_text if hot else p.fg, strong=hot); p.text(x + num, y, r["label"], strong=hot)
+                p.text(x, y, p.show(r["score"]), p.accent_text if hot else p.fg, strong=hot); p.text(x + num, y, r["label"], strong=hot)
                 if change(r): p.text(x + num + p.width(r["label"], strong=hot) + gap, y, change(r), p.muted)
                 at, y = (side, y) if beside else (x + num, y + line)
                 if owner(r): p.text(at, y, owner(r), p.muted, size=z2); at += p.width(owner(r), z2) + gap

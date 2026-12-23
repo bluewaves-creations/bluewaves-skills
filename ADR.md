@@ -2,6 +2,25 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-23 — Limits, Levels, Measure and Span: what four juries settled [C82, C83, C84, C85]
+
+An independent reviewer judged every drawing in A4, Letter, Pocket and on slides, with hard
+cases of its own; each must became a case of `dev/griffe-studio/tools/test_answers.py`.
+Decided on the way:
+- **The figure is never in the way.** Near a limit all figures leave for one column (bars) or
+  the foot (columns). In a measure the figure stands before its bar, so it cannot meet the next
+  part. Rejected: the figure at the end of its bar, which read "10 0".
+- **Figures that are added up print the decimals they were given**, the same number down the
+  drawing, two at most. Other charts keep rounding to one. Rejected: rounding here too, since
+  1.45 and 1.25 then print a sum the reader cannot find.
+- **Today is one whole line or a mark on the scale**, never dashes between words. Words slide to
+  spare the line; if they cannot, the drawing is laid out again without the slide.
+- **A gate stands beside the end of its work, else under it, one place per drawing.** Rejected:
+  after the state, where "ready  signed" reads as already signed.
+- **W5 and W8 read time.** A word carried by its own stroke, its tick or the word before it
+  stands where its date says, not in a column. Only that is exempt.
+- `core/parts.py` draws `measure`: `core/measure.py` was already the tool that measures pages.
+
 ## 2026-12-23 — Griffe: three drawings of risk, and one exception to the palette [R-2026-12-23-2]
 
 A room asked for a heat map of sixty risks in traffic-light colours. It gets three drawings, one

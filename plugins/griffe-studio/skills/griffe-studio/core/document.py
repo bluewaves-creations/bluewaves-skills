@@ -355,15 +355,15 @@ def check_mapping(v, fields, where, ctx, issues, line, page, extra=(), keys=None
 
 
 def held(spec, ctx, where, page):
-    """a drawing of risks is drawn here in each format of the document, in the place it will have: what one of them
-    cannot hold to the standard is said now, never at the build"""
-    import risk, scale
+    """a measured drawing (core/pen.py) is drawn here in each format of the document, in the place it will have: what one
+    of them cannot hold to the standard is said now, never at the build"""
+    import diagrams, scale
     said = []; source = bool((ctx.get("block") or {}).get("source")); pair = where.startswith("figures[")
     for f in ctx.get("formats", []):
         slot = ("half" if pair and f == "s169" else "full") if page == "figure" else "exhibit" if where.startswith("exhibit") else "column"
         room = scale.room(f, source, pair) if page == "figure" else None
-        try: risk.render(spec, ctx.get("brand", "neutral"), f, slot, room, ctx.get("lang", "en"))
-        except risk.Refused as e: said.append(str(e))
+        try: diagrams.measured(spec).render(spec, ctx.get("brand", "neutral"), f, slot, room, ctx.get("lang", "en"))
+        except diagrams.Refused as e: said.append(str(e))
     return list(dict.fromkeys(said))
 
 
@@ -377,17 +377,16 @@ def check_image(v, where, ctx, issues, line, page):
             issues.append(Issue(line, page, f"`{where}`: a chart cannot go on a `{page}` page", "place charts on figure pages or in body text")); return
         if not os.path.isfile(p):
             issues.append(Issue(line, page, f"`{where}`: file not found: {v}", "check the path from the document's folder, or copy the file there")); return
-        import charts
+        import charts, diagrams
         try:
             spec = yaml.safe_load(open(p, encoding="utf-8"))
         except yaml.YAMLError as e:
             issues.append(Issue(line, page, f"`{where}`: the chart file is not valid YAML: {getattr(e, 'problem', e)}", "follow the YAML rules in authoring.md")); return
         spec = spec if isinstance(spec, dict) else {}
         if "diagram" in spec:
-            import diagrams
             errs = diagrams.validate(spec)
         else:
-            errs = charts.validate(spec)
+            errs = (diagrams.measured(spec) or charts).validate(spec)
             n_items = len(spec.get("items") or [])
         if "diagram" in spec and page == "figure" and ctx.get("orientation") == "landscape":
             # a slide's figure area is about 100 mm tall: the largest diagrams that fit it, labels at 20 pt
@@ -421,7 +420,7 @@ def check_image(v, where, ctx, issues, line, page):
         # a drawing with a figure page to itself fits the field under the page's head on every format the document
         # builds in (core/scale.py field): drawn here as the build draws it, so a chart or a diagram the page cannot
         # hold is shortened before any build, never left to push the page's content overleaf
-        if spec.get("diagram") in diagrams.risk.KINDS if "diagram" in spec else False:
+        if diagrams.measured(spec):
             if not errs: errs += held(spec, ctx, where, page)
         elif page == "figure" and where == "image" and ctx.get("orientation") == "portrait" and not errs:
             import scale
@@ -429,7 +428,7 @@ def check_image(v, where, ctx, issues, line, page):
                 if f not in charts.FIELD: continue
                 try:
                     room = scale.field(f, bool((ctx.get("block") or {}).get("source")))
-                    svg = (diagrams.render(spec, ctx.get("brand", "neutral"), f, "full", room=room) if "diagram" in spec else charts.chart(spec, ctx.get("brand", "neutral"), f, "full"))
+                    svg = (diagrams.render(spec, ctx.get("brand", "neutral"), f, "full", room=room) if "diagram" in spec else charts.chart(spec, ctx.get("brand", "neutral"), f, "full", lang=ctx.get("lang", "en")))
                     h = float(re.search(r'height="([\d.]+)mm"', svg).group(1))
                 except Exception:
                     continue

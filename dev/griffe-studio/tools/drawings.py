@@ -105,12 +105,15 @@ def findings(svg, brand="neutral", slide=False):
             if d < need - 0.1: say("W3" if area in own else "W2", f"'{t.t}' stands {d:.1f} pt from an edge, {need:.1f} at least"); break
         near = [away(t, s) - w for s, w in lines] + [away(t, ((x, y), (x, y))) - r for x, y, r in dots]
         if near and min(near) < MARK * t.z - 0.1: say("W2", f"'{t.t}' stands {min(near):.1f} pt from a rule or a dot, {MARK * t.z:.1f} at least")
+    tick = lambda x, z: any(abs(s[0][0] - s[1][0]) < 0.1 and abs(s[0][1] - s[1][1]) < 0.5 * z and abs(s[0][0] - x) < EVEN for s, _ in lines)   # what stands on a tick of a scale is where the scale says
+    marks = [(q[0], q[1]) for s, _ in lines for q in s]
+    carried = lambda t: any(0 <= t.x0 - o.x1 < t.z and abs(o.y - t.y) < EVEN for o in texts if o is not t) or any(-EVEN < t.x0 - x < t.z and abs(y - t.y) < 1.2 * t.z or 0 < t.x0 - x < 1.8 * t.z and abs(y - t.y) < 0.5 * t.z or abs(t.x1 - x) < EVEN and 0 < t.y - y < 1.7 * t.z for x, y in marks) or any(abs(a[1] - b[1]) < 0.1 and 0.3 * t.z < a[1] - t.y < 0.8 * t.z and min(a[0], b[0]) < t.x1 and max(a[0], b[0]) > t.x0 and abs(a[0] - b[0]) < 0.9 * W for (a, b), _ in lines)   # a word that follows another on its line, stands at the end of its own stroke, over it or under its closing tick, is where that one is
     for kind in ("start", "end", "middle"):
         run = [t for t in texts if t.anchor == kind]
         held = [t for t in run if sum(abs(t.edge - o.edge) < EVEN for o in run) >= 3]
         for t in run:
             o = min((abs(t.edge - h.edge) for h in held if abs(t.edge - h.edge) >= EVEN), default=1e9)
-            if t not in held and o < NEAR * t.z: say("W5", f"'{t.t}' stands {o:.1f} pt off the line the others share")
+            if t not in held and o < NEAR * t.z and not tick(t.edge, t.z) and not (kind == "start" and carried(t)): say("W5", f"'{t.t}' stands {o:.1f} pt off the line the others share")
         for x, z in sorted({(round(t.edge, 0), t.z) for t in held}):   # a label and its note keep a pitch each
             col = sorted({round(t.y, 2) for t in held if abs(t.edge - x) < 1 and t.z == z}); gaps = [b - a for a, b in zip(col, col[1:])]
             if any(g < ROWS * z and h < ROWS * z and EVEN < abs(g - h) < 0.12 * z for g, h in zip(gaps, gaps[1:])): say("W6", f"the rows at x {x:.0f} step by {', '.join(f'{g:.1f}' for g in gaps)} pt")
@@ -120,9 +123,9 @@ def findings(svg, brand="neutral", slide=False):
             inner = {q[0] for a in areas if line(min(q[0] for s in a for q in s)) and line(max(q[0] for s in a for q in s)) for s in a for q in s}   # an area that stands on two column lines may divide the space between them
             on = lambda x: line(x) or any(abs(x - v) < EVEN for v in inner)
             starts = [t.edge for t in run] + [x for s, _ in lines for x in (s[0][0], s[1][0])] + [q[0] for a in areas for s in a for q in s] + [x - r for x, _, r in dots]
-            for x in sorted({round(t.edge, 1) for t in held}):
+            for x in sorted({round(t.edge, 1) for t in held if not carried(t)}):
                 led = any(on(s) and 0 < x - s < LEAD * z for s in starts for z in [max(t.z for t in held if abs(t.edge - x) < EVEN)])   # a text led by its numeral, its dot or its line, which holds the column
-                if not on(x) and not led: say("W8", f"{sum(abs(t.edge - x) < EVEN for t in held)} texts start {x - round(x / pitch) * pitch:+.1f} pt off a column line")
+                if not on(x) and not led and not tick(x, max(t.z for t in held if abs(t.edge - x) < EVEN)): say("W8", f"{sum(abs(t.edge - x) < EVEN for t in held)} texts start {x - round(x / pitch) * pitch:+.1f} pt off a column line")
     share = sum((t.x1 - t.x0) * CAP * t.z for t in texts) / (W * H)
     if share > FULL: say("W9", f"text inks {share:.0%} of the drawing, {FULL:.0%} at most")
     return list(dict.fromkeys(out))

@@ -167,15 +167,15 @@ outside Terrain; the studies the owner approved are the reference (generator kep
 C95 closes a drawing: a batch is done when its drawings pass every place, the harness and the jury.
 
 ### Batch 9 — a limit, a plan, and levels (C82, C83)
-- [ ] 9.1 A limit and a plan on bar and column; a limit and a second series on line (C82).
+- [x] 9.1 A limit and a plan on bar and column; a limit and a second series on line (C82).
       Files: S/core/charts.py, S/core/document.py, dev test_figures.py. Done: test_figures.py green.
-- [ ] 9.2 Levels (C83). Files: the new forms' module, S/core/diagrams.py, S/core/words.py, its
+- [x] 9.2 Levels (C83). Files: the new forms' module, S/core/diagrams.py, S/core/words.py, its
       test. Done: its test green at the least, the most and the longest, in every format.
-- [ ] 9.3 Docs, every place, every brand, the jury (C95). Done: test_all.py green, no must left.
+- [x] 9.3 Docs, every place, every brand, the jury (C95). Done: test_all.py green, no must left.
 ### Batch 10 — Measure and Span (C84, C85)
-- [ ] 10.1 Measure, and the running total on bars (C84). Done: its test green.
-- [ ] 10.2 Span (C85). Done: its test green.
-- [ ] 10.3 Docs, every place, every brand, the jury (C95). Done: as 9.3.
+- [x] 10.1 Measure, and the running total on bars (C84). Done: its test green.
+- [x] 10.2 Span (C85). Done: its test green.
+- [x] 10.3 Docs, every place, every brand, the jury (C95). Done: as 9.3.
 ### Batch 11 — Path (C86)
 - questions, on Pocket as numbered steps; who alerts whom; who owns whom; causes that meet; C95
 ### Batch 12 — Stair, Strata, Drift wider (C87, C88, C89)

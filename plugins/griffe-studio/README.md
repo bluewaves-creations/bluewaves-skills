@@ -5,9 +5,9 @@
 Designed, print-quality PDF documents from one markdown file. Write the content with a short
 front matter; Griffe lays it out in one of seven templates (report, proposition, deck,
 editorial, brief, letter, handout) and four formats (A4, US Letter, 16:9 slides and a
-phone-sized pocket page), draws charts and diagrams from data, risk maps included, and checks the result: a
-validator names every fault with its line and its fix, and every page is measured against a
-written design standard. A neutral brand is built in; your own brand stays in a folder of
+phone-sized pocket page), draws charts and diagrams from data, limits, plans and risk maps
+included, and checks the result: a validator names every fault with its line and its fix, and
+every page is measured against a written design standard. A neutral brand is built in; your own brand stays in a folder of
 yours.
 
 ## Skill

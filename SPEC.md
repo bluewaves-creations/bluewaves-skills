@@ -157,18 +157,18 @@ originality of griffe. We won't go traditional boring corporate or add colors fo
 pleasing outdated habits."
 
 First, asked by four or five rooms each:
-- [ ] C82. **A limit and a plan on charts.** A bar, column or line chart takes one limit: a thin
+- [x] C82. **A limit and a plan on charts.** A bar, column or line chart takes one limit: a thin
       rule that says its own name and value where it stands, ink on paper and paper on a bar. A
       bar or column takes a plan per item: a short tick across its line, both figures in columns.
       A line takes one second series, thinner and grey, named at its end.
-- [ ] C83. **Levels.** Rows by criteria, the word itself in each cell: the weakest level in
+- [x] C83. **Levels.** Rows by criteria, the word itself in each cell: the weakest level in
       medium ink, the next in ink, the others in grey. "no data" is written and is never a zero;
       a row with nothing says so once. 8 rows by 4 criteria on a slide, 12 by 6 on A4 and Letter.
-- [ ] C84. **Measure.** Parts side by side, each from its own zero on one shared scale, the total
+- [x] C84. **Measure.** Parts side by side, each from its own zero on one shared scale, the total
       as a figure; "not scored" is written and its total says out of how many points. Griffe
       refuses parts that do not add up to the total given. A bar chart takes a running total, as
       a figure per bar. 6 rows by 4 parts on a slide, 12 by 4 on paper.
-- [ ] C85. **Span.** Work on a true time scale, in lanes: a heavy stroke is not ready, a
+- [x] C85. **Span.** Work on a true time scale, in lanes: a heavy stroke is not ready, a
       thin one is ready or done, and the word says it too; a gate is a short tick at the end of
       its work, with its name and, when given, its owner; today is the accent. No label
       touches a rule. 6 lanes and 10 entries on a slide, 12 and 20 on paper.

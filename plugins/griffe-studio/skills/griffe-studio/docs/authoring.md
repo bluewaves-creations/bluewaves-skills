@@ -199,6 +199,47 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   Bar and column charts take 2 to 12 items, line charts 3 to 24 points, and at most one item is highlighted; a label has at most 8 words. A chart in the side exhibit of a `case` or `text` page takes at most 6 items. Chart only data the material gives; never complete a series.
 
   Griffe adapts the drawing to its place, so the same file works everywhere: a column chart whose labels cannot fit their columns is drawn as horizontal bars, and bars beyond six (or in an exhibit) are set compactly, label beside bar.
+- **A chart may be read against a limit or a plan.** Give the chart its `limit`, or give every item its `plan`. The limit is one thin rule that says its own words where it stands; the plan is a tick on each bar, or a thin grey line. There is no legend to add.
+
+  ```yaml
+  type: bar          # or column
+  unit: days
+  limit: { value: 10, label: We accept }   # printed “We accept 10 days”; the label has at most 4 words
+  items:
+    - { label: Harbour, value: 14, highlight: true }
+    - { label: Depot, value: 11 }
+    - { label: Field, value: 7 }
+  ```
+
+  ```yaml
+  type: bar          # actual and plan, both figures in columns; `type: column` is drawn as bars too
+  unit: days
+  names: { value: Spent, plan: Budget }    # optional: other words for the two figures, 2 words at most
+  items:
+    - { label: Audits, value: 12, plan: 9, highlight: true }
+    - { label: Contracts, value: 10, plan: 11 }
+  ```
+
+  ```yaml
+  type: line         # a plan, a limit, or both
+  unit: "%"
+  limit: { value: 55, label: We stop at }
+  items:
+    - { label: January, value: 30, plan: 30 }
+    - { label: February, value: 33, plan: 32 }
+    - { label: March, value: 41, plan: 34 }
+  ```
+
+  ```yaml
+  type: bar          # each bar and the total so far; `type: column` is drawn as bars too
+  unit: days
+  items:             # Griffe checks that each `running` is the sum so far; 2 decimals at most, printed as given
+    - { label: Harbour, value: 14, running: 14, highlight: true }
+    - { label: Depot, value: 11, running: 25 }
+    - { label: Field, value: 7, running: 32 }
+  ```
+
+  Bars take a limit, a plan or a running total, one of them: keep the one the page is about. Every item has a plan, or none has. On a slide such a chart takes a `figure` page of its own.
 - **Diagrams come from structure.** A diagram is a YAML file too, placed exactly like a chart. The key `diagram` names its form; Griffe draws it with rules, dots and type only (no boxes, no shadows, one accent) and lays it out for its place: side by side when the labels fit, stacked on Pocket and in narrow places.
 
   ```yaml
@@ -226,7 +267,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
     - { label: The log, highlight: true, leaves: [Decision and reasons] }
   ```
 
-  A label has at most 4 words, a note at most 8; at most one step or branch is highlighted. In a narrow place a cycle is drawn as a vertical loop, with a line returning to its first step. Pick the form by the idea: an order is a `flow`, a habit that returns to its start is a `cycle`, a whole made of parts is a `tree`. Risks have three forms of their own, below. Anything else (items placed on two axes without scores, a timeline, a comparison) already has its own page.
+  A label has at most 4 words, a note at most 8; at most one step or branch is highlighted. In a narrow place a cycle is drawn as a vertical loop, with a line returning to its first step. Pick the form by the idea: an order is a `flow`, a habit that returns to its start is a `cycle`, a whole made of parts is a `tree`. Risks have three forms of their own, and levels, parts of a total and work in time have theirs, below. Anything else (items placed on two axes without scores, a timeline, a comparison) already has its own page.
 - **Risks have three forms.** One question each: *where do they stand* is a `terrain`, *where are they going* is a `drift`, *which come first* is a `ledger`. They are diagrams like the others: the same `diagram` key, placed the same way.
 
   ```yaml
@@ -268,6 +309,48 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   ```
 
   The levels, the areas and the scores are yours. Griffe checks that they agree and never computes one: a higher score cannot stand in a calmer area, and a risk that gives its `score` or `area` on a map must match its cell. A map shows a choice: past 12 risks, keep those the reader must decide on, or make one map per subject; the full register is a table or a spreadsheet. A ledger prints a control only when it is weak, because that is the one to act on. On a slide each form takes a `figure` page with no source line under a full map, and a risk's name of about 12 letters keeps to one line.
+- **A table of levels is a form too.** Things by criteria, one word a cell: where is the work? The weakest level is set in medium ink, the next in ink, the others in grey, so the eye goes where it must.
+
+  ```yaml
+  diagram: levels
+  levels: [none, partial, good, proven]    # your words, from the weakest: 3 to 5 (quote a bare "yes" or "no")
+  criteria: [Policy, Training, Testing]    # 2 to 6, 4 on a slide
+  empty: not reviewed yet                  # optional: what a row with nothing says
+  rows:                                    # 2 to 12, 8 on a slide
+    - { label: Harbour, levels: [good, none, partial], highlight: Training }   # the one cell that matters
+    - { label: North, levels: [partial, null, good] }                          # null prints “– no data”, never a zero
+    - { label: South }                                                         # nothing known: said once
+  ```
+
+  Cells that hold sentences or figures are a table, not levels.
+- **Parts of a total, and work in time,** are two more forms. A `measure` answers *where do the points come from*: parts side by side, each from its own zero, never stacked. A `span` answers *what happens when, and is it ready*: a heavy stroke is not ready, a thin one is ready or done, and the word says it too.
+
+  ```yaml
+  diagram: measure
+  parts: [Quality, Delivery, Cost]         # 2 to 4
+  most: 10                                 # optional: the most a part can hold, prints “19 of 30”
+  rows:                                    # 2 to 12, 6 on a slide (4 when a name takes two lines); Griffe checks that the parts add up to the total
+    - { label: Field, values: [5, 8, 6], total: 19 }
+    - { label: Depot, values: [4, 3, 9], total: 16, highlight: Cost }
+    - { label: Office, values: [2, 3, null], total: 5 }   # null prints “– not scored”, never a zero
+  ```
+
+  ```yaml
+  diagram: span
+  from: 2027-01                            # months, or days written 2027-01-15
+  to: 2028-12
+  today: 2027-06-15                        # optional: the one accent
+  lanes:                                   # 12 lanes and 20 pieces of work at most; 6 and 10 on a slide, in 6 rows: pieces of a lane whose words would touch take a row each
+    - label: Contracts
+      work:                                # state: done, ready or not ready
+        - { label: Renew, from: 2027-01, to: 2027-05, state: done }
+        - { label: Second source, from: 2027-09, to: 2028-04, state: not ready, gate: signed, owner: Legal }
+    - label: Systems
+      work:
+        - { label: Supplier portal, from: 2027-08, to: 2028-08, state: not ready, gate: live }
+  ```
+
+  A `gate` is what must be true at the end of the work, with its `owner` when it has one. Three to six dated phases with a sentence each are a `timeline` page instead.
 - **Alt text** describes what the image shows, for a reader who cannot see it: what is in the picture, or what the chart says. It is required with every image, at least three words.
 - **Resolution** is checked at build: a photograph must keep enough pixels for its printed size.
 

@@ -17,7 +17,7 @@ if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drawings
 import pymupdf, yaml
-import brand as brands, build, diagrams, document, risk, scale
+import brand as brands, build, diagrams, document, scale
 
 BRAND = os.environ.get("GRIFFE_BRAND", "neutral")
 AREAS = ["Decide", "Act", "Watch", "Accept"]
@@ -115,16 +115,15 @@ def check(fails):
     return n
 
 
-def draw(name):
+def draw(name, spec, must):
     fails = []; n = refused = 0
-    spec, must = SPECS[name]
     for fmt in scale.FORMATS:
         places = [("full", scale.room(fmt)), ("full", scale.room(fmt, True)), ("half" if fmt == "s169" else "full", scale.room(fmt, True, True)), ("column", None), ("exhibit", None)]
         for i, (slot, room) in enumerate(places):
             for lang in ("en", "fr", "pt"):
                 n += 1; where = f"{name}, {fmt} {slot} {('', 'over a source', 'in a pair', '', '')[i]} {lang}"
                 try: svg = diagrams.render(spec, BRAND, fmt, slot, room=room, lang=lang)
-                except risk.Refused as e:
+                except diagrams.Refused as e:
                     refused += 1
                     if " → " not in str(e): fails.append(f"{where}: refused without a fix: {e}")
                     if i == 0 and fmt in must.split(): fails.append(f"{where}: refused, and it must be drawn: {e}")
@@ -191,7 +190,7 @@ def main():
     if sheets: os.makedirs(sheets, exist_ok=True)
     wrongs = check(fails); contract(fails)
     with ProcessPoolExecutor(4) as pool:   # the drawings beside the pages, so the whole takes seconds
-        parts = pool.map(draw, SPECS); docs = pages(fails, sheets); parts = list(parts)
+        parts = pool.map(draw, SPECS, *zip(*SPECS.values())); docs = pages(fails, sheets); parts = list(parts)
     drawn, refused = (sum(p[k] for p in parts) for k in (0, 1)); fails += [f for p in parts for f in p[2]]
     print("\n".join(fails) if fails else f"ok: {wrongs} wrong files named, {drawn} places ({refused} refused with what to change, the others drawn without a finding), {docs} documents built")
     return 1 if fails else 0

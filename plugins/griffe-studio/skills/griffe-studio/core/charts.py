@@ -25,7 +25,7 @@ import yaml
 
 CORE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(CORE)
 sys.path.insert(0, CORE)
-import scale, metrics, brand as brands
+import scale, metrics, words, brand as brands
 
 MM = 72 / 25.4      # points per mm; the SVG is drawn in points
 
@@ -41,10 +41,12 @@ def brand_tokens(brand):
     return dict(b.tokens, **{"color-graphite": b.tokens["fg"], "color-muted-on-paper": b.tokens["muted"], "accent": b.colors()["highlight"], "bar": b.colors()["highlight-fill"], "line": b.colors()["diagram-line"]}), b.faces["text"]["family"]
 
 
-def fmt_value(v, unit):
-    s = f"{v:,.1f}".rstrip("0").rstrip(".") if isinstance(v, float) else f"{v:,}"
+def fmt_value(v, unit, lang="en"):
+    """a value and its unit, held together, as the language prints them"""
+    s = words.figure(round(v, 1) if isinstance(v, float) else v, lang)
     if not unit: return s
-    return s + unit if unit in ("%", "×", "x") else f"{s} {unit}"
+    close = unit in ("%", "×", "x") and not (unit == "%" and str(lang).split("-")[0] == "fr")
+    return s + unit if close else f"{s}\u00a0{unit}"
 
 
 SLOTS = {"column": 8, "full": 12, "half": 6}
@@ -65,7 +67,7 @@ def label_sizes(fmt, slot):
     return (s["body"], s["small"]) if fmt in ("a4", "letter", "pocket") and slot == "full" else (s["small"], s["caption"])
 
 
-def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None):
+def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None, lang="en"):
     """a chart for its slot. `height` (a slide) grows the plot to the field; `fit` (a portrait page that stacks a pair)
     is the most the drawing may take: the plot grows or shrinks to it"""
     t, family = brand_tokens(brand)
@@ -93,13 +95,13 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
         n = len(items); cw = (W - g["gutter"] * MM * (n - 1)) / n
         too_wide = any(m.width(w_, small) > cw for i in items for w_ in str(i["label"]).split())
         too_tall = any(len(wrap(str(i["label"]), cw, small, m)) > 2 for i in items)
-        no_value = any(m.width(fmt_value(i["value"], unit), cap) > cw for i in items)
+        no_value = any(m.width(fmt_value(i["value"], unit, lang), cap) > cw for i in items)
         if too_wide or too_tall or no_value: kind = "bar"
     compact = len(items) > 6 or (width == "exhibit" and fmt == "s169" and len(items) > 3) or (fmt == "s169" and len(items) > 4)   # paper keeps one bar form: the label above its bar   # a slide's short exhibit: labels above full-width bars
     if kind == "bar" and compact:
         # many bars: labels in a column on the left, each bar on its label's line, so the chart stays compact
         vs = lead if fmt in ("a4", "letter") else s["body"] if fmt == "s169" and width == "exhibit" else small; bar_h = small * 0.9   # the value on its mark keeps one size per role: lead on paper, as in every bar chart; beside a slide's text the size of every chart there (24 pt), however many bars (a pair of five bars or more keeps its rows at reading size, to fit the field)
-        vw = max(m.width(fmt_value(i["value"], unit), vs) for i in items) + 6
+        vw = max(m.width(fmt_value(i["value"], unit, lang), vs) for i in items) + 6
         lab_w = min(max(mb.width(str(i["label"]), small) for i in items) + small, W * (0.6 if fmt == "s169" else 0.5))   # one line per label when it can
         x0 = lab_w + small * 0.6; y0 = max(0.0, vs - small)   # room above the first row for a value larger than its label
         for it in items:
@@ -110,13 +112,13 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
             bw = (W - x0 - vw) * float(it["value"]) / vmax
             by = y0 + small * 0.25
             out.append(f'<rect x="{x0:.2f}" y="{by:.2f}" width="{bw:.2f}" height="{bar_h:.2f}" fill="{t["bar"] if hi else bar_grey}"/>')
-            text(x0 + bw + 5, y0 + small, fmt_value(it["value"], unit), vs, fg, weight=500 if hi else 400, extra=' font-variant-numeric="tabular-nums"')
+            text(x0 + bw + 5, y0 + small, fmt_value(it["value"], unit, lang), vs, fg, weight=500 if hi else 400, extra=' font-variant-numeric="tabular-nums"')
             y0 += pitch + small * (0.44 if fmt == "s169" else 0.6)   # slides: one row per line of the running text beside it (20 pt labels on its 34.8 pt pitch)
         H = y0 + 2 - (small * 0.165 if fmt == "s169" and width == "exhibit" else 0)   # a slide exhibit: its caption on the next line of the text pitch
     elif kind == "bar":
         # value size chosen so its box clears the label row above the bar; long labels wrap above their bar
         vs = s["body"] if fmt == "s169" else lead; bar_h = unit_pt * (0.9 if page or room else 0.45 if fmt == "s169" else 0.55)
-        vw = max(m.width(fmt_value(i["value"], unit), vs) for i in items) + 6
+        vw = max(m.width(fmt_value(i["value"], unit, lang), vs) for i in items) + 6
         rows = [wrap(str(it["label"]), W - vw, small, m) for it in items]
         gap_ = small * (2.0 if page else 1.2)
         if page and width == "full":   # a figure page: the bars share the field, as the vertical flow does
@@ -130,7 +132,7 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
                 for ln in ls: text(0, small + row * P, ln, small, fg if hi else muted, weight=500 if hi else 400); row += 1
                 base_ = small + row * P; bw = (W - vw) * float(it["value"]) / vmax
                 out.append(f'<rect x="0" y="{base_ - small * 0.78:.2f}" width="{bw:.2f}" height="{bh:.2f}" fill="{t["bar"] if hi else bar_grey}"/>')
-                text(bw + 6, base_, fmt_value(it["value"], unit), vs, fg, weight=500 if hi else 400, extra=' font-variant-numeric="tabular-nums"')
+                text(bw + 6, base_, fmt_value(it["value"], unit, lang), vs, fg, weight=500 if hi else 400, extra=' font-variant-numeric="tabular-nums"')
                 row += 1
             H = small + (row - 1) * P + small * 0.675   # the caption below lands on the next line of the pitch
             items = []   # drawn
@@ -141,7 +143,7 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
             bar_y = y0 + small * 1.7 + (len(ls) - 1) * small * 1.3
             bw = (W - vw) * float(it["value"]) / vmax
             out.append(f'<rect x="0" y="{bar_y:.2f}" width="{bw:.2f}" height="{bar_h:.2f}" fill="{t["bar"] if hi else bar_grey}"/>')
-            text(bw + 6, bar_y + bar_h * 0.5 + vs * 0.36, fmt_value(it["value"], unit), vs, fg, weight=500 if hi else 400,
+            text(bw + 6, bar_y + bar_h * 0.5 + vs * 0.36, fmt_value(it["value"], unit, lang), vs, fg, weight=500 if hi else 400,
                  extra=' font-variant-numeric="tabular-nums"')
             y0 = bar_y + bar_h + gap_
         if items: H = y0 - gap_ + small * (2.0 if page else 1.2) + 4
@@ -149,7 +151,7 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
         n = len(items); gap = g["gutter"] * MM; cw = (W - gap * (n - 1)) / n; ph = min(W * ((0.85 if width == "half" else 0.9 if fmt == "pocket" else 0.7) if page else 0.22 if fmt == "pocket" and width == "half" else 0.32), plot_cap * MM)   # half a figure page: a pair stands tall; a figure page: the field
         lines = max(len(wrap(i["label"], cw, small, m)) for i in items)
         # values at lead size, stepping down until the widest one fits its column (narrow exhibits)
-        vs = next((z for z in ((s["body"],) if fmt == "s169" and width == "half" else (lead,)) + (s["body"], small, cap) if max(m.width(fmt_value(i["value"], unit), z) for i in items) <= cw), cap)   # a slide's side chart: values one step down, as its partner's
+        vs = next((z for z in ((s["body"],) if fmt == "s169" and width == "half" else (lead,)) + (s["body"], small, cap) if max(m.width(fmt_value(i["value"], unit, lang), z) for i in items) <= cw), cap)   # a slide's side chart: values one step down, as its partner's
         if height and width in ("full", "half"): ph = max(ph, min(height * MM - vs * 1.6 - small * (1.75 + 1.4 * (lines - 1)) - 6, W * 0.4))   # a slide that gives the columns its field
         if fit: ph = fit * MM - vs * 1.6 - small * (1.75 + 1.4 * (lines - 1)) - 6   # a stacked pair: the field's share, exactly
         H = vs * 1.6 + ph + small * (1.75 + 1.4 * (lines - 1)) + 3   # the last label line's baseline, its descent, a hair
@@ -157,13 +159,13 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
         for k, it in enumerate(items):
             x0 = k * (cw + gap); hi = it.get("highlight"); em = hi or it.get("emphasis"); bh = ph * float(it["value"]) / vmax   # emphasis: the item the heading names, in medium, where the page's one accent is elsewhere
             out.append(f'<rect x="{x0:.2f}" y="{base - bh:.2f}" width="{cw:.2f}" height="{bh:.2f}" fill="{t["bar"] if hi else bar_grey}"/>')
-            text(x0, base - bh - vs * 0.45, fmt_value(it["value"], unit), vs, fg, weight=500 if em else 400)
+            text(x0, base - bh - vs * 0.45, fmt_value(it["value"], unit, lang), vs, fg, weight=500 if em else 400)
             for j, ln in enumerate(wrap(it["label"], cw, small, m)):
                 text(x0, base + small * 1.5 + j * small * 1.4, ln, small, fg if em else muted, weight=500 if em else 400)
         out.append(f'<line x1="0" y1="{base:.2f}" x2="{W:.2f}" y2="{base:.2f}" stroke="{fg}" stroke-width="{1 if fmt == "s169" else 0.5}"/>')
     elif kind == "line":
         # on slides the series label and the axis need the rest of the slide; a line with a slide to itself takes the field
-        n = len(items); ph = min(W * ((0.85 if width == "half" else 0.9 if fmt == "pocket" else 0.7) if page else 0.22 if fmt == "pocket" and width == "half" else 0.36), (44 if fmt == "s169" and width == "full" else plot_cap * (0.8 if fmt == "s169" else 1)) * MM); top = lead * 1.8 + (len(wrap(str(spec["series"]["label"]), W, small, m)) - 1) * small * 1.3 if spec.get("series") else lead * 1.8; lw = m.width(fmt_value(items[-1]["value"], unit), lead) + 14
+        n = len(items); ph = min(W * ((0.85 if width == "half" else 0.9 if fmt == "pocket" else 0.7) if page else 0.22 if fmt == "pocket" and width == "half" else 0.36), (44 if fmt == "s169" and width == "full" else plot_cap * (0.8 if fmt == "s169" else 1)) * MM); top = lead * 1.8 + (len(wrap(str(spec["series"]["label"]), W, small, m)) - 1) * small * 1.3 if spec.get("series") else lead * 1.8; lw = m.width(fmt_value(items[-1]["value"], unit, lang), lead) + 14
         if width == "half" or fit:   # one of a pair: no title of its own (its caption names it, as its partner's does), and the same head room as a column chart, so the line's peak stands level with the tallest column
             spec = dict(spec); spec.pop("series", None); top = (s["body"] if fmt == "s169" else lead) * 1.6
         if height: ph = max(ph, min(height * MM - top - small * 1.75 - 6, W * 0.4))   # a slide that gives the line its field: the rise must read
@@ -182,7 +184,7 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
         r0, r1 = (3.5, 5) if fmt == "s169" else (2, 2.5)   # one line specification on every slide, paired or not
         ev = s["body"] if fmt == "s169" and width == "half" else lead   # the end value: a side chart's values one step down, as a paired column chart's
         fs = ev   # both printed values share one size, the size of every value on a chart (the first never reads as an axis tick)
-        first = fmt_value(items[0]["value"], unit); fw = m.width(first, fs)
+        first = fmt_value(items[0]["value"], unit, lang); fw = m.width(first, fs)
         floor = ""; flw = 0   # no lone axis-floor tick: beside the start value it reads as a scale, and the two values say it all (D3)
         lpad = max(fw + r0 + 4, flw + r0 + 4, m.width(str(items[0]["label"]), small) / 2) + (g["gutter"] * MM if width == "half" else 0)   # one of a pair: a gutter clear of its partner
         pw = W - lw - lpad
@@ -199,7 +201,7 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
         out.append(f'<circle cx="{x0_:.2f}" cy="{y0_:.2f}" r="{r0:.2f}" fill="{fg}"/>')
         x, y = pts[-1]
         out.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r1:.2f}" fill="{accent}"/>')
-        text(x + r1 + 6, y + ev * 0.36, fmt_value(items[-1]["value"], unit), ev, fg, weight=500)
+        text(x + r1 + 6, y + ev * 0.36, fmt_value(items[-1]["value"], unit, lang), ev, fg, weight=500)
         # the first label beside its point; when that would sit on the floor label, it rises above the point
         fy = y0_ + fs * 0.35
         if floor and abs(fy - (base - small * 0.15)) < small * 1.3: fy = min(fy, base - small * 0.15 - small * 1.3)
