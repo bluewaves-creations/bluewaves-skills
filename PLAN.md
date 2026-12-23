@@ -155,6 +155,33 @@ Files (S = plugins/griffe-studio/skills/griffe-studio):
 - [x] 8.3 Docs: authoring.md, catalogue.md, SKILL.md, the plugin README. Done: test_docs.py green.
 - [x] 8.4 The jury, on built pages in every format (C81). Done: award grade, no must left.
 
+## Every other need, Griffe's own way (C82–C95), for R-2026-12-23-2
+
+Goal: an author writes a small YAML file and gets each remaining drawing at award grade, on a
+slide, a page or a phone; and the daily work around a document gets its missing tools.
+Architecture: as for risk: each drawing measures its text and picks its layout for the place, its
+words come from words.py, a refusal says what to change. A limit and a plan extend charts.py; the
+new forms are kinds of `diagram:`. The pen of risk.py is shared from its third user on.
+Constraints: W1–W9 without a finding; one accent; no legend, no stacked bar, no charcoal area
+outside Terrain; the studies the owner approved are the reference (generator kept outside the repo).
+C95 closes a drawing: a batch is done when its drawings pass every place, the harness and the jury.
+
+### Batch 9 — a limit, a plan, and levels (C82, C83)
+- [ ] 9.1 A limit and a plan on bar and column; a limit and a second series on line (C82).
+      Files: S/core/charts.py, S/core/document.py, dev test_figures.py. Done: test_figures.py green.
+- [ ] 9.2 Levels (C83). Files: the new forms' module, S/core/diagrams.py, S/core/words.py, its
+      test. Done: its test green at the least, the most and the longest, in every format.
+- [ ] 9.3 Docs, every place, every brand, the jury (C95). Done: test_all.py green, no must left.
+### Batch 10 — Measure and Span (C84, C85)
+- [ ] 10.1 Measure, and the running total on bars (C84). Done: its test green.
+- [ ] 10.2 Span (C85). Done: its test green.
+- [ ] 10.3 Docs, every place, every brand, the jury (C95). Done: as 9.3.
+### Batch 11 — Path (C86)
+- questions, on Pocket as numbered steps; who alerts whom; who owns whom; causes that meet; C95
+### Batch 12 — Stair, Strata, Drift wider (C87, C88, C89)
+### Batch 13 — daily work (C90, C91, C92, C93)
+### Batch 14 — the two guides, a book of 200 pages (C94)
+
 ## Gaps
 - (none open: the two fusion-converter gaps deferred at finish are closed, ADR.md 2026-12-02:
   converter.py reshaped, 979cab2; the librarian's trigger set, dev/fusion/fusion-librarian/evals)

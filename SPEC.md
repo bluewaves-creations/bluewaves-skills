@@ -142,7 +142,77 @@ of white space"; "It should perfectly align with the existing design foundations
       award grade, by a reviewer who did not draw it, before the owner sees it.
 
 Non-goals: a legend, a traffic light, an outlined box; moves drawn on the map; Measure, Stair,
-Span, Path and Strata, which are drawn and wait for a spec of their own.
+Span, Path and Strata, which have a spec of their own, below.
+
+## Griffe answers every need its own way: the drawings and tools still missing
+
+Status: C82–C95 frozen 2026-12-23 on the owner's approval ("approved"), given on the studies and
+with four things named as not drawn yet: who owns whom, two branches that meet, the running total
+and the phone versions; the owner sees them as built pages. For R-2026-12-23-2.
+
+Story: an author shows where points come from, what happens when, who to call, what grows and
+what passes a limit, and each page looks made for its subject. The owner, 2026-12-23: "address
+the underlying needs but to completely preserve the design philosophy, integrity, quality, and
+originality of griffe. We won't go traditional boring corporate or add colors for the sake of
+pleasing outdated habits."
+
+First, asked by four or five rooms each:
+- [ ] C82. **A limit and a plan on charts.** A bar, column or line chart takes one limit: a thin
+      rule that says its own name and value where it stands, ink on paper and paper on a bar. A
+      bar or column takes a plan per item: a short tick across its line, both figures in columns.
+      A line takes one second series, thinner and grey, named at its end.
+- [ ] C83. **Levels.** Rows by criteria, the word itself in each cell: the weakest level in
+      medium ink, the next in ink, the others in grey. "no data" is written and is never a zero;
+      a row with nothing says so once. 8 rows by 4 criteria on a slide, 12 by 6 on A4 and Letter.
+- [ ] C84. **Measure.** Parts side by side, each from its own zero on one shared scale, the total
+      as a figure; "not scored" is written and its total says out of how many points. Griffe
+      refuses parts that do not add up to the total given. A bar chart takes a running total, as
+      a figure per bar. 6 rows by 4 parts on a slide, 12 by 4 on paper.
+- [ ] C85. **Span.** Work on a true time scale, in lanes: a heavy stroke is not ready, a
+      thin one is ready or done, and the word says it too; a gate is a short tick at the end of
+      its work, with its name and, when given, its owner; today is the accent. No label
+      touches a rule. 6 lanes and 10 entries on a slide, 12 and 20 on paper.
+
+Then:
+- [ ] C86. **Path.** Lines carry the answers, dots the moments, words the action. Questions, 3
+      deep on a slide and 4 on paper, where two branches may meet; who alerts whom, 12 roles at
+      most, a missing delay said to be missing; who owns whom, where one may have two owners;
+      causes that meet, with the place where an action cuts the chain. On Pocket, questions are
+      numbered steps that say where to go next.
+- [ ] C87. **Stair.** From a start to an end by 2 to 8 signed steps, refused when they do not add
+      up; the same line shows a level over time.
+- [ ] C88. **Strata.** Themes over 3 to 8 periods, strength 1 to 4 as the weight of a stroke and
+      as a word at its end; "not yet seen" is written. 6 themes on a slide, 10 on paper.
+- [ ] C89. **Drift, wider.** A range (low, likely, high) and a score against a pass mark or a
+      limit, on Drift's own line and dots. 7 lines on a slide, 12 on paper. An unchanged score
+      reads "same" in Ledger as it does in Drift.
+
+For daily work:
+- [ ] C90. **Records.** A table too wide for its page may be set as records: one entry under its
+      rule, each value under its name, in every format. The check offers it by name.
+- [ ] C91. **Signs.** Griffe draws a short list of signs itself (check mark, dot, two-way arrow)
+      when the brand's typeface lacks them, never with a second typeface; their words stay in the
+      PDF's text. A brand without the section sign is told so when the brand is checked.
+- [ ] C92. **One text.** One command writes a document's plain words; another compares the words
+      of two texts, layout ignored, and names each difference with its line.
+- [ ] C93. **Messages.** They say a chart label's length in characters, what to write when a value
+      is missing (one rule everywhere), the words over the limit in a cell, and how to put a
+      matrix in a brief. A thin page may be accepted once, with its reason in the document.
+- [ ] C94. **Two guides.** Moving an existing report to Griffe; long books, with a document of
+      200 pages built, timed and audited, and the limits found written down.
+
+For every drawing:
+- [ ] C95. **Every place, the harness and the jury.** C79, C80 and C81 hold for each drawing of
+      C82 to C90: every template that takes a figure, four formats, every house brand, greyscale,
+      no finding under W1 to W9 at the least, the most and the longest content, and award grade
+      from a reviewer who did not draw it, before the owner sees it. The data is the author's:
+      Griffe checks that it agrees, names the line that does not, and never computes a score.
+
+Answered by what Griffe has: a funnel is a bar chart; a scatter with two lines is the 2 × 2
+matrix, which says the quarter and not the exact value; indicators against thresholds are C89.
+
+Non-goals: stacked bars, a traffic light, a legend, a sideways page in a report, a second
+typeface; charcoal areas outside Terrain (C76).
 
 ## Deferred — open questions
 - (none)
