@@ -95,7 +95,10 @@ owner's.
 
 ## Griffe draws risk its own way: Terrain, Drift and Ledger
 
-Status: DRAFT 2026-12-23, waiting for the owner's approval. Nothing below is built. [R-2026-12-23-2]
+Status: C74–C81 frozen 2026-12-23 on the owner's approval ("Approved"), given with three
+differences from the request named to them: 7 risks on a slide's Drift, not 10; a full map on a
+slide names its most urgent area and draws the rest as dots; Ledger prints a control only when
+it is weak. [R-2026-12-23-2]
 
 Story: an author shows where risks stand (Terrain), where they move (Drift) and which come
 first (Ledger), on a slide, a page or a phone, and each looks made for its page. Griffe's

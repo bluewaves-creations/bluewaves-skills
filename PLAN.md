@@ -117,6 +117,44 @@ Shipped: fusion-v1.6.0, then fusion-v1.6.1 with the finish fixes (9ed2008; prove
 1.6.0 → 1.6.1, prove-flat 44, CI green, this machine on 1.6.1). ADR consolidated (b0e1853).
 Suggested next spec: a librarian trigger pass on its own query set (ADR deferral).
 
+## Terrain, Drift and Ledger (C74–C81) [R-2026-12-23-2]
+
+Goal: an author writes a small YAML file and gets a risk map, its moves or its ranking, at
+award grade, on a slide, a page or a phone.
+Architecture: three new forms of `diagram:`, so the check, the build, the slots and every
+template take them as they take a flow. The drawing lives in one module that measures its text
+and picks its layout for the place; the words it prints come from the language, never from code.
+Constraints: W1–W9 without a finding; no legend, no outlined box; charcoal on Terrain alone;
+the studies the owner approved are the reference (their generator is kept outside the repo).
+
+Files (S = plugins/griffe-studio/skills/griffe-studio):
+- S/core/risk.py — the three forms: validate, fit, draw
+- S/core/diagrams.py — hands the three kinds to risk.py
+- S/core/words.py — the words Drift and Ledger print, per language
+- S/core/audit.py, S/core/brand.py — the tone behind a text, the tones' contract
+- dev/griffe-studio/tools/test_risk.py — every limit, every format, every brand, W1–W9
+
+### Batch 6 — the charcoal map, end to end (C74, C75, C76)
+- [ ] 6.1 Terrain draws with names, then numbers and a key, on the four formats (C74, C75).
+      Doc: docs/design-standard.md S1, D2, W1–W9. Files: create S/core/risk.py; modify
+      S/core/diagrams.py, S/core/document.py. Interfaces: risk.validate(spec) → [str];
+      risk.render(spec, brand, fmt, slot, room, lang) → svg; risk.refusal(spec, brand, fmt,
+      slot, room, lang) → str or None. Done: test_risk.py green for terrain.
+- [ ] 6.2 The exception to M4 and C2 (C76). Files: S/core/audit.py, S/core/brand.py,
+      docs/design-standard.md. Done: a built map passes the audit in every format; the same
+      tones in a ready-made SVG are refused; test_brand.py checks the tones' pairs.
+### Batch 7 — Drift and Ledger (C77, C78)
+- [ ] 7.1 Drift (C77). Files: S/core/risk.py, S/core/words.py. Done: test_risk.py green for drift.
+- [ ] 7.2 Ledger (C78). Files: same. Done: test_risk.py green for ledger.
+### Batch 8 — every place, every brand, judged (C79, C80, C81)
+- [ ] 8.1 Six templates, four formats, every house brand; greyscale (C79). Files:
+      dev/griffe-studio/tools/test_documents.py, tests/validator/cases.yaml, the page library.
+      Done: test_all.py green.
+- [ ] 8.2 The limits (C80): least, most and longest, no W finding; each refusal names its line.
+      Done: test_risk.py and test_drawings.py green.
+- [ ] 8.3 Docs: authoring.md, catalogue.md, SKILL.md, the plugin README. Done: test_docs.py green.
+- [ ] 8.4 The jury, on built pages in every format (C81). Done: award grade, no must left.
+
 ## Gaps
 - (none open: the two fusion-converter gaps deferred at finish are closed, ADR.md 2026-12-02:
   converter.py reshaped, 979cab2; the librarian's trigger set, dev/fusion/fusion-librarian/evals)
