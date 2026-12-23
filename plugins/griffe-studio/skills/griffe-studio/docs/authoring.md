@@ -246,7 +246,8 @@ Markdown outside the blocks is body text. In portrait it flows across as many pa
 - **Never cite a page number in the text.** The same document builds in several formats, and pages move between them. Refer to what a page holds instead: "the first exercise", "the timeline".
 - **Give each stretch of body text room.** Every block starts a new page, so a stretch of two short paragraphs between blocks leaves a page mostly empty. In reports and editorials, write at least half a page between blocks, or fold the thought into the block's own text.
 - **Margin notes:** footnote syntax, `[^1]`, with the definition `[^1]: …` anywhere in the same stretch of body text, usually right after the paragraph that cites it. Notes sit in the margin column on A4 and Letter, and at the foot of the page on Pocket.
-- **Tables:** pipe tables with short cells, at most 12 words each. Longer entries belong on a `list` page. A paragraph directly after a table that starts with `Source:` is printed as the table's source line.
+- **Tables:** pipe tables with short cells, at most 12 words each. Longer entries belong on a `list` page. A paragraph directly after a table that starts with `Source:` is printed as the table's source line. Text columns share the width equally, and one whose longest word needs more takes it; when the words cannot stand side by side on a format, the check names the table and that format.
+- **What you type is what is printed.** Griffe sets the quotes, the dashes (`--` and `---`) and the ellipsis (`...`), and nothing else: "Article 7(2)(c)", (r) and +- stay as written. A sign such as ✓ or ↔ that the brand's typefaces lack is refused with its line: say it in words.
 - **Not allowed:** raw HTML, `#` headings, `####` and deeper, and Mermaid blocks.
 - **Charts and diagrams are files.** Write them as YAML (see Images) and place them as inline figures, on `figure` pages or as exhibits. A ready-made SVG works too; a figure is always a file.
 

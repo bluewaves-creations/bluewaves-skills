@@ -610,7 +610,7 @@ note: Overloaded owners are the risk to watch.
 
 ### table
 
-Structured data in columns. In portrait it breaks across pages with repeated headers; in landscape it holds at most 8 rows. Entries with prose belong on list.
+Structured data in columns. In portrait it breaks across pages with repeated headers; on a slide it holds at most 4 rows and 4 columns. Entries with prose belong on list.
 
 - **Formats:** portrait and landscape
 - **May repeat:** two in a row are allowed

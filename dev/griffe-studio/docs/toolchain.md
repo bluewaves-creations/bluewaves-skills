@@ -121,8 +121,8 @@ first three brands, and are now how every brand is treated:
 
 - **A font's own tables are not evidence.** Cap heights are measured from the H (`core/metrics.py`): two of five
   families declare one their capitals do not have, by up to 7% of the size.
-- **A character the brand's faces do not hold** is set in a fallback font without a word. The audit stops on it and
-  names the character (T4). The suite's own arrow (a matrix's axis names) is left out for a face that has none.
+- **A character the brand's faces do not hold** would be set in a fallback font without a word. The validator names
+  every one with its line before a build, and the audit stops on one that reaches the page (T4). The suite's own arrow (a matrix's axis names) is left out for a face that has none.
 - **A face without superior letters** sets a note's mark as the text's letter at six tenths of its size; the audit
   knows it (T1).
 

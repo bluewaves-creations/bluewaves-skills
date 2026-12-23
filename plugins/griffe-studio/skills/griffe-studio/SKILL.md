@@ -122,7 +122,7 @@ items:
 | `✗ page 9: content is 6 mm taller than its place` | The page cannot hold it | Shorten, or use the page that holds more |
 | `✗ <file>: … runs outside the drawing` | A chart or diagram label is too long | Shorten the label |
 | `✗ <photo>: … prints at N ppi` | Too few pixels for its frame | Use a larger photograph, or crop to the ratio the line names |
-| `✗ T4 page N: “→” is set in a fallback font` | The brand's typefaces lack that character | Reword without it |
+| `✗ T4 page N: “→” is set in a fallback font` | The brand's typefaces lack that character (the check names most of them first) | Say it in words |
 | `· copy: page N: “…”: … a line stays short` | A short text breaks badly in its column | Reword it by a word or two |
 | `· thin: page N: …` | A page holds little | Allowed; add or cut copy if it reads badly |
 

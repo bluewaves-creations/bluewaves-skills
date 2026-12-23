@@ -2,6 +2,21 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-23 — Griffe: the check says what the build would, and prints what is typed [R-2026-12-23-1]
+
+markdown-it's "replacements" rule turned (c), (r), (tm) and +- into signs without a word, and
+"Article 7(2)(c)" went out wrong. Griffe now sets the dashes and the ellipsis itself and
+changes no other character ("????", ",," and ".." stay too).
+A running-text table keeps equal text columns; one whose longest word needs more takes that
+width, so a table that set well before is unchanged. What no width can save is refused at the
+check with its line and format (`balance.table_need`, the same rule as the template).
+A character the brand lacks is named at the check, all at once, against the face that prints
+it: ↔ passes in the neutral brand's text and is refused in its headings.
+The table page's limits were the checker's all along (4 rows on a slide; timeline 6, 4 on a
+slide); the docs said otherwise and were corrected.
+Rejected: a second typeface for missing signs (T4: only the brand's faces); measuring the
+whole layout at the check (a build under another name).
+
 ## 2026-12-22 — Griffe: a ready-made SVG is held to the design standard [R-2026-12-22-1]
 
 The guide promised ready-made SVGs and the build crashed on them. They are now placed as

@@ -503,3 +503,35 @@
     ![The harbour before the morning meeting](assets/odd.jpg)
   message: photographs use 3:2, 4:5, 1:1, 16:9 or 3:4
   fix: crop it to
+
+- name: a character the typefaces lack, in running text and in a heading
+  doc: |
+    ## Two sites ☃ one rule
+
+    Each decision has one owner. The owner writes the reasoning down first.
+    The note is read ☃ before anyone speaks.
+  message: "“☃”: the typefaces of the Neutral brand have no such character"
+  fix: say it in words
+
+- name: a character the typefaces lack, in a page's field
+  doc: |
+    ```griffe steps
+    title: How it works
+    items:
+      - { title: Listen ↔ learn, text: Read every record. }
+      - { title: Shape, text: Design the rule. }
+      - { title: Pilot, text: Run it at two sites. }
+    ```
+  message: "“↔”: the typefaces of the Neutral brand have no such character"
+  fix: say it in words
+
+- name: a table in running text wider than the page
+  front: { formats: [a4, pocket] }
+  doc: |
+    The arrangements are listed below, each with its owner.
+
+    | Contractual responsibilities and subcontracting arrangements | Owner | Level | Due |
+    |---|---|---|---|
+    | Telecommunications-infrastructure-dependencies across all subsidiaries | Procurement leadership | High | June |
+  message: would run into each other on pocket
+  fix: put the table on a `table` page

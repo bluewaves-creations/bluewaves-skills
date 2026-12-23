@@ -211,7 +211,7 @@ matrix:
 table:
   formats: [P, L]
   may_repeat: true
-  purpose: Structured data in columns. In portrait it breaks across pages with repeated headers; in landscape it holds at most 8 rows. Entries with prose belong on list.
+  purpose: Structured data in columns. In portrait it breaks across pages with repeated headers; on a slide it holds at most 4 rows and 4 columns. Entries with prose belong on list.
   fields:
     title:   { type: text, required: true, words: 12, words_L: 9 }
     columns: { type: list, required: true, items: { min: 2, max: 8, max_L: 4, instead: "split into two tables" }, of: { type: string, words: 4, words_L: 2 } }

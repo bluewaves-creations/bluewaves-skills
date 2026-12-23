@@ -756,12 +756,33 @@
 
 // a table's columns, on its own page or in running text: the text columns share the room the figures leave. A column of
 // figures is as wide as its widest figure, or as the longest word of its name: the name wraps over it. `lead`: in a
-// table of figures alone, the first column takes what is left, so the table still fills its measure
-#let table-columns(cols, rows, numeric, role, lead: false) = {
+// table of figures alone, the first column takes what is left, so the table still fills its measure.
+// Equal shares are the rule. A text column whose longest word would leave its share takes that word's width, and the
+// others share what remains. `parts`: where a cell's words may break besides its spaces (running text breaks after a
+// hyphen or a slash). A table too wide even so is refused by the validator (core/balance.py, table_need)
+#let table-columns(cols, rows, numeric, role, width, gutter, lead: false, parts: none) = {
   let wide(i) = calc.max(..rows.map(r => measure(ty(role, tabular: true, r.at(i, default: ""))).width),
                          ..upper(cols.at(i)).split(" ").map(x => measure(ty("caption", caps: true, x)).width)) + 0.05pt
-  range(cols.len()).map(i => if numeric.at(i) and not (lead and i == 0 and numeric.all(x => x)) { wide(i) } else { 1fr })
+  let n = cols.len()
+  let figures(i) = numeric.at(i) and not (lead and i == 0 and numeric.all(x => x))
+  let cut(s) = s.split(" ").map(x => if parts == none { (x,) } else { x.matches(parts).map(m => m.text) }).flatten()
+  let longest(i) = calc.max(0pt, ..rows.map(r => cut(r.at(i, default: ""))).flatten().map(x => measure(ty(role, tabular: true, x)).width),
+                            ..upper(cols.at(i)).split(" ").map(x => measure(ty("caption", caps: true, x)).width)) + 0.6pt
+  let out = range(n).map(i => if figures(i) { wide(i) } else { none })
+  let room = width - (n - 1) * gutter - out.filter(x => x != none).sum(default: 0pt)
+  let need = range(n).map(i => if out.at(i) == none { longest(i) } else { 0pt })
+  if need.sum(default: 0pt) <= room {
+    for _ in range(n) {   // each column held leaves the others less to share, so another may need holding in turn
+      let free = range(n).filter(i => out.at(i) == none)
+      let over = free.filter(i => need.at(i) > room / free.len())
+      if over.len() == 0 { break }
+      for i in over { out.at(i) = need.at(i); room -= need.at(i) }
+    }
+  }
+  out.map(x => if x == none { 1fr } else { x })
 }
+// after a hyphen between letters, a dash or a slash: where the layout engine breaks a word of running text
+#let word-parts = regex("[^-–—/]*(?:[-–—/]+|$)")
 
 // Running text: Typst sets it, on a flowing page whose column starts on a column line. Every gap between two blocks
 // is a number of reading lines, so the baselines keep one pitch down the page
@@ -802,7 +823,7 @@
       if prev != "head" { v(2 * line-h - cap("caption"), weak: true) }
       let n = b.head.len()
       // a table runs over as many pages as it takes: it breaks between rows, and its head stands again on each page
-      context grid(columns: table-columns(b.head, b.rows, b.numeric, "body", lead: true), column-gutter: 2 * gut, align: (x, y) => if b.numeric.at(x) { right } else { left },
+      context grid(columns: table-columns(b.head, b.rows, b.numeric, "body", span(flow-n), 2 * gut, lead: true, parts: word-parts), column-gutter: 2 * gut, align: (x, y) => if b.numeric.at(x) { right } else { left },
         inset: (x: 0pt, y: (line-h - cap-b) / 2),
         grid.header(..b.head.map(x => wlabel(fill: c.muted, x)), grid.hline(stroke: strong-rule)),
         ..b.rows.map(r => (r.map(x => block(breakable: false, ty("body", tabular: true, x))), grid.hline(stroke: hair))).flatten())
@@ -1082,7 +1103,7 @@
 // It runs over as many pages as it has rows, its head on each. On a phone a table of many columns becomes cards
 #let table-grid(cols, rows, numeric, role) = context {
   grid(
-    columns: table-columns(cols, rows, numeric, role), column-gutter: gut,
+    columns: table-columns(cols, rows, numeric, role, span(S.cols), gut), column-gutter: gut,
     align: (x, y) => if numeric.at(x) { right } else { left },
     grid.header(..cols.map(x => pad(bottom: 0.5 * u, wlabel(x, fill: c.muted))), grid.hline(stroke: strong-rule)),   // the head's first line on the hang line: no room over it
     ..rows.map(r => (r.enumerate().map(((i, x)) => block(breakable: false, inset: (y: 0.6 * u), if numeric.at(i) { ty(role, tabular: true, x) } else { tx(role, x, tabular: true) })), grid.hline(stroke: hair))).flatten())

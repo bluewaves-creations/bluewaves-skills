@@ -248,6 +248,24 @@ def faults_of(widths, space, starts, ends=None, bad=None, one=None, pretty=False
 
 
 
+def table_need(head, rows, numeric, fmt, brand="neutral"):
+    """what a table in running text needs across on a format, against what its column gives: (points needed, points
+    given, the longest word of each column, widest first). The page lays its columns out by the same rule
+    (templates/griffe.typ, table-columns): under this width no layout keeps two columns apart"""
+    import scale, brand as brands
+    b = brands.load(brand); s = scale.FORMATS[fmt]["scale"]; g = scale.geometry(fmt)
+    m = metrics.font(b.file("text")); tr = b.tracking("tracking-label") * s["caption"]
+    cols = 4 if fmt == "pocket" else 8; gut = g["gutter"] * scale.MM
+    digits = lambda t: re.sub(r"\d", "0", t)   # figures are set tabular: each as wide as a nought
+    need, longest = [], []
+    for i, name in enumerate(head):
+        cells = [r[i] for r in rows if i < len(r)]
+        runs = cells if numeric[i] and not (i == 0 and all(numeric)) else [p for c in cells for w in c.split(" ") for p in re.findall(r"[^-–—/]+[-–—/]*|[-–—/]+", w)]
+        got = [(m.width(digits(x), s["body"]), x) for x in runs] + [(m.width(x.upper(), s["caption"], tr), x) for x in name.split(" ")]
+        w, x = max(got, default=(0, "")); need.append(w + 0.6); longest.append((w, x))
+    return sum(need) + 2 * gut * (len(head) - 1), (cols * g["col"] * scale.MM + (cols - 1) * gut), [x for _, x in sorted(longest, reverse=True)]
+
+
 def heading_lines(text, fmt, brand="neutral"):
     """how many lines a page heading sets in on a format, before any layout: the brand's display face at the format's
     heading size, kerned and tracked, on the head's measure, with the ties the build gives display text (build.tie)"""

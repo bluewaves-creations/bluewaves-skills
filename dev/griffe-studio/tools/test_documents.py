@@ -6,17 +6,22 @@ Small documents, each around one thing an author may write that no example shows
 text, a photograph there, and a ready-made SVG in every place a drawing may stand. The validator must pass each, and the build must set
 it without a stop; an SVG that breaks the design standard must stop the build by name, never crash it.
 """
-import os, re, sys, tempfile
+import os, re, shutil, sys, tempfile
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)   # a tool asked what it does says so, and does nothing
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from where import SKILL
+from where import SKILL, WORKSHOP
 sys.path.insert(0, os.path.join(SKILL, "core"))
-import pymupdf
+import pymupdf, yaml
 from PIL import Image
 import build, document
 
 FRONT = "---\ngriffe: 1\ntemplate: {t}\nbrand: neutral\nformats: [{f}]\nlang: en\ntitle: One owner for each decision\nclient: Northwind\ndate: 2026-11-20\n---\n\n"
+# more long words than a phone's page holds side by side: the validator refuses it there, and names it
+WIDE = ("| Contractual responsibilities and subcontracting arrangements | Owner | Level | Due |\n|---|---|---|---|\n"
+        "| Telecommunications-infrastructure-dependencies across all subsidiaries | Procurement leadership | High | June |\n\n")
+# a character the neutral brand's display voice lacks and its text voice holds, and one no voice of it holds
+SIGN, NONE = "↔", "\u2603"
 PARA = ("A decision with two owners waits for both of them. Across eighteen months of the log, a shared decision took nine days "
         "to close, and a decision with a single owner took four.\n\n")
 TABLES = {
@@ -25,6 +30,9 @@ TABLES = {
         "| Monthly check of open actions | Actions late by ten days are listed | The list and the replies |\n\n",
     "text and figures": "| Site | What changed in the meeting | Median days to close |\n|---|---|---|\n"
         "| Harbour | The owner is named in the invitation | 4 |\n| Field | The note is read before anyone speaks | 9 |\n\n",
+    # (R-2026-12-23-1) a word longer than an equal share of the page: its column takes the width, the others share the rest
+    "a long word in the first column": "| Kind of supplier | Owner | Level |\n|---|---|---|\n"
+        "| Subcontractors across all sites | Buyer | High |\n| Tax and duty | Finance | Low |\n\n",
     "a long name over figures": "| Decisions logged | Decisions closed with one owner |\n|---|---|\n| 120 | 1,204 |\n| 98 | 37 |\n\n"}
 
 # two areas and a label in the neutral brand's own colours and face. `size`: the drawing's own size, or none
@@ -43,6 +51,49 @@ INLINE = PARA + '![The first area is the one to accept](assets/own.svg "Source: 
 MM = 'width="{}mm" height="{}mm"'.format
 
 
+def examples():
+    """(page, block, format) for every worked example, on paper and on a slide where the page has both"""
+    shown = yaml.safe_load(open(os.path.join(SKILL, "core", "examples.yaml"), encoding="utf-8"))
+    for page, bodies in shown.items():
+        for body in bodies:
+            for letter, fmt in (("P", "a4"), ("L", "s169")):
+                if letter in document.PAGES[page]["formats"]: yield page, body, fmt
+
+
+def signs(tmp, fails):
+    """a character the brand lacks, planted in every printed field of every worked example: the validator names it
+    where, and only where, the build would stop on it (T4)"""
+    skip = document.UNPRINTED | {"date", "valid_until", "text_role"}
+    def plant(v, key, sign):
+        """each copy of a value with the sign added to one string"""
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k in skip and not isinstance(x, dict): continue
+                for y in plant(x, k, sign): yield dict(v, **{k: y})
+        elif isinstance(v, list):
+            for i, x in enumerate(v[:1]):
+                for y in plant(x, key, sign): yield [y] + v[1:]
+        elif isinstance(v, str): yield f"{v} {sign}"
+    shutil.copytree(os.path.join(WORKSHOP, "tests", "library", "assets"), os.path.join(tmp, "n", "assets"), dirs_exist_ok=True)
+    here = os.path.join(tmp, "n", "assets")   # the names the worked examples use
+    for name, stands in {"portrait.jpg": "lea.jpg", "chart.yaml": "closing-time.yaml", "diagram.yaml": "flow.yaml"}.items(): shutil.copy(os.path.join(here, stands), os.path.join(here, name))
+    open(os.path.join(here, "chart.svg"), "w", encoding="utf-8").write(svg("", None))
+    seen = 0
+    for page, body, fmt in examples():
+        data = yaml.load(body, Loader=yaml.BaseLoader) or {}
+        for sign in (SIGN, NONE):
+            variants = list(plant(data, "", sign))
+            if not variants: continue
+            for v in variants:
+                path = os.path.join(tmp, "n", "document.md")
+                open(path, "w", encoding="utf-8").write(FRONT.format(t="deck" if fmt == "s169" else "report", f=fmt) + f"```griffe {page}\n" + yaml.safe_dump(v, sort_keys=False, allow_unicode=True) + "```\n")
+                said = any(sign in i.msg and "no such character" in i.msg for i in document.check(path)); seen += 1
+                try: stops = any("T4" in s for r in build.build(path, quiet=True, check=False) for s in r["stops"])
+                except Exception as e: fails.append(f"signs, {page}: {type(e).__name__}: {str(e)[:100]}"); continue
+                if said != stops: fails.append(f"{sign} on {page} ({fmt}): the validator {'names' if said else 'passes'} it, the build {'stops' if stops else 'prints'} it: {v}")
+    return seen
+
+
 def run():
     fails, n = [], 0
     def doc(d, name, template, formats, body, drawing=None):
@@ -59,6 +110,25 @@ def run():
             n += 1
             for r in doc(os.path.join(tmp, "t"), name, "report", "a4, letter, pocket", PARA + table + PARA):
                 if r["stops"]: fails.append(f"{name}, {r['fmt']}: {r['stops'][0]}")
+        n += 1
+        for r in doc(os.path.join(tmp, "t"), "four columns of long words", "report", "a4, letter", PARA + WIDE):
+            if r["stops"]: fails.append(f"four columns of long words, {r['fmt']}: {r['stops'][0]}")
+        # every template that takes running text, in the voice it reads in: the same table, and the same sign refused or printed
+        OPEN = {"report": "", "proposition": "", "brief": "```griffe first\nvariant: brief\nlead: Name one owner.\n```\n\n", "editorial": "",
+                "letter": "```griffe first\nvariant: letter\nto: [Maria Santos]\nsignature: { name: Tomás Reis }\n```\n\n", "handout": "```griffe first\nvariant: handout\nsession: Workshop 1\n```\n\n"}
+        for family, head in OPEN.items():
+            n += 1; d = os.path.join(tmp, "f")
+            for r in doc(d, f"a table in a {family}", family, "a4, pocket", head + PARA + TABLES["a long word in the first column"] + PARA):
+                if r["stops"]: fails.append(f"a table in a {family}, {r['fmt']}: {r['stops'][0]}")
+            for r in doc(d, f"a sign in a {family}", family, "a4", head + PARA.replace("both of them", f"both {SIGN} them")):
+                said = any(SIGN in i.msg for i in document.check(os.path.join(d, "document.md")))
+                if said != any("T4" in s for s in r["stops"]): fails.append(f"{SIGN} in a {family}: the validator {'names' if said else 'passes'} it, the build disagrees")
+        # what is typed is what is printed: only the dashes and the ellipsis are set for the author (R-2026-12-23-1)
+        n += 1
+        for typed, printed in {"Article 7(2)(c)": "Article 7(2)(c)", "(r) (tm) (C) +-5": "(r) (tm) (C) +-5", "what????": "what????", "a,,b": "a,,b", "1..5": "1..5",
+                               "one -- two": "one – two", "2025--2026": "2025–2026", "one---two": "one—two", "and so on...": "and so on…"}.items():
+            if build.plain(typed) != printed: fails.append(f"typed {typed!r}, printed {build.plain(typed)!r}")
+        signs(tmp, fails); n += 1
         # a photograph in running text, wide and tall: framed at its ratio, toned, its caption under it
         for shape, size in (("wide", (1800, 1200)), ("tall", (1200, 1500))):
             n += 1; d = os.path.join(tmp, "p"); os.makedirs(os.path.join(d, "assets"), exist_ok=True)

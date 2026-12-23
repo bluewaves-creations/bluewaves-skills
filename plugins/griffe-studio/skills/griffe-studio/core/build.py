@@ -31,6 +31,20 @@ from PIL import Image
 import balance, brand as brands, charts, diagrams, document, metrics, scale, words as W
 
 MD = MarkdownIt("commonmark", {"typographer": True}).enable(["replacements", "smartquotes", "table"]).use(footnote_plugin)
+
+def _marks(state):
+    """the dashes and the ellipsis, typed on a keyboard: `--`, `---`, `...`. It stands in for markdown-it's own rule,
+    which also turned (c), (r), (tm) and +- into signs: "Article 7(2)(c)" printed as a copyright notice, without a word"""
+    for tok in state.tokens:
+        auto = False
+        for t in tok.children or [] if tok.type == "inline" else []:
+            if t.type in ("link_open", "link_close") and t.info == "auto": auto = t.type == "link_open"   # an address is printed as it is
+            if t.type != "text" or auto: continue
+            s = re.sub(r"(?<!\.)\.{3}(?!\.)", "…", t.content)
+            s = re.sub(r"(?<!-)---(?!-)", "—", s)
+            t.content = re.sub(r"(?<![-\s])--(?![-\s])|(?<!\S)--(?!\S)", "–", s)
+
+MD.core.ruler.at("replacements", _marks)
 NBSP = " "
 
 # ---------------------------------------------------------------- 1. words
@@ -85,6 +99,18 @@ def keep_last(rs, most=12):
 
 # ---------------------------------------------------------------- 2. flow
 
+def table_at(toks, i):
+    """the table that opens at token i, as the page sets it: its head, its rows, which columns are figures, and the
+    token that closes it"""
+    head, rows, j = [], [], i + 1
+    while toks[j].type != "table_close":
+        if toks[j].type == "tr_open": rows.append([])
+        elif toks[j].type == "inline": (head if toks[j - 1].type == "th_open" else rows[-1]).append(plain(toks[j].content))
+        j += 1
+    rows = [r for r in rows if r]
+    return head, rows, [all(re.fullmatch(r"[\d.,%€$£−+\- ×]+", r[k]) for r in rows) for k in range(len(head))], j
+
+
 def flow(text, draw):
     """markdown that flows, as blocks: {t: h|p|list|figure, ...}. `draw` turns a figure's path into a picture"""
     env = {}
@@ -130,13 +156,7 @@ def flow(text, draw):
                 blocks.append({"t": "p", "runs": inline(body)})
             i += 3; continue
         if t.type == "table_open":
-            head, rows, j = [], [], i + 1
-            while toks[j].type != "table_close":
-                if toks[j].type == "tr_open": rows.append([])
-                elif toks[j].type == "inline": (head if toks[j - 1].type == "th_open" else rows[-1]).append(plain(toks[j].content))
-                j += 1
-            rows = [r for r in rows if r]
-            numeric = [all(re.fullmatch(r"[\d.,%€$£−+\- ×]+", r[k]) for r in rows) for k in range(len(head))]
+            head, rows, numeric, j = table_at(toks, i)
             blocks.append({"t": "table", "head": head, "rows": rows, "numeric": numeric}); i = j + 1; continue
         if t.type in ("bullet_list_open", "ordered_list_open"):
             close = t.type.replace("open", "close"); items = []; j = i + 1; lvl = 1

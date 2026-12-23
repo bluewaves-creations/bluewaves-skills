@@ -155,8 +155,8 @@ The build sets a page from static font files, one a cut, and ignores the system'
   `brand.yaml` says how when a file is missing.
 - **Cap heights are measured**, from the top of each face's H. A font's own table is not trusted: two of the first
   five families set with Griffe declare a height their capitals do not have.
-- **A character no face of the brand holds** is set by the compiler in a fallback font. The audit stops the build
-  and names the character and its page.
+- **A character no face of the brand holds** would be set in a fallback font. The check names every one, with its
+  line, before anything is built; the audit still stops a build on one.
 
 ## What a brand cannot change
 

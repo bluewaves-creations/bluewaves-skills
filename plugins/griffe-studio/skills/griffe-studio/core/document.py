@@ -27,6 +27,10 @@ FORMATS = {"a4": "portrait", "letter": "portrait", "pocket": "portrait", "s169":
 RATIOS = {"3:2": 3 / 2, "4:5": 4 / 5, "1:1": 1.0, "16:9": 16 / 9, "3:4": 3 / 4}
 PHOTO_PAGES = {"cover", "divider", "image", "feature", "profiles"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".svg"}
+# the fields set in the display voice, besides every page's title: a character is looked for in the face that prints it
+DISPLAY = {"numbers": {"value"}, "statement": {"text"}, "steps": {"title"}, "list": {"title"}, "options": {"name"}, "profiles": {"name"},
+           "back": {"closing"}, "first": {"subject"}, "divider": {"lead"}}
+UNPRINTED = {"id", "variant", "image", "alt", "highlight", "recommended", "x", "y", "lines"}   # (a matrix's x and y: a place in an item, a mapping of words on the page)
 DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
 
 FRONT = {
@@ -503,6 +507,97 @@ def check_flow(text, line, ctx, issues, template, owner):
     return images
 
 
+def check_tables(it, ctx, issues, owner):
+    """a table in running text whose words are too wide to stand side by side, on any format the document builds in"""
+    import balance, build
+    toks = build.MD.parse(it.text)
+    for i, t in enumerate(toks):
+        if t.type != "table_open": continue
+        head, rows, numeric, _ = build.table_at(toks, i)
+        for f in ctx["formats"]:
+            if FORMATS.get(f) != "portrait": continue
+            need, room, longest = balance.table_need(head, rows, numeric, f, ctx["brand"])
+            if need > room:
+                issues.append(Issue(it.line + t.map[0], owner, f"the columns of this table would run into each other on {f}: its longest words need {need / 72 * 25.4:.0f} mm side by side, and the text is {room / 72 * 25.4:.0f} mm wide",
+                                    "shorten " + " or ".join(f"“{x}”" for x in longest[:2]) + ", take out a column, or put the table on a `table` page"))
+                break
+
+
+def check_characters(front, front_src, items, ctx, issues):
+    """every character the brand's typefaces lack, where it is written. The page would set it in a fallback font, and the
+    audit would stop the build on it (T4), one page at a time"""
+    import brand as brands, build, unicodedata
+    b = brands.load(ctx["brand"]); slide = ctx["orientation"] == "landscape"
+    text = ["text_large" if slide else "text"]; display = ["display", "heading"]
+    prose = ["reading"] if front.get("template") in ("editorial", "letter") and "reading" in b.faces and not slide else text
+    shown = set(); found = {}   # (line, page, file) -> characters
+    def look(s, faces, lines, first, page, file=None):
+        """`lines`: the source the text was written in, `first` the line it starts on"""
+        for ch in dict.fromkeys(s):
+            if ch.isspace() or unicodedata.category(ch) in ("Cf", "Cc") or all(b.has(ch, f) for f in faces): continue
+            at = [first + k for k, l in enumerate(lines) if ch in l and not re.match(r"\s*(- )?alt:", l)]
+            for ln in at or [first]:
+                got = found.setdefault((ln, page, file), [])
+                if ch not in got: got.append(ch)
+    def drawing(rel, line, page):
+        """a chart's or a diagram's labels, or the words of a ready-made SVG"""
+        p = os.path.join(ctx["dir"], str(rel)); ext = os.path.splitext(p)[1].lower()
+        if ext not in (".yaml", ".yml", ".svg") or not os.path.isfile(p): return
+        try:
+            if ext == ".svg":
+                said = ["".join(e.itertext()) for e in ElementTree.parse(p).iter() if str(e.tag).endswith("}text")]
+                for s in said: look("".join(c for c in s if not b.has(c, "display")), text, [], line, page, rel)   # (a drawing names its own face: only what no face holds is a fault)
+            else:
+                def each(v):
+                    if isinstance(v, dict): [each(x) for k, x in v.items() if k not in ("type", "diagram")]
+                    elif isinstance(v, list): [each(x) for x in v]
+                    elif isinstance(v, str): look(v, text, [], line, page, rel)
+                each(yaml.safe_load(open(p, encoding="utf-8")))
+        except (yaml.YAMLError, ElementTree.ParseError, UnicodeDecodeError): return   # (said by check_image)
+    def walk(v, page, key, top, lines, first):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k == "image": drawing(x, first, page)
+                elif k not in UNPRINTED or isinstance(x, dict): walk(x, page, k, False, lines, first)
+        elif isinstance(v, list):
+            for x in v: walk(x, page, key, top, lines, first)
+        elif isinstance(v, str):
+            head = (top and key == "title") or key in shown
+            look(build.plain(v), display if head else text, lines, first, page)
+    def fields(data, keys, src, start, page):
+        """each top-level field with the lines it is written on"""
+        nonlocal shown
+        lines = src.split("\n"); order = sorted(keys.values())
+        shown = set(DISPLAY.get(page, ()))
+        if page == "divider" and not (b.cfg.get("gestures") or {}).get("section_accent"): shown = set()   # its lead takes the display voice in a brand that asks for it
+        if page == "first" and data.get("variant") != "letter": shown = set()                             # a memo's subject is a line among its facts
+        for k, v in data.items():
+            if k in UNPRINTED and not isinstance(v, dict) and k != "image" or slide and page == "back" and k == "legal": continue   # (a slide's last page prints no legal text)
+            a = keys.get(k, start); z = next((x for x in order if x > a), start + len(lines))
+            if k == "image": drawing(v, a, page)
+            else: walk(v, page, k, True, lines[a - start:z - start], a)
+    fields({k: v for k, v in front.items() if k in ("title", "subtitle", "client", "version", "confidentiality", "authors")}, front_src[0], front_src[1], 2, "front matter")
+    for it in items:
+        if isinstance(it, Block):
+            if not getattr(it, "broken", False): fields(it.data, it.keys, it.src, it.line + 1, it.type)
+            continue
+        if slide: continue
+        toks = build.MD.parse(it.text); lines = it.text.split("\n"); table = False
+        for i, t in enumerate(toks):
+            if t.type in ("table_open", "table_close"): table = t.type == "table_open"
+            if t.type != "inline": continue
+            a, z = t.map or (0, len(lines))
+            faces = display if toks[i - 1].type == "heading_open" else text if table else prose
+            for c in t.children or []:
+                if c.type in ("text", "code_inline"): look(c.content, faces, lines[a:z], it.line + a, "body")
+                elif c.type == "image":
+                    look(build.plain(c.content) + build.plain(c.attrs.get("title") or ""), text, lines[a:z], it.line + a, "body")
+                    drawing(c.attrs.get("src", ""), it.line + a, "body")
+    for (ln, page, file), chars in found.items():
+        said = ", ".join(f"“{c}”" for c in chars)
+        issues.append(Issue(ln, page, (f"`{file}`: " if file else "") + f"{said}: the typefaces of the {b.cfg.get('name', b.name)} brand have no such character", "say it in words"))
+
+
 def check_block(it, tpl, tname, orient, ctx, issues):
     """validate one block; returns False when the page type is unknown"""
     letter = "P" if orient == "portrait" else "L"
@@ -572,7 +667,7 @@ def check(path):
     # front matter
     if not isinstance(front, dict):
         return issues + [Issue(2, "front matter", "front matter holds fields as `name: value` lines")]
-    fk = front.pop("_keys", {}); ctx["src"] = (2, front.pop("_src", "").split("\n"))
+    fk = front.pop("_keys", {}); fsrc = front.pop("_src", ""); ctx["src"] = (2, fsrc.split("\n"))
     check_mapping(front, FRONT, "", ctx, issues, 2, "front matter", keys=fk)
     if front.get("griffe") not in (None, SYNTAX):
         issues.append(Issue(fk.get("griffe", 2), "front matter", f"syntax version {front.get('griffe')} is not supported by this Griffe (version {SYNTAX})"))
@@ -609,9 +704,12 @@ def check(path):
             else:
                 tokens.append(("body", it.line)); owner = "body"
             it.images = check_flow(it.text, it.line, ctx, issues, tname, owner)
+            if known or not brand: check_tables(it, ctx, issues, owner)
             continue
         prev = it
         if check_block(it, tpl, tname, orient, ctx, issues): tokens.append((it.type, it.line))
+
+    if known or not brand: check_characters(front, (fk, fsrc), items, ctx, issues)
 
     # a contents page lists the sections (its dividers): with fewer than three it would hold two lines on a page or a
     # slide of its own (P4, measured Q5), and a reader needs no map of two rooms
