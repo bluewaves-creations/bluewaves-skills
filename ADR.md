@@ -2,6 +2,19 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-23 — Griffe: the white space of a drawing is measured, and judged [R-2026-12-23-2]
+
+The audit finds a broken drawing, not a crowded one: eight studies passed it and a juror who
+had not drawn them failed ten pages of eleven. The owner asked for a strict harness, in line
+with the design foundations. `drawings.py` holds a drawing's SVG to W1–W9, each distance a
+share of the label's size; `test_drawings.py` plants one fault of each kind, then holds every
+chart, diagram and matrix to a baseline that only moves down (148 findings today, nearly all at
+the longest text the validators allow). The ceiling on text, 16 % of the drawing, is the
+fullest slide in Griffe's own examples. What a number cannot see (one meaning per mark, a title
+the drawing proves) is the jury's, and its steps are written in the standard.
+Not a gate on an author's build yet: it guards the drawings Griffe makes.
+Rejected: raising the ceiling so a study would pass (the study lost words instead).
+
 ## 2026-12-23 — Griffe: the check says what the build would, and prints what is typed [R-2026-12-23-1]
 
 markdown-it's "replacements" rule turned (c), (r), (tm) and +- into signs without a word, and

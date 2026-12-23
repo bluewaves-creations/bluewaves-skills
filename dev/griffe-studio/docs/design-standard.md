@@ -113,6 +113,33 @@ The ids take Q, for quantity, apart from the letters of the design criteria abov
 
 Two checks of the audit hold for every page whatever its content: no two texts stand in each other's ink (L1), and no text leaves the type area (L2). Each measuring tool is itself tested: `tools/test_faults.py` plants one fault at a time in clean pages and asks for it by name.
 
+## White space in a drawing
+
+A drawing can break no rule and still be crowded. `dev/griffe-studio/tools/drawings.py` reads a drawing's SVG and measures the air in it. Every distance is a share of the label's own size, so paper, phone and slide answer to one rule; ink is read from the cap height to the baseline.
+
+| ID | Criterion | Threshold |
+|---|---|---|
+| W1 | Two texts on one line stand apart, and none meet corner to corner | 0.4 of the size; 0.35 across a corner |
+| W2 | A text stands clear of every rule, dot, bar and edge outside it | 0.25 |
+| W3 | A text inside an area stands clear of the area's edge | 0.45 |
+| W4 | Two lines of text, one over the other, leave air between them | 0.35 |
+| W5 | A text stands on the line three others share, or plainly off it: never almost | 0.35 |
+| W6 | Rows step evenly, or plainly differ: never almost | 0.12 |
+| W7 | Two bare numbers of one size never stand side by side unless a dot, a word or space says which is which | 2.5 |
+| W8 | On a slide, what three texts share as their left edge is a column line; a text led by its numeral, dot or line lets that hold the column | ±0.75 pt |
+| W9 | The text of a drawing inks a sixth of it at most: the fullest slide Griffe has finished | 16 % |
+
+A label that runs out of its drawing is reported as D4.
+
+The numbers find crowding, not beauty. A new kind of drawing, or a change to one, also passes a **jury**:
+
+1. **Fresh eyes.** The juror did not draw it, is not told what was hard, and is shown finished pages of the house first.
+2. **Five seconds.** The juror writes what the page says before studying it. If that is not the title's point, the page fails.
+3. **The title is proved.** Every claim in the title can be read off the drawing, and nothing in the drawing contradicts it.
+4. **One meaning per mark.** A dot, a tick, a weight or a tone means one thing across the document.
+5. **Every limit.** The smallest content, the largest, the longest words; every format the page kind has; every house brand; and in greyscale.
+6. **Scored** on the rubric at the end of this page, at award grade. A fault found by eye that a number could have found becomes a criterion here, with a planted fault to prove it is seen.
+
 ## Where a fault is fixed
 
 A fault is fixed where its cause lives, at one of three levels, and a fix names its level:
@@ -133,6 +160,7 @@ One invariant runs through the tests: **whatever the validator accepts, the buil
 - **Brand contract** (`test_brand.py`): every brand's colour pairs.
 - **Label line breaks** (`test_balance.py`): the break chooser for drawn labels on fixed widths (even lines, a last line no longer than the one above, a comma preferred near a tie).
 - **Charts and diagrams** (`test_figures.py`): every chart type and diagram form at its smallest and largest, in every format and slot, labels inside their frames and on the scale.
+- **White space in drawings** (`test_drawings.py`): one fault of each kind planted in a clean drawing, each reported under its own id and nothing else; then every chart, diagram and matrix at its limits, in every format and slot, held to W1–W9 against `tests/drawings.json`, which only moves down.
 - **Tables and ready-made drawings** (`test_documents.py`): a table of text columns in running text, in every template that takes one, and a ready-made SVG in every place a drawing may stand, built without a stop; one off the palette stopped by name. A character the brand lacks, planted in every printed field of every worked example, is named by the validator where, and only where, the build would stop on it.
 - **Every example, built strictly** (`build_all.sh`): every format of every example and both page libraries, every gate, no copy note.
 - **Measured criteria, never worse** (`test_measures.py`): the measured criteria on every built example and library, against a baseline that only moves down.

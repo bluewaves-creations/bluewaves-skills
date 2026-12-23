@@ -93,5 +93,52 @@ sources/ + library/ filing, notary, judges, Qwen reader, DuckDB datasets): it st
 the Shaping Room service in `shaping-rooms`. Retiring the claude.ai doc-converter is the
 owner's.
 
+## Griffe draws risk its own way: Terrain, Drift and Ledger
+
+Status: DRAFT 2026-12-23, waiting for the owner's approval. Nothing below is built. [R-2026-12-23-2]
+
+Story: an author shows where risks stand (Terrain), where they move (Drift) and which come
+first (Ledger), on a slide, a page or a phone, and each looks made for its page. Griffe's
+design standard decides the form; the author's data decides what it says. The owner,
+2026-12-23: "Corporate traditional is a NO GO"; "NO single element becomes clunky, crowded,
+heavy, or awkward. We aim for design award grade"; "Pay a lot of attention to spacing and use
+of white space"; "It should perfectly align with the existing design foundations".
+
+- [ ] C74. **Terrain, the charcoal map.** A map of 4 × 4 levels in four areas, from paper to
+      graphite: the darker, the more urgent. Each area is one seamless shape and says its name
+      once, inside, in its first cell. Everything is set flush left on one inset: a cell's score,
+      its risk's name under it, the level under its column. A row shares its baselines with the
+      level it belongs to. One risk at most carries the accent.
+      - Data: the names of the levels, each cell's score and area, and the areas' names are the
+        author's. Griffe checks that they agree, names the line that does not, and never
+        computes a score.
+- [ ] C75. **Terrain when it is full.** Names while every cell holds them; then numbers, with
+      the names listed under their area's rule, up to 60 on paper; on a slide, the risks of the
+      most urgent area are numbered and named beside the map, and every other risk is a dot. A
+      map prints scores or numbers, never both.
+- [ ] C76. **One exception to M4 and C2, written in the standard:** areas of charcoal on
+      Terrain alone, mixed from the brand's own ink and ground (14 % and 28 %), never a colour.
+      Text on every tone holds C1, and the audit reads the tone behind the text. A brand whose
+      mixes cannot carry its text is refused by the brand contract, with the pair named.
+- [ ] C77. **Drift.** One line per risk on the scale of scores: an open dot for last year, a
+      full dot for today, a small one for the target, each named once beside its own mark; "same",
+      "new" and "on target" said in words; one rule where action starts, at the score it names.
+      7 risks on a slide, 20 on paper.
+- [ ] C78. **Ledger.** The ranked list, in one column per area under a rule whose weight says
+      the urgency: score, name, change and owner; a change is printed when there is one, a control
+      when it is weak, and an area that shows part of its risks says so ("4 of 6"). 10 risks on
+      a slide.
+- [ ] C79. **Every place a drawing may stand.** The three build in every template that takes a
+      figure (report, deck, proposition, brief, handout, editorial; a letter takes none), in a4,
+      letter, pocket and s169, for every house brand, and read in greyscale.
+- [ ] C80. **The harness.** Each drawing has no finding under W1 to W9 (`drawings.py`) at its
+      least content, its most and its longest words, in every format it allows; what cannot be
+      set that way is refused at the check, with its line and what to change.
+- [ ] C81. **The jury.** Each drawing, in each format, passes the jury of the design standard at
+      award grade, by a reviewer who did not draw it, before the owner sees it.
+
+Non-goals: a legend, a traffic light, an outlined box; moves drawn on the map; Measure, Stair,
+Span, Path and Strata, which are drawn and wait for a spec of their own.
+
 ## Deferred — open questions
 - (none)

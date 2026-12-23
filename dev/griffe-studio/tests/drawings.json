@@ -1,0 +1,272 @@
+{
+"bar-6 s169 column": {
+"W9": 1
+},
+"bar-6 s169 exhibit": {
+"W2": 6,
+"W9": 1
+},
+"bar-6 s169 half": {
+"W9": 1
+},
+"bar-max a4 column": {
+"W9": 1
+},
+"bar-max a4 exhibit": {
+"W9": 1
+},
+"bar-max a4 half": {
+"W9": 1
+},
+"bar-max letter column": {
+"W9": 1
+},
+"bar-max letter exhibit": {
+"W9": 1
+},
+"bar-max letter full": {
+"W9": 1
+},
+"bar-max letter half": {
+"W9": 1
+},
+"bar-max pocket column": {
+"W9": 1
+},
+"bar-max pocket exhibit": {
+"W9": 1
+},
+"bar-max pocket full": {
+"W9": 1
+},
+"bar-max pocket half": {
+"W9": 1
+},
+"bar-max s169 column": {
+"W9": 1
+},
+"bar-max s169 exhibit": {
+"W2": 12,
+"W9": 1
+},
+"bar-max s169 half": {
+"W9": 1
+},
+"column-6 s169 exhibit": {
+"W2": 6,
+"W9": 1
+},
+"column-6 s169 half": {
+"W9": 1
+},
+"column-max a4 half": {
+"W9": 1
+},
+"column-max letter half": {
+"W9": 1
+},
+"column-max pocket full": {
+"W9": 1
+},
+"column-max s169 exhibit": {
+"W2": 12,
+"W9": 1
+},
+"column-max s169 half": {
+"W9": 1
+},
+"cycle-max a4 half": {
+"W9": 1
+},
+"cycle-max letter half": {
+"W9": 1
+},
+"cycle-max pocket column": {
+"W9": 1
+},
+"cycle-max pocket exhibit": {
+"W9": 1
+},
+"cycle-max pocket full": {
+"W9": 1
+},
+"cycle-max pocket half": {
+"W9": 1
+},
+"cycle-max s169 column": {
+"W6": 3,
+"W9": 1
+},
+"cycle-max s169 exhibit": {
+"W6": 1,
+"W9": 1
+},
+"cycle-max s169 full": {
+"W6": 3,
+"W8": 1,
+"W9": 1
+},
+"cycle-max s169 half": {
+"W6": 1,
+"W9": 1
+},
+"flow-max a4 half": {
+"W9": 1
+},
+"flow-max letter exhibit": {
+"W9": 1
+},
+"flow-max letter half": {
+"W9": 1
+},
+"flow-max pocket column": {
+"W9": 1
+},
+"flow-max pocket exhibit": {
+"W9": 1
+},
+"flow-max pocket full": {
+"W9": 1
+},
+"flow-max pocket half": {
+"W9": 1
+},
+"flow-max s169 column": {
+"W9": 1
+},
+"flow-max s169 exhibit": {
+"W6": 1,
+"W9": 1
+},
+"flow-max s169 full": {
+"W9": 1
+},
+"flow-max s169 half": {
+"W6": 1,
+"W9": 1
+},
+"line-max s169 column": {
+"W2": 2
+},
+"line-max s169 exhibit": {
+"W2": 2,
+"W9": 1
+},
+"line-max s169 full": {
+"W2": 2
+},
+"line-max s169 half": {
+"W2": 1
+},
+"line-min s169 column": {
+"W2": 2
+},
+"line-min s169 exhibit": {
+"W2": 2
+},
+"line-min s169 full": {
+"W2": 2
+},
+"line-min s169 half": {
+"W2": 1
+},
+"tree-deep a4 column": {
+"W9": 1
+},
+"tree-deep a4 exhibit": {
+"W9": 1
+},
+"tree-deep a4 half": {
+"W9": 1
+},
+"tree-deep letter column": {
+"W9": 1
+},
+"tree-deep letter exhibit": {
+"W9": 1
+},
+"tree-deep letter full": {
+"W9": 1
+},
+"tree-deep letter half": {
+"W9": 1
+},
+"tree-deep pocket column": {
+"W9": 1
+},
+"tree-deep pocket exhibit": {
+"W9": 1
+},
+"tree-deep pocket full": {
+"W9": 1
+},
+"tree-deep pocket half": {
+"W9": 1
+},
+"tree-deep s169 column": {
+"W5": 1,
+"W9": 1
+},
+"tree-deep s169 exhibit": {
+"W2": 1,
+"W6": 1,
+"W9": 1
+},
+"tree-deep s169 full": {
+"W9": 1
+},
+"tree-deep s169 half": {
+"W9": 1
+},
+"tree-max a4 column": {
+"W9": 1
+},
+"tree-max a4 exhibit": {
+"W9": 1
+},
+"tree-max a4 half": {
+"W9": 1
+},
+"tree-max letter column": {
+"W9": 1
+},
+"tree-max letter exhibit": {
+"W9": 1
+},
+"tree-max letter half": {
+"W9": 1
+},
+"tree-max pocket column": {
+"W9": 1
+},
+"tree-max pocket exhibit": {
+"W9": 1
+},
+"tree-max pocket full": {
+"W9": 1
+},
+"tree-max pocket half": {
+"W9": 1
+},
+"tree-max s169 column": {
+"W2": 1,
+"W6": 1,
+"W9": 1
+},
+"tree-max s169 exhibit": {
+"W2": 1,
+"W6": 1,
+"W9": 1
+},
+"tree-max s169 full": {
+"W2": 1,
+"W6": 1,
+"W8": 1,
+"W9": 1
+},
+"tree-max s169 half": {
+"W2": 1,
+"W6": 1,
+"W9": 1
+}
+}
