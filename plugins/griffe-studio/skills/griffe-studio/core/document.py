@@ -16,6 +16,8 @@ from mdit_py_plugins.footnote import footnote_plugin
 
 CORE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(CORE)
+if CORE not in sys.path: sys.path.insert(0, CORE)
+import signs
 SYNTAX = "1"
 PAGES = yaml.safe_load(open(os.path.join(CORE, "pages.yaml"), encoding="utf-8"))
 # the pages whose title stands in a head that ends on the hang line (the others compose themselves, or carry no title)
@@ -30,7 +32,7 @@ IMAGE_EXT = {".jpg", ".jpeg", ".png", ".svg"}
 # the fields set in the display voice, besides every page's title: a character is looked for in the face that prints it
 DISPLAY = {"numbers": {"value"}, "statement": {"text"}, "steps": {"title"}, "list": {"title"}, "options": {"name"}, "profiles": {"name"},
            "back": {"closing"}, "first": {"subject"}, "divider": {"lead"}}
-UNPRINTED = {"id", "variant", "image", "alt", "highlight", "recommended", "x", "y", "lines"}   # (a matrix's x and y: a place in an item, a mapping of words on the page)
+UNPRINTED = {"id", "variant", "image", "alt", "highlight", "recommended", "x", "y", "lines", "thin", "records"}   # (a matrix's x and y: a place in an item, a mapping of words on the page)
 DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
 
 FRONT = {
@@ -61,7 +63,16 @@ class Issue:
 
 def words(s):
     s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)        # links count by their text
-    return len(re.sub(r"[*_`]", "", s).split())
+    return sum(w not in signs.SIGNS for w in re.sub(r"[*_`]", "", s).split())   # a sign alone is no word
+
+
+def over(s, cap):
+    """the words past a limit, quoted: what to cut"""
+    w = re.sub(r"[*_`]", "", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)).split()[cap:]
+    return f": “{' '.join(w[:8])}{' …' * (len(w) > 8)}” is over" if w else ""
+
+
+MISSING = "write – where there is no value, or say it in a word: none, not known"
 
 
 def suggest(name, options):
@@ -258,7 +269,7 @@ def check_value(v, f, where, ctx, issues, line, page):
         if not isinstance(v, str):
             issues.append(Issue(line, page, f"`{where}` must be a single value, not a {'list' if isinstance(v, list) else 'mapping'}", "write the value on the same line, after the colon")); return
         if not v.strip():
-            issues.append(Issue(line, page, f"`{where}` is empty", "fill it or remove the line")); return
+            issues.append(Issue(line, page, f"`{where}` is empty", MISSING if where.startswith("rows[") else "fill it or remove the line")); return
     if t in ("text", "prose", "string", "alt"):
         if t in ("text", "string", "alt") and "\n" in v.strip():
             issues.append(Issue(line, page, f"`{where}` must be one line"))
@@ -272,7 +283,7 @@ def check_value(v, f, where, ctx, issues, line, page):
         if crowded: cap = f["words_L_portraits"]   # three or four portraits, or five or six people, share the slide
         if cap and n > cap:
             on = " beside an exhibit on a slide" if beside else " with three or more portraits, or five or six people, on a slide" if crowded else " on a slide" if cap != f.get("words") else ""
-            issues.append(Issue(line, page, f"`{where}` has {n} words, at most {cap}{on}", f.get("instead", "shorten it")))
+            issues.append(Issue(line, page, f"`{where}` has {n} words, at most {cap}{on}" + (over(v, cap) if n <= 3 * cap else ""), f.get("instead", "shorten it")))
         if "chars" in f and len(v) > f["chars"]:
             issues.append(Issue(line, page, f"`{where}` has {len(v)} characters, at most {f['chars']}", f.get("instead", "abbreviate it")))
         if t == "alt" and n < 3:
@@ -296,6 +307,7 @@ def check_value(v, f, where, ctx, issues, line, page):
         if not isinstance(v, list):
             issues.append(Issue(line, page, f"`{where}` must be a list, one `- ` line per item", "put each item on its own line, indented, starting with `- `")); return
         lim = f.get("items", {}); hi = lim.get("max_L", lim.get("max")) if ctx["orientation"] == "landscape" else lim.get("max")
+        if lim.get("max_records") and isinstance(ctx.get("block"), dict) and ctx["block"].get("records") == "true": hi = lim["max_records_L" if ctx["orientation"] == "landscape" else "max_records"]
         if len(v) < lim.get("min", 0):
             issues.append(Issue(line, page, f"`{where}` has {len(v)} items, at least {lim['min']}", lim.get("instead_min") or f"add {lim['min'] - len(v)} more, or choose another page"))
         if hi is not None and len(v) > hi:
@@ -432,6 +444,8 @@ def check_image(v, where, ctx, issues, line, page):
                     h = float(re.search(r'height="([\d.]+)mm"', svg).group(1))
                 except Exception:
                     continue
+                clipped = next((t for t in charts.frame_issues(svg, ctx.get("brand", "neutral")) if t.endswith("the drawing")), None)
+                if clipped: errs.append(f"on {f}, {clipped[1:]} → shorten it"); break
                 if h > room + 0.5:
                     many = spec.get("items") or spec.get("steps") or spec.get("branches") or []
                     keep = max(1, int(len(many) * room / h))
@@ -516,25 +530,58 @@ def check_flow(text, line, ctx, issues, template, owner):
                     check_image(c.attrs.get("src", ""), "image", ctx, issues, ln, owner)
         elif t.type == "td_open" or t.type == "th_open":
             cell = toks[i + 1].content if i + 1 < len(toks) else ""
+            if t.type == "td_open" and not cell.strip():
+                issues.append(Issue(ln, owner, "a table cell is empty", MISSING))
             if words(cell) > 12:
-                issues.append(Issue(ln, owner, f"a table cell has {words(cell)} words, at most 12", "keep cells short; entries with prose belong on a list page"))
+                issues.append(Issue(ln, owner, f"a table cell has {words(cell)} words, at most 12" + over(cell, 12), "keep cells short; entries with prose belong on a list page"))
     return images
 
 
 def check_tables(it, ctx, issues, owner):
     """a table in running text whose words are too wide to stand side by side, on any format the document builds in"""
     import balance, build
-    toks = build.MD.parse(it.text)
+    toks = build.MD.parse(it.text); placed = set()
     for i, t in enumerate(toks):
+        if t.type == "inline" and t.content.startswith("Layout:") and i not in placed: issues.append(Issue(it.line + t.map[0], owner, "`Layout:` does not stand under a table", "put `Layout: records` right after the table, a blank line between them, and its `Source:` line after it"))
         if t.type != "table_open": continue
-        head, rows, numeric, _ = build.table_at(toks, i)
+        head, rows, numeric, j = build.table_at(toks, i); asked = build.layout_of(toks, j)
+        if asked is not None: placed.add(j + 2)
+        if asked and len(head) > 10: issues.append(Issue(it.line + t.map[0], owner, f"records of {len(head) - 1} values, at most 9", "split the table into two")); continue
+        if asked not in (None, "records"): issues.append(Issue(it.line + toks[j + 1].map[0], owner, f"a table has no layout `{asked}`", "write `Layout: records`, or remove the line")); continue
         for f in ctx["formats"]:
             if FORMATS.get(f) != "portrait": continue
+            if asked:
+                need, room, word = balance.record_need(head, rows, f, ctx["brand"], inline=True)
+                if need > room: issues.append(Issue(it.line + t.map[0], owner, f"“{word}” is wider than its place in a record on {f}: {need / 72 * 25.4:.0f} mm for {room / 72 * 25.4:.0f}", f"shorten “{word}”")); break
+                continue
             need, room, longest = balance.table_need(head, rows, numeric, f, ctx["brand"])
             if need > room:
                 issues.append(Issue(it.line + t.map[0], owner, f"the columns of this table would run into each other on {f}: its longest words need {need / 72 * 25.4:.0f} mm side by side, and the text is {room / 72 * 25.4:.0f} mm wide",
-                                    "shorten " + " or ".join(f"“{x}”" for x in longest[:2]) + (", take out a column, or put the table on a `table` page" if ctx.get("table_page") else ", or take out a column")))
+                                    "shorten " + " or ".join(f"“{x}”" for x in longest[:2]) + (", take out a column, put the table on a `table` page" if ctx.get("table_page") else ", take out a column") + ", or set it as records: a line `Layout: records` under it"))
                 break
+
+
+def check_table_page(it, ctx, issues):
+    """a table with a page to itself: its columns stand apart on every format, or it is set as records"""
+    import balance, build
+    cols, rows = it.data.get("columns"), it.data.get("rows"); records = it.data.get("records") == "true"; at = it.keys.get("columns", it.line)
+    if not isinstance(cols, list) or not isinstance(rows, list) or not all(isinstance(r, list) and all(isinstance(c, str) for c in r) for r in rows) or not all(isinstance(c, str) for c in cols): return   # (said by the fields)
+    odd = next((n for n, r in enumerate(rows, 1) if len(r) != len(cols)), None)
+    if odd: issues.append(Issue(it.keys.get("rows", it.line), it.type, f"`rows[{odd}]` has {len(rows[odd - 1])} cells for {len(cols)} columns", "give one cell per column, – where there is no value; quote a value that contains a comma")); return
+    cols = [build.plain(c) for c in cols]; rows = [[build.plain(c) for c in r] for r in rows]; slide = ctx["orientation"] == "landscape"
+    if records and slide and len(rows) > (most := {1: 3, 2: 2}.get(-(-(len(cols) - 1) // 3), 1)):
+        issues.append(Issue(it.keys.get("rows", it.line), it.type, f"{len(rows)} records of {len(cols) - 1} values on a slide, which holds three records of three values, or two of six", f"keep {most} records a slide")); return
+    if records and slide and (over := balance.record_over(cols, rows, "s169", ctx["brand"], bool(it.data.get("source")))):
+        long, n = over; fix = f"keep {len(rows) - 1} record{'s' * (len(rows) > 2)}" if len(rows) > 1 else "put some of its values on a second slide"
+        issues.append(Issue(it.keys.get("rows", it.line), it.type, f"“{long}” takes {n} lines, and these records pass the slide's foot" if n > 1 else "these records pass the slide's foot", (f"shorten “{long}”, or " if n > 1 else "") + fix)); return
+    for f in ctx.get("formats", []):
+        if f not in FORMATS or (FORMATS[f] == "landscape") != slide: continue
+        if records:
+            need, room, word = balance.record_need(cols, rows, f, ctx["brand"])
+            if need > room: issues.append(Issue(at, it.type, f"“{word}” is wider than its place in a record on {f}: {need / 72 * 25.4:.0f} mm for {room / 72 * 25.4:.0f}", f"shorten “{word}”")); break
+        elif not (f == "pocket" and build.as_cards(rows, len(cols))):
+            need, room, longest = balance.table_need(cols, rows, [build.figures([r[c].strip() or "0" for r in rows], build.NUMERIC) for c in range(len(cols))], f, ctx["brand"], page=True)
+            if need > room: issues.append(Issue(at, it.type, f"the columns of this table would run into each other on {f}: its longest words need {need / 72 * 25.4:.0f} mm side by side, and the page is {room / 72 * 25.4:.0f} mm wide", "set it as records: `records: true`; or shorten " + " or ".join(f"“{x}”" for x in longest[:2]) + ", or take out a column")); break
 
 
 def check_characters(front, front_src, items, ctx, issues):
@@ -648,6 +695,7 @@ def check_block(it, tpl, tname, orient, ctx, issues):
     ctx["src"] = (it.line + 1, getattr(it, "src", "").split("\n"))
     ctx["variant_size"] = int(it.variant[0]) if it.type == "matrix" and it.variant else None
     check_mapping(it.data, fields, "", ctx, issues, it.line, it.type, extra, keys=it.keys)
+    if it.type == "table": check_table_page(it, ctx, issues)
     if it.type == "image" and ctx.get("orientation") == "landscape" and it.data.get("caption") and isinstance(it.data.get("image"), str):
         src = os.path.join(ctx["dir"], it.data["image"])
         if os.path.isfile(src) and os.path.splitext(src)[1].lower() in IMAGE_EXT:
@@ -757,6 +805,8 @@ def check(path):
         if d == EMPTY:
             exp = _expected(first(node), recipe.get("content", []))
             where = f"after `{last}`" if last else "at the start"
+            if name == "matrix" and tname in ("brief", "letter", "handout", "editorial"):
+                issues.append(Issue(line, name, f"a {tname} has no matrix page", "a letter carries no figures: attach a brief or a report" if tname == "letter" else "draw it as a file and place it as a figure: `diagram: terrain` for risks on two axes, `diagram: levels` for things rated by criteria; the matrix page belongs to a report or a deck")); break
             issues.append(Issue(line, name, f"`{name}` cannot come {where} in a {tname}",
                                 ("expected " + " or ".join(e if e.startswith("a content") else f"`{e}`" for e in exp)) if exp else "the document should end here"))
             break

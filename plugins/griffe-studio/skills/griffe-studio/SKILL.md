@@ -120,13 +120,22 @@ items:
 |---|---|---|
 | `document.md:31 …` then `→ …` | The validator refused the document | Apply the fix after the arrow |
 | `✗ page 9: content is 6 mm taller than its place` | The page cannot hold it | Shorten, or use the page that holds more |
-| `✗ <file>: … runs outside the drawing` | A chart or diagram label is too long | Shorten the label |
+| `✗ <file>: … runs outside the drawing` | A chart or diagram label is too long | Shorten the label to the number of characters it gives |
 | `✗ <photo>: … prints at N ppi` | Too few pixels for its frame | Use a larger photograph, or crop to the ratio the line names |
-| `✗ T4 page N: “→” is set in a fallback font` | The brand's typefaces lack that character (the check names most of them first) | Say it in words |
+| `✗ T4 page N: “☐” is set in a fallback font` | The brand's typefaces lack that character (the check names most of them first) | Say it in words |
 | `· copy: page N: “…”: … a line stays short` | A short text breaks badly in its column | Reword it by a word or two |
-| `· thin: page N: …` | A page holds little | Allowed; add or cut copy if it reads badly |
+| `· thin: page N: …` | A page holds little | Allowed; add or cut copy if it reads badly, or accept it for good: `thin: <why>` on its block, or on the block the text follows |
 
 When content does not fit, change one of four things, in this order: the copy, the page kind, the template, the picture. Exit code 0 means built, 1 means something to change, 2 means the command was wrong.
+
+## One text
+
+A report that also lives in another file is written once and compared, never corrected twice:
+
+```bash
+uv run --frozen python core/text.py document.md --out words.txt   # its plain words, a paragraph a line
+uv run --frozen python core/text.py document.md report.md         # each word that differs, with its line in both
+```
 
 ## Gotchas
 
@@ -164,6 +173,8 @@ To make a brand (colours, typefaces, logo, what it allows), read `docs/brands.md
 | `docs/authoring.md` | A rule here is not enough: YAML quoting, images, charts, diagrams, body text |
 | `docs/catalogue.md` | Unsure which template or page fits the content, or how pages may follow each other |
 | `docs/brands.md` | Making, changing or checking a brand |
+| `docs/moving-a-report.md` | The report already exists, in Word, PDF or Markdown |
+| `docs/long-books.md` | Over about 60 pages |
 | `examples/<template>/` | Before writing a document of that template |
 
 ## If a command cannot run

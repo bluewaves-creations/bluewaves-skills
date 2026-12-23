@@ -155,6 +155,8 @@ The build sets a page from static font files, one a cut, and ignores the system'
   `brand.yaml` says how when a file is missing.
 - **Cap heights are measured**, from the top of each face's H. A font's own table is not trusted: two of the first
   five families set with Griffe declare a height their capitals do not have.
+- **Five signs are drawn for every brand**, ✓ ✗ ● → ↔, from the stroke and the capitals of its text face, when that face lacks them.
+- **A face without the § sign** is told when the brand is checked: legal texts need it.
 - **A character no face of the brand holds** would be set in a fallback font. The check names every one, with its
   line, before anything is built; the audit still stops a build on one.
 

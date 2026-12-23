@@ -82,8 +82,11 @@ def across(ts, p, air):
     big = p.sizes["lead"]
     says = []
     for k, (label, _, said, end, hot) in enumerate(ts):
-        room = tw - (0 if k == 0 else pad) - (1.0 if k < n - 1 and ts[k + 1][1] == ts[k][1] else 0.4) * z; ls = charts.wrap(label, room, z, p.mb if end or hot else p.m)
-        if len(ls) > 3 or any(p.width(l, strong=end or hot) > room for l in ls) or p.width(said, big if end else z, hot and not end) > room: raise Refused(f"“{label}” is wider than its step on {p.fmt} → shorten it, or group two steps")
+        for gap in ((1.0, 0.7) if k < n - 1 and ts[k + 1][1] == ts[k][1] else (0.4,)):   # beside a step on its own level a label stands well apart, or a little less when it must
+            room = tw - (0 if k == 0 else pad) - gap * z; ls = charts.wrap(label, room, z, p.mb if end or hot else p.m)
+            fits = len(ls) <= 3 and all(p.width(l, strong=end or hot) <= room for l in ls) and p.width(said, big if end else z, hot and not end) <= room
+            if fits: break
+        if not fits: raise Refused(f"“{label}” is wider than its step on {p.fmt} → shorten it, or group two steps")
         says.append(ls)
     lo, hi = min(t[1] for t in ts), max(t[1] for t in ts)
     under = lambda k: (0.6 + CAP + 1.2 * (len(says[k]) - 1) + FOOT) * z   # a label's depth under its tread

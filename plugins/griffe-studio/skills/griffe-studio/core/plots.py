@@ -85,7 +85,7 @@ def names(p, items, most):
     """each item's label in lines, and the first column line all of them stand clear of"""
     said = [charts.wrap(str(i["label"]), most, p.z, p.mb if i.get("highlight") else p.m) for i in items]
     wide = max((p.width(l, strong=bool(i.get("highlight"))), l) for i, ls in zip(items, said) for l in ls)
-    if wide[0] > most: raise Refused(f"“{wide[1]}” is too wide beside its bar on {p.fmt} → shorten the label")
+    if wide[0] > most: raise Refused(f"“{wide[1]}” is too wide beside its bar on {p.fmt} → shorten the label to about {int(len(wide[1]) * most / wide[0])} characters a line")
     return said, p.column(wide[0], 2 if p.slide else 1)
 
 

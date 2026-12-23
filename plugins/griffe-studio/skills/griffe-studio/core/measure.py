@@ -15,7 +15,7 @@ Criteria (ids as in the standard; Q for quantity, apart from the design criteria
   Q3 hole     no line before the last of a short block fills under 70 % of the block's longest line, unless it ends a sentence
   Q4 short    the last line of a short block fills a third of its longest line or more, unless it is a sentence of its own
   Q5 fill     a fixed page on paper uses a quarter of its field or more
-  Q6 foot     a page of running text that continues overleaf ends within three lines of its foot (notes excepted;
+  Q6 foot     a page of running text that continues overleaf ends within three lines of its foot (notes excepted, and an entry of records, never cut;
               four when the page ends on a paragraph's last line, the gap under it counted; six when the next page
               opens on a heading, which takes its space and its first lines with it)
   Q7 strand   running text never leaves a page on a heading: a heading stands with the text it announces
@@ -77,11 +77,13 @@ def paragraphs(pdf_path):
     j = pdf_path[:-4] + ".structure.json"
     if not os.path.isfile(j): return None
     d = json.load(open(j, encoding="utf-8"))
+    out_names[pdf_path] = {strip(t) for t in d.get("names", [])}
     out_heads[pdf_path] = {strip(t) for t in d.get("heads", [])}
     out_subs[pdf_path] = {strip(t) for t in d.get("heads", []) + d.get("subs", [])}
     return [(strip(t), bool(r), int(sec)) for t, r, sec in d["blocks"] if strip(t)]
 
 
+out_names = {}   # {pdf: the names of tables' rows}, read with the paragraphs
 out_heads = {}   # {pdf: headings the build stood on the hang line}, read with the paragraphs
 out_subs = {}    # {pdf: every heading of the document}, read with the paragraphs
 
@@ -211,6 +213,8 @@ def measure(path):
                 if len(ls) < 2 or running: continue
                 size = round(ls[0][1][0]["size"], 1)
                 if any(abs(round(sp[0]["size"], 1) - size) > .1 or sp[0]["font"] != ls[0][1][0]["font"] for _, sp in ls): continue   # one paragraph: one size, one face (a title and its note are two)
+                whole = " ".join(text_(sp) for _, sp in ls)
+                if strip(whole) in out_names.get(path, ()): continue
                 if len(ls) > 4: continue   # a short block: four lines at most
                 if size < sc["caption"] + .1 and fmt != "s169" and all(text_(sp) == text_(sp).upper() for _, sp in ls): continue   # labels and folios (captions are short blocks: T5b)
                 ws = [l["bbox"][2] - l["bbox"][0] for l, _ in ls]; W = max(ws)
@@ -274,6 +278,8 @@ def measure(path):
                 l_last = max(((sp[0]["origin"][1], sp) for _, sp in flow_lines(page, sc, foot) if abs(sp[0]["size"] - sc["body"]) < .1), key=lambda z: z[0])[1]
                 both = strip("".join(c["c"] for x in l_last for c in x["chars"])) + strip("".join(c["c"] for x in nxt_first for c in x["chars"]))
                 ended = not any(x[1] and both in x[0] for x in paras)
+            tops = [strip("".join(c["c"] for x in sp for c in x["chars"])) for _, sp in flow_lines(doc[pno], sc, foot)[:3]] if paras is not None else []
+            if any(t and n.startswith(t) for t in tops for n in out_names.get(path, ())): continues = False   # an entry of records is never cut: the page before it ends where it must
             if continues and floor - last > (FOOT_LINES + (3 if headed else 1 if ended else 0)) * pitch + 2: out.append(("Q6", pno, f"running text ends {(floor - last) / pitch:.1f} lines above its foot"))
         # Q7, Q8 — how running text leaves a page: never on a heading, never with one line of a paragraph alone
         if fmt != "s169" and paras is not None and pno < len(doc):

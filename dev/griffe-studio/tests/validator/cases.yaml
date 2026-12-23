@@ -518,11 +518,11 @@
     ```griffe steps
     title: How it works
     items:
-      - { title: Listen ↔ learn, text: Read every record. }
+      - { title: Listen ↗ learn, text: Read every record. }
       - { title: Shape, text: Design the rule. }
       - { title: Pilot, text: Run it at two sites. }
     ```
-  message: "“↔”: the typefaces of the Neutral brand have no such character"
+  message: "“↗”: the typefaces of the Neutral brand have no such character"
   fix: say it in words
 
 - name: a table in running text wider than the page
@@ -535,3 +535,233 @@
     | Telecommunications-infrastructure-dependencies across all subsidiaries | Procurement leadership | High | June |
   message: would run into each other on pocket
   fix: put the table on a `table` page
+
+- name: a table in running text wider than the page, offered as records
+  front: { formats: [pocket] }
+  doc: |
+    The arrangements are listed below, each with its owner.
+
+    | Contractual responsibilities | Owner | Level | Notice |
+    |---|---|---|---|
+    | Telecommunications infrastructure | Procurement leadership | High | September |
+  message: would run into each other on pocket
+  fix: "`Layout: records` under it"
+
+- name: the same table set as records
+  ok: true
+  front: { formats: [pocket] }
+  doc: |
+    The arrangements are listed below, each with its owner.
+
+    | Contractual responsibilities | Owner | Level | Notice |
+    |---|---|---|---|
+    | Telecommunications infrastructure | Procurement leadership | High | September |
+
+    Layout: records
+
+    Source: contract register, 2026
+
+- name: a layout that does not exist
+  doc: |
+    | Site | Days |
+    |---|---|
+    | Harbour | 4 |
+
+    Layout: cards
+  message: a table has no layout `cards`
+  fix: "write `Layout: records`"
+
+- name: a layout away from its table
+  doc: |
+    | Site | Days |
+    |---|---|
+    | Harbour | 4 |
+
+    Source: decision log, 2026
+
+    Layout: records
+  message: "`Layout:` does not stand under a table"
+  fix: right after the table
+
+- name: an empty cell in running text
+  doc: |
+    | Site | Days |
+    |---|---|
+    | Harbour | 4 |
+    | Field | |
+  message: a table cell is empty
+  fix: write – where there is no value
+
+- name: an empty cell on a table page
+  doc: |
+    ```griffe table
+    title: Days to close, by site
+    columns: [Site, Days]
+    rows:
+      - [Harbour, "4"]
+      - [Field, ""]
+    ```
+  message: "is empty"
+  fix: write – where there is no value
+
+- name: a row with a cell too few
+  doc: |
+    ```griffe table
+    title: Days to close, by site
+    columns: [Site, Days, Owner]
+    rows:
+      - [Harbour, "4", Ana]
+      - [Field, "9"]
+    ```
+  message: "`rows[2]` has 2 cells for 3 columns"
+  fix: one cell per column
+
+- name: a cell with too many words says which
+  doc: |
+    | Site | Rule |
+    |---|---|
+    | Harbour | The owner writes the reasoning down first and sends it to everyone before the weekly meeting |
+  message: "at most 12: “before the weekly meeting” is over"
+  fix: keep cells short
+
+- name: a table page wider than the page
+  doc: |
+    ```griffe table
+    title: Every supplier and its terms
+    columns: [Supplier, Responsibilities, Subcontracting, Certification, Telecommunications, Infrastructure, Administration, Confidentiality]
+    rows:
+      - [Port services, Interdepartmental, Telecommunications, Recertification, Infrastructure, Decommissioning, Administration, Confidentiality]
+    ```
+  message: would run into each other on a4
+  fix: "`records: true`"
+
+- name: the same page set as records
+  ok: true
+  front: { formats: [a4, letter, pocket] }
+  doc: |
+    ```griffe table
+    title: Every supplier and its terms
+    records: true
+    columns: [Supplier, Responsibilities, Subcontracting, Certification, Telecommunications, Infrastructure, Administration, Confidentiality]
+    rows:
+      - [Port services, Interdepartmental, Telecommunications, Recertification, Infrastructure, Decommissioning, Administration, Confidentiality]
+    ```
+
+- name: a word wider than its place in a record
+  front: { formats: [pocket] }
+  doc: |
+    ```griffe table
+    title: Every supplier and its terms
+    records: true
+    columns: [Supplier, Terms]
+    rows:
+      - [Port services, Telecommunicationsinfrastructure]
+    ```
+  message: "“Telecommunicationsinfrastructure” is wider than its place in a record on pocket"
+  fix: shorten
+
+- name: too many records on a slide
+  front: { template: deck, formats: [s169] }
+  doc: |
+    ```griffe table
+    title: Every supplier
+    records: true
+    columns: [Supplier, Owner, Contract, Audit, Notice]
+    rows:
+      - [Port, Ana, Yearly, Passed, June]
+      - [Storage, Rui, Yearly, Passed, June]
+      - [Repair, Eva, Yearly, Passed, June]
+    ```
+  message: 3 records of 4 values on a slide
+  fix: keep 2 records a slide
+
+- name: a chart without a value
+  doc: |
+    ```griffe figure
+    variant: single
+    title: One owner closes faster
+    image: assets/no-value.yaml
+    alt: Days to close by site, one site missing
+    ```
+  message: needs label and value
+  fix: leave the item out
+
+- name: a matrix in a brief
+  front: { template: brief }
+  doc: |
+    ```griffe first
+    variant: brief
+    lead: Name one owner.
+    ```
+
+    ```griffe matrix
+    variant: 2x2
+    title: Start where effort is low
+    x: { label: Effort, low: Low, high: High }
+    y: { label: Effect, low: Low, high: High }
+    items:
+      - { label: One owner, x: 1, y: 2 }
+      - { label: Shared log, x: 2, y: 1 }
+    ```
+  message: a brief has no matrix page
+  fix: "`diagram: levels`"
+
+- name: a full slide of records with a value on two lines
+  front: { template: deck, formats: [s169] }
+  doc: |
+    ```griffe table
+    title: Two suppliers
+    records: true
+    columns: [Supplier, Owner, Contract, Audit, Second source, Notice, Next step]
+    rows:
+      - [Port, Purchasing department, Yearly, Passed, none, June, Review]
+      - [Storage, Logistics, Yearly, Passed, none, June, Review]
+    ```
+  message: "“Purchasing department” takes 2 lines"
+  fix: keep 1 record
+
+- name: a sign in a slide's cell is no word
+  ok: true
+  front: { template: deck, formats: [s169] }
+  doc: |
+    ```griffe table
+    title: Scores this year
+    columns: [Supplier, Score]
+    rows:
+      - [Port, 4 → 9]
+    ```
+
+- name: a long name in a record stands over its values
+  ok: true
+  front: { formats: [a4, letter, pocket] }
+  doc: |
+    | Service | Owner | Level |
+    |---|---|---|
+    | Telecommunications | Ana | High |
+
+    Layout: records
+
+- name: more records columns than a page names
+  doc: |
+    | A | B | C | D | E | F | G | H | I | J | K |
+    |---|---|---|---|---|---|---|---|---|---|---|
+    | a | b | c | d | e | f | g | h | i | j | k |
+
+    Layout: records
+  message: records of 10 values, at most 9
+  fix: split the table
+
+- name: three records on a slide, one value on two lines
+  ok: true
+  front: { template: deck, formats: [s169] }
+  doc: |
+    ```griffe table
+    title: Three suppliers
+    records: true
+    columns: [Supplier, Owner, Contract, Audit]
+    rows:
+      - [Telecommunications, Purchasing department, Yearly, Passed]
+      - [Storage, Logistics, Yearly, Passed]
+      - [Repair, Sites, Yearly, Passed]
+    source: Supplier register
+    ```

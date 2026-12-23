@@ -183,7 +183,10 @@ C95 closes a drawing: a batch is done when its drawings pass every place, the ha
 - [x] 12.1 Stair, Strata, Range and Profile; Ledger says "same". Done: test_moves.py green in
       every place and brand, the jury's musts fixed, each with its case.
 ### Batch 13 — daily work (C90, C91, C92, C93)
+- [x] 13.1 Records, signs, one text, messages (C90–C93). Done: test_documents.py, test_validator.py
+      and test_text.py green in every place and brand, the jury's musts fixed, each with its case.
 ### Batch 14 — the two guides, a book of 200 pages (C94)
+- [x] 14.1 moving-a-report.md and long-books.md; contents that run over pages. Done: test_book.py green.
 
 ## Gaps
 - (none open: the two fusion-converter gaps deferred at finish are closed, ADR.md 2026-12-02:

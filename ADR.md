@@ -2,6 +2,26 @@
 
 Read before re-litigating anything. Newest first.
 
+## 2026-12-23 — Records, signs, one text, long books [C90, C91, C92, C93, C94]
+
+- **A wide table becomes records**, one entry a row. Rejected: a sideways page, smaller type, and
+  the study's second column set without its name under the entry's: every value keeps its name.
+- **Records are asked for, never chosen by the build.** The check offers them; the author decides.
+- **Griffe draws five signs and no more**, at the stroke of the brand's face, as real characters.
+  Rejected: a symbol typeface, which is a second voice. A face that has a sign keeps its own.
+- **– is the one mark of a missing value**, or a word that says why. An empty cell is refused, since
+  a reader cannot tell "none" from "forgotten".
+- **Tabular figures only in columns of figures**: the text face's tabular set widens the hyphen.
+- **A thin page is accepted in the document**, with its reason, where the next author reads it.
+- **A row's name is a label**, free of the rules on short texts: two words have one place to break.
+- **An entry is never cut**, except one longer than a phone's page, which breaks between its values.
+- **Four counts of the fixtures' baseline were raised by hand** (copy notes 464 to 501, narrow places
+  4, 3, 2 to 6, 6, 4), since a baseline never rises by itself. Compared place by place with 46c3c20:
+  the fixtures now hold records, their tables keep to the widths the check allows, and a phone's
+  contents give up 2 to 4 mm so that all titles break at one measure. No page breaks unsaid.
+- **A long book needs no mode of its own.** 213 pages build in 17 s; the one limit found was the
+  contents, held to a single page, which now run on. No index, no list of figures: not asked for.
+
 ## 2026-12-23 — Path, Stair, Strata, Range and Profile: what two juries settled [C86, C87, C88, C89]
 
 As for the drawings before them, each must of the independent reviewer became a case, of

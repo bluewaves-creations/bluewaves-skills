@@ -7,6 +7,7 @@ fontTools), which is what the layout engine applies; an unkerned sum runs a poin
 break chosen on it can disagree with the page.
 """
 from fontTools.ttLib import TTFont
+import signs
 
 
 def cap_height(f):
@@ -76,7 +77,7 @@ class Font:
         """the advance of a run at `size` points, kerned, plus `tracking` points after every character"""
         if not s: return 0.0
         names = [self.glyph(c) for c in s]
-        units = sum(self.hmtx[g][0] for g in names)
+        units = sum(signs.WIDE[c] * self.upm if ord(c) not in self.cmap and c in signs.WIDE else self.hmtx[g][0] for c, g in zip(s, names))   # (a sign Griffe draws has its own width)
         if self._pairs: units += sum(self._pair(a, b) for a, b in zip(names, names[1:]))
         return units * size / self.upm + tracking * len(s)
 

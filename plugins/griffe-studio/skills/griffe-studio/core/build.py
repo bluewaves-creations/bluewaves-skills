@@ -29,6 +29,7 @@ from mdit_py_plugins.footnote import footnote_plugin
 from PIL import Image
 
 import balance, brand as brands, charts, diagrams, document, metrics, scale, words as W
+import signs
 
 MD = MarkdownIt("commonmark", {"typographer": True}).enable(["replacements", "smartquotes", "table"]).use(footnote_plugin)
 
@@ -108,7 +109,23 @@ def table_at(toks, i):
         elif toks[j].type == "inline": (head if toks[j - 1].type == "th_open" else rows[-1]).append(plain(toks[j].content))
         j += 1
     rows = [r for r in rows if r]
-    return head, rows, [all(re.fullmatch(r"[\d.,%€$£−+\- ×]+", r[k]) for r in rows) for k in range(len(head))], j
+    return head, rows, [figures([r[k] for r in rows if k < len(r)], r"[\d.,%€$£−+\- ×]+") for k in range(len(head))], j
+
+
+NONE = ("–", "—", "-", "−")   # a value that does not exist, as an author writes it: it leaves a column of figures one
+
+
+def figures(cells, pattern):
+    """whether a column holds figures: every cell that has a value has one"""
+    held = [c for c in cells if c.strip() not in NONE]
+    return bool(held) and all(re.fullmatch(pattern, c) for c in held)
+
+
+def layout_of(toks, j):
+    """the layout asked for under the table that closes at token j, on a line of its own (`Layout: records`), or None"""
+    if j + 2 < len(toks) and toks[j + 1].type == "paragraph_open":
+        m = re.fullmatch(r"Layout:\s*(.*)", toks[j + 2].content.strip()); return m[1].strip().lower() if m else None
+    return None
 
 
 def flow(text, draw):
@@ -152,12 +169,13 @@ def flow(text, draw):
                 im = kids[0]
                 blocks.append({"t": "figure", "pic": draw(im.attrs["src"], "column"), "alt": plain(im.content),
                                "caption": tie(im.content), "source": plain(im.attrs.get("title") or "")})
+            elif blocks and blocks[-1]["t"] in ("table", "records") and body.content.startswith("Source:"): blocks[-1]["source"] = plain(body.content)   # where a table's figures come from, under it
             else:
                 blocks.append({"t": "p", "runs": inline(body)})
             i += 3; continue
         if t.type == "table_open":
-            head, rows, numeric, j = table_at(toks, i)
-            blocks.append({"t": "table", "head": head, "rows": rows, "numeric": numeric}); i = j + 1; continue
+            head, rows, numeric, j = table_at(toks, i); asked = layout_of(toks, j)
+            blocks.append({"t": "records" if asked == "records" else "table", "head": head, "rows": rows, "numeric": numeric, "source": "", **({"form": balance.record_form(head, rows, draw.__self__.fmt, draw.__self__.name, inline=True)} if asked == "records" else {})}); i = j + (4 if asked else 1); continue
         if t.type in ("bullet_list_open", "ordered_list_open"):
             close = t.type.replace("open", "close"); items = []; j = i + 1; lvl = 1
             while lvl:
@@ -345,17 +363,17 @@ def pages(front, items, pics, fmt):
     is_drawing = lambda rel: rel.lower().endswith((".yaml", ".yml", ".svg"))
     sections = [{"n": f"{i + 1:02d}", "title": tie(x.data["title"]), "lead": tie(x.data.get("lead", ""))}
                 for i, x in enumerate(x for x in items if not isinstance(x, document.Flow) and x.type == "divider")]
-    out, dividers = [], 0
+    out, dividers, thin = [], 0, False
     for it in items:
         if isinstance(it, document.Flow):
             blocks = flow(it.text, pics.draw)
             if blocks and out and out[-1]["kind"] in ("appendix", "first", "feature"): out[-1]["blocks"] += blocks   # the text of an appendix, a first page or a feature flows under its head
-            elif blocks: out.append({"kind": "flow", "blocks": blocks})
+            elif blocks: out.append({"kind": "flow", "blocks": blocks, "thin": thin})
             continue
-        d, k = it.data or {}, it.type
+        d, k = it.data or {}, it.type; thin = bool(d.get("thin"))
         if k not in KINDS or (KINDS[k] is not None and d.get("variant") and d["variant"] not in KINDS[k]):
             raise SystemExit(f"the Typst build has no page for `{k}`" + (f" ({d['variant']})" if d.get("variant") else "") + " yet")
-        p = {"kind": k, "label": t.get(LABELS.get(k, ""), ""), "title": tie(d["title"]) if d.get("title") else ""}
+        p = {"kind": k, "thin": thin, "label": t.get(LABELS.get(k, ""), ""), "title": tie(d["title"]) if d.get("title") else ""}
         if k == "contents":
             p.update(title=t["in_this"].get(front.get("template"), t["in_this_any"]), sections=sections)
         elif k == "first":
@@ -407,7 +425,7 @@ def pages(front, items, pics, fmt):
                      alt="; ".join(i["label"] + (" (highlighted)" if i["hl"] else "") for row in grid for cell in row for i in cell))
         elif k == "table":
             cols = [plain(c) for c in d["columns"]]; rows = [[plain(c) for c in r] for r in d["rows"]]
-            p.update(columns=cols, rows=rows, numeric=[all(NUMERIC.fullmatch(r[c].strip() or "0") for r in rows if c < len(r)) for c in range(len(cols))],
+            p.update(columns=cols, rows=rows, numeric=[figures([r[c].strip() or "0" for r in rows if c < len(r)], NUMERIC) for c in range(len(cols))], records=d.get("records") == "true", form=balance.record_form(cols, rows, fmt, pics.name) if d.get("records") == "true" else None,
                      cards=pocket and as_cards(rows, len(cols)), source=tie(d.get("source", "")))
         elif k == "list":
             p["items"] = [{"meta": plain(x.get("meta", "")), "title": tie(x["title"]), "text": tie(x.get("text", ""))} for x in d["items"]]
@@ -478,7 +496,7 @@ def structure(pgs, fmt=None):
     """what the measure tool needs to tell one element's lines from the next: every text the pages hold, each as one
     block, with the page it belongs to and whether it is running text; and the headings that stand over a hang line.
     Read from the data, not from the layout: an element is whatever was handed to the page as one string"""
-    blocks, heads, subs, notes = [], [], [], [0]
+    blocks, heads, subs, notes, names = [], [], [], [0], []
     opened = {p.get("title") for p in pgs if p["kind"] == "first"}   # (a title page and a first page in one document, as the page library has: the title is hung on neither)
     def letter(n):   # a note's mark, as the page numbers it: a … z, aa, ab …
         out = ""
@@ -500,6 +518,7 @@ def structure(pgs, fmt=None):
                 for x in v: walk(x, sec, running)
         elif isinstance(v, dict):
             if v.get("t") == "h": subs.append(v["text"])
+            if v.get("t") in ("records", "table") or v.get("kind") == "table": names.extend(r[0] for r in v["rows"] if v.get("t") == "records" or v.get("records") is True or len(r[0].split()) <= 3)   # what a row is about: two or three words have one place to break, or two; an entry of records has its name set as even as it can be
             for k, x in v.items():   # paragraphs and the items of a list are running text
                 if k not in ("kind", "t", "pic", "photo", "alt", "variant"): walk(x, sec, running or (v.get("t") == "p" and k == "runs") or (v.get("t") == "list" and k == "items") or (v.get("kind") == "text" and k == "text"))   # and a slide's point
     for i, p in enumerate(pgs, 1):
@@ -511,7 +530,7 @@ def structure(pgs, fmt=None):
         if isinstance(v, dict) and "map" in v: maps.append(v["map"])
         for x in v.values() if isinstance(v, dict) else v if isinstance(v, list) else (): charted(x)
     charted(pgs)
-    return {"blocks": blocks, "heads": heads, "subs": subs, "maps": maps}
+    return {"blocks": blocks, "heads": heads, "subs": subs, "maps": maps, "names": names}
 
 
 def brand_data(name):
@@ -577,7 +596,8 @@ def lay_out(data, base, fonts_dir, t0=None):
     json.dump(data, open(base + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(dict(structure(data["pages"], fmt), brand=data.get("brand_name", "neutral")), open(base + ".structure.json", "w", encoding="utf-8"), ensure_ascii=False)
     t1 = time.time()
-    inputs = dict(root=_root[0], font_paths=[fonts_dir], ignore_system_fonts=True, sys_inputs={"data": rooted(base + ".json")})
+    drawn = signs.make(brands.load(data.get("brand_name", "neutral")), os.path.join(os.path.dirname(base), "assets", "signs"))
+    inputs = dict(root=_root[0], font_paths=[fonts_dir] + ([drawn] if drawn else []), ignore_system_fonts=True, sys_inputs={"data": rooted(base + ".json")})
     typst.compile(MAIN, output=base + ".pdf", pdf_standards=["ua-1"], **inputs)   # tagged for assistive technology: Typst refuses the compile when a rule of PDF/UA-1 is not met
     t2 = time.time()
     r = dict(fmt=fmt, pdf=base + ".pdf", data_s=t1 - t0, typst_s=t2 - t1, kinds=[p["kind"] for p in data["pages"]], **read_back(MAIN, inputs))
@@ -615,7 +635,10 @@ def build(path, formats=None, out=None, quiet=False, check=True, strict=False):
         said = {int(re.search(r"page (\d+)", m).group(1)) for m in r["copy"] + r["over"]}
         r["stops"] = r["over"] + list(dict.fromkeys(pics.fails)) + [f"{cid} {msg}" for cid, msg in r["audit"] if not (cid in ("L1", "L2") and re.search(r"page (\d+)", msg) and int(re.search(r"page (\d+)", msg).group(1)) in said)]
         r["notes"] = list(r["copy"])
-        r["thin"] = [f"page {pg}: {msg}" for cid, pg, msg in r["measured"] if cid == "Q5"]
+        # a thin page its author has accepted, with a reason (`thin:` on its block, or on the block its text follows), is not said again
+        holds = lambda pg: max((dp for dp, at in r["starts"].items() if at <= pg), key=r["starts"].get, default=None)   # the page of the data a page of the PDF was laid out from
+        said = [(pg, msg, (dp := holds(pg)) is not None and data["pages"][dp].get("thin")) for cid, pg, msg in r["measured"] if cid == "Q5"]
+        r["thin"] = [f"page {pg}: {msg}" for pg, msg, ok in said if not ok]; r["accepted"] = [pg for pg, _, ok in said if ok]
         results.append(r)
         if not quiet:
             import pymupdf
@@ -637,7 +660,8 @@ The PDFs are written to build/ beside the document. Each format prints one line,
   ✗  the build stops here: the page cannot hold its content, a drawing or a photograph failed its gate, or the
      audit found a fault. Each line names the page and what to change (the copy, the template, the picture).
   ·  copy: a short text that sets with a short line. The PDF is written; reword the text to make it clean.
-  ·  thin: a page that uses little of its field, or carries only the end of the text before it. Allowed.
+  ·  thin: a page that uses little of its field, or carries only the end of the text before it. Allowed; accept one for
+     good with `thin: <why>` on its block, or on the block the text follows.
 A document the validator refuses is not built: each issue is printed with its line and its fix.
 
 Exit codes: 0 built clean (copy notes allowed unless --strict), 1 something to change (validator issues, stops,

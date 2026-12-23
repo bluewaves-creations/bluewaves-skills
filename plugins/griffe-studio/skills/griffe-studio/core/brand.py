@@ -18,6 +18,7 @@ is held to 7:1). Exit codes: 0 every brand keeps its contract, 1 one does not (e
 2 usage.
 """
 import os, re, sys
+import signs
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -153,8 +154,10 @@ class Brand:
                 self._named[n.getDebugName(6)] = path
         return self._named
 
-    def has(self, ch, role="text", cut="regular"):
-        """whether a cut holds a character (a character no face holds is set in a fallback font: the audit stops on it)"""
+    def has(self, ch, role="text", cut="regular", drawn=True):
+        """whether a page can set a character in a cut: the face holds it, or Griffe draws it (core/signs.py; `drawn=False` asks the
+        face alone). Any other is set in a fallback font, and the audit stops on it"""
+        if drawn and ch in signs.SIGNS: return True
         if not hasattr(self, "_cmaps"): self._cmaps = {}
         path = self.file(role, cut)
         if path not in self._cmaps:
@@ -302,6 +305,10 @@ def main(argv):
     taken = {i + 1 for i, a in enumerate(argv) if a in ("--brands", "--new", "--into")}
     wanted = [a for i, a in enumerate(argv) if not a.startswith("--") and i not in taken] or names()
     fails = [f for n in wanted for f in contract(n)]
+    if not fails:
+        for n in wanted:
+            lack = [r for r in ("text", "display") if not load(n).has("§", r)]
+            if lack: print(f"{n}: its {' and '.join(lack)} typeface has no § sign: write “Section” or “Article” in a legal text, or give the brand a face that has it")
     print("\n".join(fails) if fails else f"ok: {len(wanted)} brand(s): {', '.join(wanted)}; faces, logo and colour pairs")
     return 1 if fails else 0
 

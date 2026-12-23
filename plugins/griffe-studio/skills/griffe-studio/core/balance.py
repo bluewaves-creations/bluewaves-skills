@@ -248,22 +248,72 @@ def faults_of(widths, space, starts, ends=None, bad=None, one=None, pretty=False
 
 
 
-def table_need(head, rows, numeric, fmt, brand="neutral"):
+def record_form(head, rows, fmt, brand="neutral", inline=False):
+    """how a table set as records stands on its columns: (its name's columns, or 0 when the name stands over its values;
+    each value's; how many values side by side). Four values fall two and two. On paper a name with a word wider than its columns stands over its values, as it always does on a phone"""
+    if fmt == "pocket": return 0, 2, 2
+    form = (2, 3, 2) if inline else (3, 4, 2) if len(head) == 5 else (3, 3, 3)
+    if fmt != "s169" and any(w > room for w, room, _ in _record_words(head, rows, fmt, brand, form, True)): return (0, 4, 2) if inline else (0, 4, 3)
+    return form
+
+
+def _record(fmt, brand):
+    import scale, brand as brands
+    b = brands.load(brand); s = scale.FORMATS[fmt]["scale"]; g = scale.geometry(fmt); col, gut = g["col"] * scale.MM, g["gutter"] * scale.MM
+    return metrics.font(b.file("text_large" if fmt == "s169" else "text")), metrics.font(b.file("text", "strong")), s["small" if fmt == "s169" else "body"], s["small"], lambda n: n * col + (n - 1) * gut
+
+
+def _record_words(head, rows, fmt, brand, form, names=False):
+    """(points needed, points given, the word), for each word of a record that cannot break; `names`: of the entries' names alone"""
+    m, strong, body, small, span = _record(fmt, brand); first, each, _ = form
+    parts = lambda c: [p for w in c.split(" ") for p in re.findall(r"[^-–—/]+[-–—/]*|[-–—/]+", w)]
+    gut = span(2) - 2 * span(1)
+    out = [(strong.width(x, body), span(first) + 0.5 * gut if first else span(4 if fmt == "pocket" else 8), x) for r in rows for x in parts(r[0])]
+    return out if names else out + [(m.width(x, body), span(each), x) for r in rows for c in r[1:] for x in parts(c)] + [(m.width(x, small), span(each), x) for c in head[1:] for x in c.split(" ")]
+
+
+def record_need(head, rows, fmt, brand="neutral", inline=False):
+    """the word of a table set as records that passes its place by the most: (points needed, points given, the word)"""
+    return max(_record_words(head, rows, fmt, brand, record_form(head, rows, fmt, brand, inline)), key=lambda x: x[0] - x[1], default=(0, 1, ""))
+
+
+def record_over(head, rows, fmt, brand="neutral", source=False):
+    """on a slide, whose page does not grow: None when these records fit under the head, else (the name, column name or
+    value that takes the most lines, those lines). The heights are the template's (`record`, templates/griffe.typ)"""
+    import scale
+    m, strong, body, small, span = _record(fmt, brand); first, each, across = record_form(head, rows, fmt, brand); f = scale.FORMATS[fmt]
+    u = scale.SLIDE_LINE; pitch = small * scale.LINE_HEIGHT_SLIDE["small"]; gut = f["gutter"] * scale.MM; most = ("", 1)
+    def tall(text, width, font):
+        nonlocal most
+        n = len(wrap(text, width, small, font))
+        if n > most[1]: most = (text, n)
+        return m.cap * small + (n - 1) * pitch
+    used = 0
+    for k, r in enumerate(rows):
+        cells = [tall(h, span(each), m) + 0.35 * u + tall(c, span(each), m) for h, c in zip(head[1:], r[1:])]
+        values = sum(max(cells[i:i + across]) for i in range(0, len(cells), across)) + 0.95 * u * ((len(cells) - 1) // across)
+        used += 0.55 * u + max(tall(r[0], span(first) + 0.5 * gut, strong), values) + (1.2 * u + m.cap * f["scale"]["caption"] if source and k == len(rows) - 1 else 0.9 * u)
+    room = (f["size"][1] - scale.HANG[fmt] - scale.SLIDE_HEAD - scale.MARGIN_BOTTOM[fmt]) * scale.MM
+    return None if used <= room + 0.5 else most
+
+
+def table_need(head, rows, numeric, fmt, brand="neutral", page=False):
     """what a table in running text needs across on a format, against what its column gives: (points needed, points
     given, the longest word of each column, widest first). The page lays its columns out by the same rule
     (templates/griffe.typ, table-columns): under this width no layout keeps two columns apart"""
     import scale, brand as brands
     b = brands.load(brand); s = scale.FORMATS[fmt]["scale"]; g = scale.geometry(fmt)
     m = metrics.font(b.file("text")); tr = b.tracking("tracking-label") * s["caption"]
-    cols = 4 if fmt == "pocket" else 8; gut = g["gutter"] * scale.MM
+    cols = 4 if fmt == "pocket" else 12 if page else 8; gut = g["gutter"] * scale.MM; between = gut if page else 2 * gut
+    size = s["caption" if len(head) >= 6 and fmt != "s169" else "small"] if page else s["body"]
     digits = lambda t: re.sub(r"\d", "0", t)   # figures are set tabular: each as wide as a nought
     need, longest = [], []
     for i, name in enumerate(head):
         cells = [r[i] for r in rows if i < len(r)]
         runs = cells if numeric[i] and not (i == 0 and all(numeric)) else [p for c in cells for w in c.split(" ") for p in re.findall(r"[^-–—/]+[-–—/]*|[-–—/]+", w)]
-        got = [(m.width(digits(x), s["body"]), x) for x in runs] + [(m.width(x.upper(), s["caption"], tr), x) for x in name.split(" ")]
+        got = [(m.width(digits(x) if numeric[i] else x, size), x) for x in runs] + [(m.width(x.upper(), s["caption"], tr), x) for x in name.split(" ")]
         w, x = max(got, default=(0, "")); need.append(w + 0.6); longest.append((w, x))
-    return sum(need) + 2 * gut * (len(head) - 1), (cols * g["col"] * scale.MM + (cols - 1) * gut), [x for _, x in sorted(longest, reverse=True)]
+    return sum(need) + between * (len(head) - 1), (cols * g["col"] * scale.MM + (cols - 1) * gut), [x for _, x in sorted(longest, reverse=True)]
 
 
 def heading_lines(text, fmt, brand="neutral"):

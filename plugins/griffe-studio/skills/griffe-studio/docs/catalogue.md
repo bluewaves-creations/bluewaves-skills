@@ -164,7 +164,7 @@ Twenty-six page types: twenty-five blocks plus `body`, which is the markdown wri
 - **image** · P, L · — A full-bleed photograph, optional caption. A breathing page. At most one per section.
 - **numbers** · P, L · — 3 to 6 headline figures, each with a label and, when known, a source. More than 6 → `table`.
 - **matrix** · P, L · [`2x2`, `3x3`, `4x4`] — Items positioned on two axes, such as a prioritisation grid. Risks with scores and areas are a map: `figure` with `diagram: terrain`. Positioning, not choosing; for choosing use `options`.
-- **table** · P flow, L — Structured data in columns. In portrait it breaks across pages with repeated headers; on a slide it holds at most 4 rows and 4 columns: split a longer one into several slides.
+- **table** · P flow, L — Structured data in columns. In portrait it breaks across pages with repeated headers; on a slide it holds at most 4 rows and 4 columns: split a longer one into several slides. Too wide for its page: `records: true` sets each row as an entry, each value under its column's name (up to 10 columns; on a slide, three records of three values or two of six).
 
 ### Structure pages
 

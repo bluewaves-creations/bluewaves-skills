@@ -125,7 +125,7 @@ def value(f, t, key, orient, rng, opt):
         return say(rng, amount(1, limit(f, orient, opt) or 3, t))
     if ty == "date": return "2026-12-31"
     if ty == "alt": return "A photograph of the harbour at dawn"
-    if ty == "bool": return True
+    if ty == "bool": return key != "records" or bool(opt.get("records"))
     if ty == "int": return amount(f["min"], f["max"], t) if isinstance(f.get("min"), int) and isinstance(f.get("max"), int) else 1
     raise ValueError(f"{key}: {ty}")
 
@@ -176,12 +176,19 @@ def ladder_doc(rung, orient):
             fields = dict(spec.get("fields") or {}); fields.update(v.get("fields") or {})
             shapes = [("", {})]
             if "exhibit" in fields: shapes = [("", {}), (" + exhibit", {"exhibit": True})]
+            if page == "table": shapes = [("", {}), (" as records", {"records": True})]
             if page == "profiles": shapes = [("", {}), (" + portraits", {"photos": True})] if B.can["photography"] else [("", {})]
             if not B.can["photography"] and page in D.PHOTO_PAGES and any(isinstance(f, dict) and f.get("type") == "image" and f.get("required") for f in fields.values()): continue
             for suffix, opt in shapes:
                 data = {"variant": vname} if vname else {}; rng = draw(page, vname, suffix)
                 if page == "matrix": opt = dict(opt, size=int(vname[0]))
                 data.update(fill(fields, t, orient, page, rng, {}, opt))
+                if page == "table" and not suffix:   # and a table the columns the validator says stand side by side: a wider one is set as records
+                    wide = lambda: any(need > room for f in FORMATS if ORIENT[f] == orient and not (f == "pocket" and build.as_cards(data["rows"], len(data["columns"])))
+                                       for need, room, _ in [balance.table_need(data["columns"], data["rows"], [build.figures([r[c] for r in data["rows"]], build.NUMERIC) for c in range(len(data["columns"]))], f, BRAND, page=True)])
+                    while len(data["columns"]) > 2 and wide(): data["columns"].pop(1); [r.pop(1) for r in data["rows"]]
+                if page == "table" and suffix and orient == "L":   # a slide holds the records the validator says it holds
+                    while len(data["rows"]) > 1 and balance.record_over(data["columns"], data["rows"], "s169", BRAND, bool(data.get("source"))): data["rows"].pop()
                 if page == "exercise": data["lines"] = (0, 4, 8, 12, 16)[rung]
                 if page in D.HEADED and isinstance(data.get("title"), str):   # a page head holds so many lines: the validator's own rule
                     w = data["title"].split(); held = {"a4": scale.head_lines("a4"), "letter": scale.head_lines("letter"), "pocket": scale.head_lines("pocket")} if orient == "P" else {"s169": 2}
@@ -357,13 +364,14 @@ def lines(slots, real, formats, show=False, sheets=False):
 def para(text): return {"t": "p", "runs": [{"s": text, "em": False, "strong": False}]}
 
 
-def situations(rng, fig, wpl):
+def situations(rng, fig, wpl, fmt):
     """what running text can meet at a page's foot: name -> the blocks that follow the text leading up to it"""
     note = lambda n: {"note": [{"s": say(rng, n, "."), "em": False, "strong": False}]}
     run = lambda n, end=".": {"s": say(rng, n, end) + " ", "em": False, "strong": False}
     figure = lambda: {"t": "figure", "pic": fig, "alt": "A bar chart of closing times", "caption": build.tie(say(rng, 9, ".")), "source": say(rng, 6, ".")}
-    table = lambda rows: {"t": "table", "head": ["Site", "Before", "After"], "numeric": [False, True, True],
+    table = lambda rows, source="": {"t": "table", "source": source, "head": ["Site", "Before", "After"], "numeric": [False, True, True],
                           "rows": [[say(rng, 2), str(9 + i % 5), str(4 + i % 3)] for i in range(rows)]}
+    entries = lambda rows: (lambda b: dict(b, t="records", form=balance.record_form(b["head"], b["rows"], fmt, BRAND, inline=True)))(table(rows, "Source: " + say(rng, 4)))
     return {
         "paragraphs": lambda: [para(say(rng, 6 * wpl, ".")), para(say(rng, 2 * wpl, ".")), para(say(rng, 6 * wpl, "."))],
         "a subhead": lambda: [{"t": "h", "level": 2, "text": build.tie(say(rng, 5))}, para(say(rng, 5 * wpl, ".")), para(say(rng, 4 * wpl, "."))],
@@ -373,6 +381,8 @@ def situations(rng, fig, wpl):
         "a list": lambda: [{"t": "list", "ordered": False, "items": [[run(wpl + 3)] for _ in range(5)]}, para(say(rng, 5 * wpl, "."))],
         "a note": lambda: [{"t": "p", "runs": [run(3 * wpl), note(14), run(wpl)]}, para(say(rng, 5 * wpl, "."))],
         "two notes close": lambda: [{"t": "p", "runs": [run(2 * wpl), note(18), run(4), note(18), run(2 * wpl)]}, para(say(rng, 5 * wpl, "."))],
+        "a table and its source": lambda: [table(6, "Source: " + say(rng, 4)), para(say(rng, 5 * wpl, "."))],
+        "records": lambda: [entries(4), para(say(rng, 5 * wpl, "."))],
     }, {"a table longer than a page": lambda: [table(70), para(say(rng, 3 * wpl, "."))]}
 
 
@@ -388,7 +398,7 @@ def flow(formats, show=False, sheets=False, steps=28):
         page_lines = (g["size"][1] - scale.HANG[fmt] - scale.MARGIN_BOTTOM[fmt]) * measure.MMPT / pitch
         wpl = 12 if fmt != "pocket" else 7   # words a line of running text holds, about
         fig = build.Pictures(os.path.join(OUT, "ladder"), out, brand, BRAND, fmt).draw("assets/closing-time.yaml", "column")
-        swept, single = situations(rng, fig, wpl)
+        swept, single = situations(rng, fig, wpl, fmt)
         pages, names = [], []
         for name, make in list(swept.items()) + list(single.items()):
             for k in range(steps if name in swept else 1):

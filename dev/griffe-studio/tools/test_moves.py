@@ -28,6 +28,7 @@ PROFILE = {"diagram": "profile", "unit": "Points", "scale": [0, 20], "limit": {"
 SPECS = {
     "stair": (STAIR, ALL),
     "stair, two steps": (stair(at("Today", 10), at("Next year", 12), by("New site", 5), by("Audits", -3)), ALL),
+    "stair, five steps, level at the end": (stair(at("Today", 48), at("Next year", 30), by("Second source", -9), by("Audits", -4), by("New site", 3), by("Training", -8), by("Insurance", 0.5), unit="%", to=at("Next year", 30.5)), ALL),
     "stair, eight steps": (stair(at("Today", 40), at("Next year", 31), *[by(f"Step {k}", c) for k, c in zip("ABCDEFGH", (-6, 3, -4, 2, -5, 4, -2, -1))]), PAPER),
     "stair, long labels": (stair(at("The score of today", 10), at("The score next year", 6), by("Second source in Asia", -3, highlight=True), by("Audits of every site", -2), by("Opening of the warehouse", 1)), ALL),
     "stair, below zero": (stair(at("Cash today", 1.5), at("Cash in June", -0.75), by("Tax", -3.25), by("Late payments", 1)), ALL),

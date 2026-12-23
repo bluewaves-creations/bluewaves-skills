@@ -75,7 +75,7 @@
   let f = if voice != none { voice } else { face(s, serif) }
   let lead = pitch(role, lh: lh) - f.cap * s * 1pt
   // (a line's top edge is the face's measured cap height: what the font declares of itself is not always so)
-  set text(font: f.family, top-edge: f.cap * 1em, size: s * 1pt, fill: fill, weight: if weight == auto { f.weight } else { weight }, style: if italic and f.italic { "italic" } else { "normal" },
+  set text(font: (f.family, ..if serif { ("Griffe Signs Display",) }, "Griffe Signs"), top-edge: f.cap * 1em, size: s * 1pt, fill: fill, weight: if weight == auto { f.weight } else { weight }, style: if italic and f.italic { "italic" } else { "normal" },
            tracking: if caps { B.tracking * 1em } else if serif and s >= 24 { B.tracking_display * 1em } else { 0pt },
            number-width: if tabular { "tabular" } else { auto })
   set par(leading: lead, spacing: 0pt)
@@ -176,7 +176,7 @@
   // short text stands (the fixtures set a body of texts in each such place: tools/jigs.py)
   if not say {} else if wide [#metadata((page: here().page(), text: shown, why: "a word is wider than its column")) <copy>]
   else if left > 0 [#metadata((page: here().page(), text: shown, why: "no clean break in this column: a line stays short")) <copy>]
-  [#metadata((mode: mode, width: calc.round(width / 1pt, digits: 1), size: text.size.to-absolute() / 1pt, font: text.font, weight: text.weight,
+  if say or mode == "fill" [#metadata((mode: mode, width: calc.round(width / 1pt, digits: 1), size: text.size.to-absolute() / 1pt, font: text.font, weight: text.weight,
               lead: calc.round(par.leading.to-absolute() / 1pt, digits: 2), tracking: calc.round(text.tracking.to-absolute() / 1pt, digits: 3),
               optical: optical, lines: count, text: s, page: here().page())) <slot>]
   let table = bearings(text.font, text.weight)
@@ -346,9 +346,9 @@
 
 // one item of a list that never breaks across pages
 #let item(body) = block(width: 100%, breakable: false, body)
-// items down a phone's pages, the breaks chosen here: each item is measured, the pages are filled in turn, and a
-// last page never holds one item alone when the page before it can spare one (three or more)
-#let paged(items, gap: 0pt, width: span(4)) = context {
+// items down their pages, the breaks chosen here: each item is measured, the pages are filled in turn, and a last
+// page never holds fewer than `tail` items when the page before it can spare them (it keeps more than it gives)
+#let paged(items, gap: 0pt, width: span(4), tail: 2) = context {
   let hs = items.map(x => measure(block(width: width, x)).height)
   let pages = ((),)
   let (used, room) = (0pt, field)
@@ -358,7 +358,7 @@
     pages.last().push(i)
     used += need
   }
-  if pages.len() > 1 and pages.last().len() == 1 and pages.at(-2).len() >= 3 {
+  while pages.len() > 1 and pages.last().len() < tail and pages.at(-2).len() > pages.last().len() + 1 {
     let moved = pages.at(-2).pop()
     pages.last().insert(0, moved)
   }
@@ -766,7 +766,7 @@
   let n = cols.len()
   let figures(i) = numeric.at(i) and not (lead and i == 0 and numeric.all(x => x))
   let cut(s) = s.split(" ").map(x => if parts == none { (x,) } else { x.matches(parts).map(m => m.text) }).flatten()
-  let longest(i) = calc.max(0pt, ..rows.map(r => cut(r.at(i, default: ""))).flatten().map(x => measure(ty(role, tabular: true, x)).width),
+  let longest(i) = calc.max(0pt, ..rows.map(r => cut(r.at(i, default: ""))).flatten().map(x => measure(ty(role, x)).width),
                             ..upper(cols.at(i)).split(" ").map(x => measure(ty("caption", caps: true, x)).width)) + 0.6pt
   let out = range(n).map(i => if figures(i) { wide(i) } else { none })
   let room = width - (n - 1) * gutter - out.filter(x => x != none).sum(default: 0pt)
@@ -781,8 +781,42 @@
   }
   out.map(x => if x == none { 1fr } else { x })
 }
+// a table's rows, and its source under them. The last row and the source are one block, laid on the same columns, so the
+// source never opens a page alone; from six rows on the last three go with it, so a page never opens for one row. `cell`: how a value is set, from its column and its words; `form`: the grid's own settings
+#let with-source(rows, source, n, cell, form) = {
+  let line-of(r) = (..r.enumerate().map(((i, x)) => cell(i, x)), grid.hline(stroke: hair))
+  let keep = if rows.len() >= 6 { 3 } else { 1 }
+  if source == "" { rows.map(line-of).flatten() } else {
+    (..rows.slice(0, -keep).map(line-of).flatten(),
+      grid.cell(colspan: n, align: left, inset: 0pt, item({ grid(..form, ..rows.slice(-keep).map(line-of).flatten()); v(u); tx("caption", source, fill: c.muted) })))
+  }
+}
 // after a hyphen between letters, a dash or a slash: where the layout engine breaks a word of running text
 #let word-parts = regex("[^-–—/]*(?:[-–—/]+|$)")
+
+// a record: one row of a wide table under its rule, its name at the left or over its values, each value under its
+// column's name. No page cuts it, and the last one keeps the table's source with it. `form`: core/balance.py, record_form
+#let record(head, row, form, source: none) = {
+  let (first, each, across) = form
+  let role = if slide { "small" } else { "body" }
+  let name = ty(role, weight: strong, layout(size => setlines(row.at(0), size.width, optical: false, say: false)))
+  let line-of(cells) = grid(columns: (span(each),) * across, column-gutter: gut,
+    ..cells.map(((h, x)) => { tx("small", h, fill: c.muted); v(if slide { 0.35 * u } else { 0.45 * u }); tx(role, x) }))
+  let lines = head.slice(1).zip(row.slice(1)).chunks(across).map(line-of); let step = v(if slide { 0.95 * u } else { 1.1 * u })
+  let top = { line(length: 100%, stroke: strong-rule); v(if slide { 0.55 * u } else { 0.7 * u }) }
+  let foot = if source != none { v(if slide { 1.2 * u } else { 1.6 * u }); source } else { v(if slide { 0.9 * u } else { 1.3 * u }) }
+  let whole = item({
+    top
+    if first == 0 { name; v(0.8 * u); lines.join(step) } else { grid(columns: (span(first), 1fr), column-gutter: gut, pad(right: -0.5 * gut, name), lines.join(step)) }
+    foot
+  })
+  // an entry longer than a phone's page breaks between its values, never inside one
+  if not pocket { whole } else { context if measure(block(width: span(S.cols), whole)).height <= H - m-top - m-bot { whole } else {
+    item({ top; name; v(0.8 * u); lines.first() })
+    for (k, l) in lines.slice(1).enumerate() { step; item({ l; if k == lines.len() - 2 { foot } }) }
+  } }
+}
+#let records(head, rows, form, source: none) = for (i, r) in rows.enumerate() { record(head, r, form, source: if i == rows.len() - 1 { source }) }
 
 // Running text: Typst sets it, on a flowing page whose column starts on a column line. Every gap between two blocks
 // is a number of reading lines, so the baselines keep one pitch down the page
@@ -823,10 +857,15 @@
       if prev != "head" { v(2 * line-h - cap("caption"), weak: true) }
       let n = b.head.len()
       // a table runs over as many pages as it takes: it breaks between rows, and its head stands again on each page
-      context grid(columns: table-columns(b.head, b.rows, b.numeric, "body", span(flow-n), 2 * gut, lead: true, parts: word-parts), column-gutter: 2 * gut, align: (x, y) => if b.numeric.at(x) { right } else { left },
-        inset: (x: 0pt, y: (line-h - cap-b) / 2),
+      context {
+        let form = (columns: table-columns(b.head, b.rows, b.numeric, "body", span(flow-n), 2 * gut, lead: true, parts: word-parts), column-gutter: 2 * gut, align: (x, y) => if b.numeric.at(x) { right } else { left }, inset: (x: 0pt, y: (line-h - cap-b) / 2))
+        grid(..form,
         grid.header(..b.head.map(x => wlabel(fill: c.muted, x)), grid.hline(stroke: strong-rule)),
-        ..b.rows.map(r => (r.map(x => block(breakable: false, ty("body", tabular: true, x))), grid.hline(stroke: hair))).flatten())
+        ..with-source(b.rows, b.source, b.head.len(), (i, x) => block(breakable: false, ty("body", tabular: b.numeric.at(i), x)), form)) }
+    } else if b.t == "records" {
+      if prev != "head" { v(2 * line-h - cap-b, weak: true) }
+      block(width: span(flow-n), records(b.head, b.rows, b.form, source: if b.source != "" { tx("caption", b.source, fill: c.muted) }))
+      if b.source == "" { v(-0.8 * u) }
     } else if b.t == "terms" {
       // a glossary: a row a term, its meaning beside it on paper and under it on a phone
       if prev != "head" { v(2 * line-h - cap-b, weak: true) }
@@ -919,10 +958,10 @@
 // the contents: a row a section, its number, its name, the page it starts on. Each page number is asked of the section
 // itself, in the same compile. The sections' leads go when the rows would pass the page with them
 #let contents(p) = {
-  let row(s, lead) = item({
+  let row(s, lead) = item(context {
     line(length: 100%, stroke: hair)
     v(0.75 * u)
-    grid(columns: (colw + gut, 1fr, auto),
+    grid(columns: (colw + gut, 1fr, measure(ty("small", tabular: true, str(counter(page).final().first()))).width), align: (left, left, right),   // every title breaks at one measure, whatever its page number
       ty("small", fill: c.numeral, tabular: true, s.n),
       pad(right: gut, { tx(if slide { "body" } else { "lead" }, s.title, serif: true); if lead and s.lead != "" { v(0.5 * u); tx("small", s.lead, fill: c.muted) } }),
       ty("small", tabular: true, context {
@@ -933,7 +972,9 @@
   })
   let rows(lead) = p.sections.map(s => row(s, lead))
   let n = if paper { 8 } else { 10 }
-  listing(p, rows(true), at(0, hang, first-fit(((not slide, block(width: span(n), rows(true).join())), (true, block(width: span(n), rows(false).join()))), field)))
+  let whole(lead) = block(width: span(n), rows(lead).join())
+  context if paper and measure(whole(false)).height > field { flowing(lab: p.label, title: p.title, paged(p.sections.map(s => block(width: span(n), row(s, false))), width: span(n), tail: 5)) }   // a long book's contents run over as many pages as they take
+  else { listing(p, rows(true), at(0, hang, first-fit(((not slide, whole(true)), (true, whole(false))), field))) }
 }
 
 // a page that opens a document under a masthead of its own, the text running on under it. The masthead takes the
@@ -1101,32 +1142,35 @@
 
 // a table: a text column takes the room the figures leave, a column of figures takes its own width and aligns right.
 // It runs over as many pages as it has rows, its head on each. On a phone a table of many columns becomes cards
-#let table-grid(cols, rows, numeric, role) = context {
-  grid(
-    columns: table-columns(cols, rows, numeric, role, span(S.cols), gut), column-gutter: gut,
-    align: (x, y) => if numeric.at(x) { right } else { left },
+#let table-grid(cols, rows, numeric, role, source: "") = context {
+  let form = (columns: table-columns(cols, rows, numeric, role, span(S.cols), gut), column-gutter: gut, align: (x, y) => if numeric.at(x) { right } else { left })
+  grid(..form,
     grid.header(..cols.map(x => pad(bottom: 0.5 * u, wlabel(x, fill: c.muted))), grid.hline(stroke: strong-rule)),   // the head's first line on the hang line: no room over it
-    ..rows.map(r => (r.enumerate().map(((i, x)) => block(breakable: false, inset: (y: 0.6 * u), if numeric.at(i) { ty(role, tabular: true, x) } else { tx(role, x, tabular: true) })), grid.hline(stroke: hair))).flatten())
+    ..with-source(rows, source, cols.len(), (i, x) => block(breakable: false, inset: (y: 0.6 * u), if numeric.at(i) { ty(role, tabular: true, x) } else { tx(role, x) }), form))
 }
 #let table-page(p) = {
   let role = if p.columns.len() >= 6 and not slide { "caption" } else { "small" }
-  let src = if p.source != "" { v(u); tx("caption", T.source + ": " + p.source, fill: c.muted) }
-  if slide { design(lab: p.label, title: p.title, at(0, hang, fits(block(width: span(12), { table-grid(p.columns, p.rows, p.numeric, role); src })))) }
+  let said = if p.source != "" { T.source + ": " + p.source } else { "" }
+  let src = if said != "" { tx("caption", said, fill: c.muted) }
+  if p.at("records", default: false) {
+    let all = records(p.columns, p.rows, p.form, source: src)
+    if slide { design(lab: p.label, title: p.title, at(0, hang, fits(block(width: span(12), all)))) } else { flowing(lab: p.label, title: p.title, all) }
+  } else if slide { design(lab: p.label, title: p.title, at(0, hang, fits(block(width: span(12), table-grid(p.columns, p.rows, p.numeric, role, source: said))))) }
   else if p.cards {
     flowing(lab: p.label, title: p.title, {
-      for r in p.rows {
+      for (k, r) in p.rows.enumerate() {
         item({
           line(length: 100%, stroke: strong-rule)
           v(0.6 * u)
           tx("body", r.at(0), weight: strong)
           v(0.6 * u)
-          for (i, x) in r.enumerate() { if i > 0 { grid(columns: (2 * (colw + gut), 1fr), wlabel(p.columns.at(i), fill: c.muted), tx("small", x, tabular: true)); v(0.5 * u) } }
+          for (i, x) in r.enumerate() { if i > 0 { grid(columns: (2 * (colw + gut), 1fr), wlabel(p.columns.at(i), fill: c.muted), tx("small", x)); v(0.5 * u) } }
           v(0.6 * u)
+          if k == p.rows.len() - 1 and src != none { v(u); src }
         })
       }
-      src
     })
-  } else { flowing(lab: p.label, title: p.title, { table-grid(p.columns, p.rows, p.numeric, role); src }) }
+  } else { flowing(lab: p.label, title: p.title, table-grid(p.columns, p.rows, p.numeric, role, source: said)) }
 }
 
 // entries: what each is filed under, its name, a few words on it. Down eight columns on paper and over as many pages

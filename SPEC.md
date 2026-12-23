@@ -188,17 +188,17 @@ Then:
       reads "same" in Ledger as it does in Drift.
 
 For daily work:
-- [ ] C90. **Records.** A table too wide for its page may be set as records: one entry under its
+- [x] C90. **Records.** A table too wide for its page may be set as records: one entry under its
       rule, each value under its name, in every format. The check offers it by name.
-- [ ] C91. **Signs.** Griffe draws a short list of signs itself (check mark, dot, two-way arrow)
+- [x] C91. **Signs.** Griffe draws a short list of signs itself (check mark, dot, two-way arrow)
       when the brand's typeface lacks them, never with a second typeface; their words stay in the
       PDF's text. A brand without the section sign is told so when the brand is checked.
-- [ ] C92. **One text.** One command writes a document's plain words; another compares the words
+- [x] C92. **One text.** One command writes a document's plain words; another compares the words
       of two texts, layout ignored, and names each difference with its line.
-- [ ] C93. **Messages.** They say a chart label's length in characters, what to write when a value
+- [x] C93. **Messages.** They say a chart label's length in characters, what to write when a value
       is missing (one rule everywhere), the words over the limit in a cell, and how to put a
       matrix in a brief. A thin page may be accepted once, with its reason in the document.
-- [ ] C94. **Two guides.** Moving an existing report to Griffe; long books, with a document of
+- [x] C94. **Two guides.** Moving an existing report to Griffe; long books, with a document of
       200 pages built, timed and audited, and the limits found written down.
 
 For every drawing:

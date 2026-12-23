@@ -188,6 +188,7 @@ def audit(path, survey=False):
     if figures and alt < figures: errs.append(("A2", f"{figures - alt} of {figures} figures have no alternative text"))
     for f in {f[3]: f for p in doc for f in p.get_fonts()}.values():
         if f[1] == "Type3": errs.append(("A3", f"Type 3 font {f[3]}"))
+        if "GriffeSigns" in f[3]: continue   # the five signs Griffe draws at the brand's own stroke (core/signs.py)
         if not any(n.startswith(re.sub(r"^[A-Z]{6}\+", "", f[3]).replace("-Identity-H", "")) for n in B.named()):
             # a character none of the brand's faces holds was set in a fallback font: say which, and where
             alien = re.sub(r"^[A-Z]{6}\+", "", f[3]).replace("-Identity-H", ""); found = []

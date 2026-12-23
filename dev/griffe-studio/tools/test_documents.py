@@ -20,8 +20,10 @@ FRONT = "---\ngriffe: 1\ntemplate: {t}\nbrand: neutral\nformats: [{f}]\nlang: en
 # more long words than a phone's page holds side by side: the validator refuses it there, and names it
 WIDE = ("| Contractual responsibilities and subcontracting arrangements | Owner | Level | Due |\n|---|---|---|---|\n"
         "| Telecommunications-infrastructure-dependencies across all subsidiaries | Procurement leadership | High | June |\n\n")
-# a character the neutral brand's display voice lacks and its text voice holds, and one no voice of it holds
-SIGN, NONE = "↔", "\u2603"
+# a character the neutral brand's display voice lacks and its text voice holds, and one no voice of it holds; and the five Griffe draws
+SIGN, NONE = "↗", "\u2603"
+DRAWN = "✓ ✗ ● → ↔"
+WIDE_RECORDS = WIDE + "Layout: records\n\nSource: contract register, 2026\n\n"
 PARA = ("A decision with two owners waits for both of them. Across eighteen months of the log, a shared decision took nine days "
         "to close, and a decision with a single owner took four.\n\n")
 TABLES = {
@@ -101,7 +103,7 @@ def run():
         if drawing: open(os.path.join(d, "assets", "own.svg"), "w", encoding="utf-8").write(drawing)
         path = os.path.join(d, "document.md"); open(path, "w", encoding="utf-8").write(FRONT.format(t=template, f=formats) + body)
         for i in document.check(path):   # (a page or two, against the template's order: only what is said of the pictures and the tables counts)
-            if re.search(r"image|svg|table", i.msg): fails.append(f"{name}: the validator refuses it: {i.msg}")
+            if re.search(r"image|svg|table", i.msg) and "cannot come" not in i.msg: fails.append(f"{name}: the validator refuses it: {i.msg}")
         try: return build.build(path, quiet=True, check=False)
         except Exception as e: fails.append(f"{name}: the build crashes: {type(e).__name__}: {str(e)[:120]}"); return []
 
@@ -126,6 +128,11 @@ def run():
             n += 1; d = os.path.join(tmp, "f")
             for r in doc(d, f"a table in a {family}", family, "a4, pocket", head + PARA + TABLES["a long word in the first column"] + PARA):
                 if r["stops"]: fails.append(f"a table in a {family}, {r['fmt']}: {r['stops'][0]}")
+            for r in doc(d, f"records and the drawn signs in a {family}", family, "a4, letter, pocket", head + PARA + f"The five signs {DRAWN} are text.\n\n" + WIDE_RECORDS + PARA):
+                text = " ".join(" ".join(p.get_text() for p in pymupdf.open(r["pdf"])).split())
+                if r["stops"]: fails.append(f"records in a {family}, {r['fmt']}: {r['stops'][0]}")
+                if DRAWN not in text or "Layout:" in text or "Source: contract register" not in text or "Subcontracting" in text: fails.append(f"records in a {family}, {r['fmt']}: the page does not say what the document says")
+            if any("typefaces" in i.msg or "run into" in i.msg for i in document.check(os.path.join(d, "document.md"))): fails.append(f"records in a {family}: the validator refuses them")
             for r in doc(d, f"a sign in a {family}", family, "a4", head + PARA.replace("both of them", f"both {SIGN} them")):
                 said = any(SIGN in i.msg for i in document.check(os.path.join(d, "document.md")))
                 if said != any("T4" in s for s in r["stops"]): fails.append(f"{SIGN} in a {family}: the validator {'names' if said else 'passes'} it, the build disagrees")
@@ -135,6 +142,34 @@ def run():
                                "one -- two": "one – two", "2025--2026": "2025–2026", "one---two": "one—two", "and so on...": "and so on…"}.items():
             if build.plain(typed) != printed: fails.append(f"typed {typed!r}, printed {build.plain(typed)!r}")
         signs(tmp, fails); n += 1
+        # records on a page of their own, the least and the most, on paper, a phone and a slide; a thin page accepted with its reason
+        cells = ["Port services", "Purchasing", "2024–2027", "Two findings", "–", "six months", "May tender", "Lisbon", "yearly", "none"]; names = ["Supplier", "Owner", "Contract", "Audit", "Second source", "Notice", "Next step", "Site", "Review", "Remark"]
+        table = lambda c, r, more="": "```griffe table\ntitle: Every supplier on one page\nrecords: true\n" + more + f"columns: [{', '.join(names[:c])}]\nrows:\n" + f"  - [{', '.join(cells[:c])}]\n" * r + "source: Supplier register, 2026\n```\n\n"
+        for t, f, c, r in (("report", "a4, letter, pocket", 2, 1), ("report", "a4, letter, pocket", 5, 30), ("report", "a4, letter, pocket", 5, 29), ("report", "a4, letter, pocket", 5, 31), ("report", "a4, letter, pocket", 10, 30), ("deck", "s169", 7, 2), ("deck", "s169", 4, 3), ("deck", "s169", 2, 1)):
+            n += 1; d = os.path.join(tmp, "r")
+            for x in doc(d, f"records, {r} of {c}", t, f, table(c, r)):
+                if x["stops"]: fails.append(f"records, {r} of {c}, {x['fmt']}: {x['stops'][0]}")
+                if any("Source:" in p.get_text() and "Port services" not in p.get_text() for p in pymupdf.open(x["pdf"])): fails.append(f"records, {r} of {c}, {x['fmt']}: the source stands alone on a page")
+            said = [i.msg for i in document.check(os.path.join(d, "document.md")) if i.page == "table" and "cannot come" not in i.msg]
+            if said: fails.append(f"records, {r} of {c}: the validator refuses them: {said[0]}")
+        n += 1; long = "The owner writes the reasoning first and sends it before the meeting"   # one entry longer than a phone's page
+        body = "```griffe table\ntitle: Every supplier\nrecords: true\ncolumns: [" + ", ".join(names) + "]\nrows:\n  - [Port services, " + ", ".join([long] * 9) + "]\n  - [Cold storage, " + ", ".join(["yearly"] * 9) + "]\nsource: Supplier register, 2026\n```\n\n"
+        for x in doc(os.path.join(tmp, "r"), "a long entry", "report", "a4, letter, pocket", body):
+            low = max(s["bbox"][3] for p in pymupdf.open(x["pdf"]) for b in p.get_text("dict")["blocks"] for l in b.get("lines", []) for s in l["spans"] if "writes" in s["text"] or "meeting" in s["text"]); tall = pymupdf.open(x["pdf"])[0].rect.height
+            if x["stops"] or low > tall - 14 / 25.4 * 72 + 3: fails.append(f"a long entry, {x['fmt']}: {x['stops'][:1]}, text down to {low:.0f} of {tall:.0f} pt")
+        for most in (16, 17, 18, 20, 34):   # contents longer than a page: never fewer than five sections on the last
+            n += 1; d = os.path.join(tmp, "r"); body = "```griffe title\n```\n\n```griffe contents\n```\n\n" + "".join(f"```griffe divider\nvariant: solid\ntitle: Part {k}, the sites\n```\n\n" for k in range(1, most + 1))
+            for x in doc(d, f"{most} sections", "report", "a4, letter", body):
+                pdf = pymupdf.open(x["pdf"]); said = [len(re.findall(r"Part\s\d+,\sthe\ssites", p.get_text())) for p in pdf]; at = next(k for k, m in enumerate(said) if m > 1); said = said[at:len(pdf) - most]
+                if x["stops"] or sum(said) != most or 0 < [k for k in said if k][-1] < 5: fails.append(f"contents of {most} sections, {x['fmt']}: {said} a page, {x['stops'][:1]}")
+        for rows in range(24, 44):   # a table that ends at the foot of its page keeps its last row with its source
+            n += 1; d = os.path.join(tmp, "r"); body = "```griffe table\ntitle: Every supplier on one page\ncolumns: [Supplier, Weeks]\nrows:\n" + "  - [Port services, Twenty-six weeks]\n" * rows + "source: Supplier register, 2026\n```\n\n"
+            for x in doc(d, f"a table of {rows} rows", "report", "a4, pocket", body if rows % 2 else PARA + "| Supplier | Weeks |\n|---|---|\n" + "| Port services | Twenty-six weeks |\n" * rows + "\nSource: Supplier register, 2026\n\n"):
+                if x["stops"]: fails.append(f"a table of {rows} rows, {x['fmt']}: {x['stops'][0]}")
+                if any("Source:" in p.get_text() and "Port services" not in p.get_text() for p in pymupdf.open(x["pdf"])): fails.append(f"a table of {rows} rows, {x['fmt']}: the source stands alone on a page")
+        for more, told in (("", True), ("thin: The register holds one supplier this year\n", False)):
+            n += 1; x = doc(os.path.join(tmp, "r"), "a thin page", "report", "a4", table(2, 1, more))[0]
+            if bool(x["thin"]) != told or bool(x["accepted"]) == told: fails.append(f"a thin page {'said' if told else 'accepted'}: thin {x['thin']}, accepted {x['accepted']}")
         # a photograph in running text, wide and tall: framed at its ratio, toned, its caption under it
         for shape, size in (("wide", (1800, 1200)), ("tall", (1200, 1500))):
             n += 1; d = os.path.join(tmp, "p"); os.makedirs(os.path.join(d, "assets"), exist_ok=True)

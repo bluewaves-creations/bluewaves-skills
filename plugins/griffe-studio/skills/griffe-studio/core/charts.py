@@ -244,7 +244,8 @@ def frame_issues(svg, brand="neutral"):
         x, y = float(a["x"]), float(a["y"])
         x0 = {"middle": x - w / 2, "end": x - w}.get(a.get("text-anchor", "start"), x)
         if x0 < -0.5 or x0 + w > W + 0.5 or y - size * 0.75 < -0.5 or y + size * 0.25 > H + 0.5:
-            out.append(txt)
+            room = {"middle": 2 * min(x, W - x), "end": x}.get(a.get("text-anchor", "start"), W - x); keep = int(len(txt) * room / w) if 0 < room < w else 0
+            out.append(f"!“{txt}” has {len(txt)} characters, and about {keep} fit in the drawing" if keep else txt)
         boxes.append((x0, x0 + w, y - size * 0.72, y + size * 0.2, txt))
     marks = []                          # arrowheads, dots and rules: none may enter a label
     for d in re.findall(r'<path d="([^"]+)"[^>]*stroke-width="([\d.]+)"', svg):
@@ -274,7 +275,7 @@ def validate(spec):
     lo, hi = (3, 24) if spec.get("type") == "line" else (2, 12)
     if not lo <= len(items) <= hi: errs.append(f"{len(items)} items, expected {lo} to {hi} → " + ("keep the ones that matter, or use a table" if len(items) > hi else "add items, or state the figures in the text"))
     for i, it in enumerate(items, 1):
-        if "label" not in it or "value" not in it: errs.append(f"items[{i}] needs label and value → write `- {{ label: Harbour, value: 4 }}`")
+        if "label" not in it or "value" not in it: errs.append(f"items[{i}] needs label and value → write `- {{ label: Harbour, value: 4 }}`; when the value does not exist, leave the item out and say so in the source line")
         else:
             try: float(it["value"])
             except (TypeError, ValueError): errs.append(f"items[{i}].value must be a number, without unit or % → put the unit in `unit`")
