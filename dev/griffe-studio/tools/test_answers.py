@@ -37,6 +37,10 @@ def job(label, start, end, state, **k): return dict(label=label, **{"from": star
 def lane(label, *work): return dict(label=label, work=list(work))
 MEASURE = {"diagram": "measure", "parts": ["Quality", "Delivery", "Cost", "Ethics"], "most": 10,
            "rows": [score("Field", 5, 8, 6, 3), score("Harbour", 9, 6, 4, 2), score("Depot", 4, 3, 9, 1, highlight="Cost"), score("North", 6, 4, 2, 2), score("South", 3, 5, 1, 4), score("Office", 2, 2, 3, None)]}
+MEET = {"diagram": "span", "from": "2030-06", "to": "2034-12", "due": "applies", "lanes": [
+    {"label": "Quiet Kettle Act", "from": "2030-06", "to": "2031-05", "done": 75, "due": "2031-06-01"}, {"label": "Stove Door Rule", "from": "2031-09", "to": "2032-04", "due": "2032-01-01"},
+    {"label": "Clear Enamel Order", "from": "2030-10", "to": "2032-02", "done": 30, "due": "2032-06-01"}, {"label": "Repair Label", "from": "2031-06", "to": "2032-03", "due": "2032-09-01", "slip": "2033-09-01"},
+    {"label": "Spare Parts Decree", "from": "2032-01", "to": "2032-12", "due": "2033-07-01", "slip": "2034-07-01"}, {"label": "Returned Boxes Levy", "from": "2033-03", "to": "2033-11", "due": "2034-01-01"}]}
 SPAN = {"diagram": "span", "from": "2027-01", "to": "2028-12", "today": "2027-06-12",
         "lanes": [lane("Contracts", job("Renew", "2027-01", "2027-05", "done"), job("Second source", "2027-09", "2028-04", "not ready", gate="signed", owner="Legal")), lane("Audits", job("Three sites", "2027-07", "2028-01", "ready", gate="report")),
                   lane("Systems", job("Supplier portal", "2027-08", "2028-08", "not ready", gate="live")), lane("People", job("Training", "2028-01", "2028-06", "not ready"))]}
@@ -83,6 +87,12 @@ SPECS = {   # name: (spec, the formats that must draw it on a page of its own)
     "measure, large numbers": (of(MEASURE, most=None, parts=["Wages", "Rent", "Energy"], rows=[score("Harbour", 1250, 480, 310), score("Depot", 980, 720, 205), score("Field", 610, None, 90)]), ALL),
     "measure, long names": (of(MEASURE, rows=[dict(r, label=f"{r['label']} and suppliers") for r in MEASURE["rows"]]), "a4 letter"),
     "span": (SPAN, ALL),
+    "span, days to meet": (MEET, ALL),
+    "span, days to meet, today": (of(MEET, today="2032-02-10"), ALL),
+    "span, days to meet, none late": (of(MEET, today="2031-11-10", lanes=[l for l in MEET["lanes"] if l["label"] != "Stove Door Rule"]), ALL),
+    "span, days to meet, late at the edge": (of(MEET, to="2032-04", lanes=MEET["lanes"][:2]), ALL),
+    "span, days to meet, twelve": (of(MEET, lanes=MEET["lanes"] + [dict(l, label=l["label"].split()[0] + " Two") for l in MEET["lanes"]]), "a4 letter"),
+    "span, days to meet, one lane": (of(MEET, lanes=MEET["lanes"][1:2]), ALL),
     "span, one lane": (of(SPAN, lanes=SPAN["lanes"][:1]), ALL),
     "span, without today": ({k: v for k, v in SPAN.items() if k != "today"}, ALL),
     "span, ten on a slide": (of(SPAN, lanes=SPAN["lanes"] + [lane("Sites", job("Survey", "2027-01", "2027-03", "done"), job("Works", "2027-08", "2028-06", "not ready")), lane("Finance", job("Budget", "2027-02", "2027-05", "done"), job("Audit", "2028-03", "2028-05", "ready"))]), ALL),
@@ -130,6 +140,16 @@ def wrong():
     yield "an accent on nothing", of(v, rows=[row("Harbour", ["good", None, "good", "good"], highlight="Training")] + r[1:]), "names no level to show"
     yield "two accents", of(v, rows=[r[0], dict(r[1], highlight="Policy")]), "more than one highlighted"
     m, t = MEASURE, SPAN
+    d = MEET["lanes"]; wants = lambda **k: of(MEET, lanes=[dict(d[0], **k)] + d[1:])
+    yield "a day to meet that is a month", wants(due="2031-06"), "write the whole date"
+    yield "a day to meet off the scale", wants(due="2036-01-01"), "outside the scale"
+    yield "a slip that comes first", wants(slip="2031-01-01"), "is not after `due`"
+    yield "a slip without its day", of(MEET, lanes=[{k: v for k, v in d[3].items() if k != "due"}] + d[:2]), "a `slip` without a `due`"
+    yield "due before it starts", wants(due="2030-06-01"), "is due before it starts"
+    yield "a state beside a day to meet", wants(state="done"), "write how much is done"
+    yield "more than all of it done", wants(done=120), "from 0 to 100"
+    yield "days to meet in a lane of several", of(MEET, lanes=[lane("Systems", dict(job("Portal", "2031-01", "2031-06", "ready"), due="2031-07-01"))] + d), "a lane is one piece of work"
+    yield "a name for a day no lane has", of(SPAN, due="applies"), "no lane has one"
     yield "five parts", of(m, parts=list("ABCDE")), "group the smallest parts"
     yield "a wrong total", of(m, rows=[dict(m["rows"][0], total=23)] + m["rows"][1:]), "add up to 22, and the total says 23"
     yield "no total", of(m, rows=[{"label": "A", "values": [1, 2, 3, 4]}] + m["rows"][1:]), "write `total: 10`"

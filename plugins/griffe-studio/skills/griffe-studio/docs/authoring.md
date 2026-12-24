@@ -352,6 +352,21 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
         - { label: Supplier portal, from: 2027-08, to: 2028-08, state: not ready, gate: live }
   ```
 
+  Work that must be ready for a day has a form of its own, a piece of work a lane, 6 on a slide:
+
+  ```yaml
+  diagram: span
+  from: 2030-06
+  to: 2034-12
+  due: applies               # optional: what the day is called, in one or two words, said once (“due” without it)
+  lanes:
+    - { label: Kettle Act, from: 2030-06, to: 2031-05, done: 75, due: 2031-06-01 }            # done: the share of the work, in %
+    - { label: Door Rule, from: 2031-09, to: 2032-04, due: 2032-01-01 }
+    - { label: Repair Label, from: 2031-06, to: 2032-03, due: 2032-09-01, slip: 2033-09-01 }  # slip: the day it may move to
+  ```
+
+  `due` and `slip` are whole dates. Work that ends after its day carries the accent from that day on, and the drawing says by how long: Griffe counts it, you never write it.
+
   A `gate` is what must be true at the end of the work, with its `owner` when it has one. Three to six dated phases with a sentence each are a `timeline` page instead.
 - **Lines that lead somewhere have four forms.** *What do I do* is a `path`, *who alerts whom* is `calls`, *who owns whom* is `owners`, *what leads to it* is `causes`. On Pocket, and in running text on A4 and Letter when it asks more than one question, a path becomes numbered steps that say where to go next: give it a `figure` page to keep its lines. The three others are read from top to bottom where the place is narrow.
 
