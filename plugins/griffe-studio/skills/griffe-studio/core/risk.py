@@ -139,8 +139,13 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
     if fmt == "s169":
         if slot != "full": raise Refused(f"a {kind} beside other content on a slide → give it a `figure` page of its own")
         if len(spec["risks"]) > most: raise Refused(f"{len(spec['risks'])} risks on a slide → keep the {most} that matter; the rest belongs in a report")
-    pen = Pen(brand, fmt, slot, room, lang)
-    return {"terrain": terrain, "drift": drift, "ledger": ledger}[kind](spec, pen)
+    pen = lambda: Pen(brand, fmt, slot, room, lang)
+    if kind != "ledger": return {"terrain": terrain, "drift": drift}[kind](spec, pen())
+    why = None
+    for air in (1.0, 1.25, 1.5):   # as it likes to stand, then opened until its words leave it air
+        try: return ledger(spec, pen(), air)
+        except Refused as x: why = why or x
+    raise why
 
 
 # ---------------------------------------------------------------- terrain
@@ -320,7 +325,7 @@ def drift(spec, p):
     risks = spec["risks"]; lo, hi = spec["scale"]; z = p.z; w = dict(p.w, **{k: str(v) for k, v in (spec.get("names") or {}).items() if k in ("before", "now", "target")})
     label = str(spec.get("label") or w["score"])
     x0 = p.column(max([p.width(label)] + [p.width(r["label"], strong=bool(r.get("highlight"))) for r in risks]), 2 if p.slide else 1)
-    if x0 > p.W * 0.5: raise Refused(f"the names take {x0 / p.W:.0%} of the drawing on {p.fmt} → shorten the longest")
+    if x0 > p.W * 0.5: raise Refused(p.longest([(r["label"], bool(r.get("highlight"))) for r in risks], (int(0.5 * p.W / p.pitch) if p.fmt != "pocket" else 0.5 * p.W / p.pitch) * p.pitch - 0.9 * z))
     R = 0.32 * z; small = 0.14 * z; edge = max(p.width(p.show(v)) for v in (lo, hi)) / 2 + 1
     left, right = x0 + max(edge, R), p.W - max(edge, R); X = lambda v: left + (v - lo) / (hi - lo) * (right - left)
     head = 2 * z; n = len(risks); room = p.room - head - (0.36 + FOOT) * z
@@ -417,22 +422,26 @@ def drift(spec, p):
 
 # ---------------------------------------------------------------- ledger
 
-def ledger(spec, p):
+def ledger(spec, p, air=1.0):
     areas = [str(a) for a in spec["areas"]]; z = p.z; w = p.w; total = {str(k): v for k, v in (spec.get("total") or {}).items()}
     held = {a: sorted((r for r in spec["risks"] if str(r["area"]) == a), key=lambda r: -r["score"]) for a in areas}
     z2 = z if p.slide else p.zs; line = (1.175 if p.slide else 1.25) * z; gap = 0.45 * z
     num = max(p.width(p.show(r["score"]), strong=True) for r in spec["risks"]) + 0.65 * z
-    weak = lambda r: w["weak"] if r.get("control") == "weak" else ""; owner = lambda r: str(r.get("owner") or "")
+    # silence means the control is there: a weak one is said, and one nobody assessed where others were. When most were not, the
+    # few that were each say their own, and one line under the ranking says the others were not; a slide says only how many were not
+    asked = sum(bool(r.get("control")) for r in spec["risks"]); few = 0 < asked < len(spec["risks"]) / 2
+    rest = w["without"].format(len(spec["risks"]) - asked) if p.slide else w["others"]
+    weak = lambda r: (w[r["control"]] if few and not p.slide or r["control"] == "weak" else "") if r.get("control") else w["unassessed"] if asked and not few else ""; owner = lambda r: str(r.get("owner") or "")
     change = lambda r: "" if r.get("change") is None else w["same"] if r["change"] == 0 else w["new"] if r["change"] == "new" else w["up" if r["change"] > 0 else "down"].format(p.show(abs(r["change"])))
     run = lambda *ws: sum(ws) + gap * (sum(x > 0 for x in ws) - 1)
     first = lambda r: num + run(p.width(r["label"], strong=bool(r.get("highlight"))), p.width(change(r)) if change(r) else 0)
     second = lambda r: run(*(p.width(t, z2) if t else 0 for t in (owner(r), weak(r)))) if owner(r) or weak(r) else 0
     def fault(cw):
         for a in areas:
-            if run(p.width(a, strong=True), p.width(w["part"].format(len(held[a]), total[a])) if a in total else 0) > cw: return f"“{a}” is wider than its column on {p.fmt} → shorten the area's name"
+            if run(p.width(a, strong=True), p.width(w["part"].format(len(held[a]), total[a])) if a in total else 0) > cw: return f"“{a}” is wider than its column on {p.fmt} → shorten the area's name to about {p.letters(a, cw)} letters"
             for r in held[a]:
-                if first(r) > cw: return f"“{r['label']}” and its change are wider than their column on {p.fmt} → shorten the risk's name"
-                if num + second(r) > cw: return f"“{owner(r) or w['weak']}” is wider than its column on {p.fmt} → shorten the owner's name"
+                if first(r) > cw: return f"“{r['label']}” and its change are wider than their column on {p.fmt} → shorten the name to about {p.letters(r['label'], cw - first(r) + p.width(r['label'], strong=bool(r.get('highlight'))))} letters"
+                if num + second(r) > cw: return f"“{owner(r) or w['weak']}” is wider than its column on {p.fmt} → shorten the owner's name to about {p.letters(owner(r) or w['weak'], cw - num - second(r) + p.width(owner(r) or w['weak'], z2), z2)} letters"
     n = len(areas); why = None
     for cols in {4: (4, 2, 1), 3: (3, 1), 2: (2, 1)}[n]:   # side by side, four areas two by two, then one under the other
         if p.slide and cols != n: break
@@ -448,10 +457,15 @@ def ledger(spec, p):
         if beside: break
     two = two and not beside
     tall = [max(len(held[a]) for a in b) for b in bands]; entry = (line if two else 0) + CAP * z
-    fixed = len(bands) * (3.45 * z + entry - CAP * z) + (len(bands) - 1) * 1.9 * z + 0.3 * z
-    gaps = sum(t - 1 for t in tall); loose = (3.5 if p.slide else 3.1) * z if two else 2.2 * z
+    fixed = len(bands) * (3.45 * z + entry - CAP * z) + (len(bands) - 1) * 1.9 * z + 0.3 * z 
+    # that line stands at the foot of the first column when it ends above the others, else under them all
+    foot = few and len(held[bands[-1][0]]) < tall[-1] and p.width(rest, z2) <= cw; fixed += 1.9 * z if few and not foot else 0
+    under = between = 1.9 * z
+    if few and not foot and two and (p.room - fixed) / max(1, sum(t - 1 for t in tall)) < entry + 0.7 * z: under = 1.45 * z; between = 1.75 * z; fixed -= 0.45 * z + 0.15 * z * (len(bands) - 1)   # a full phone closes up
+    gaps = sum(t - 1 for t in tall); loose = ((3.5 if p.slide else 3.1) * z if two else 2.2 * z) * air
     step = min(loose, (p.room - fixed) / gaps) if gaps else loose
-    if step < entry + 0.7 * z: raise Refused(f"{max(tall)} risks in one column are too tight on {p.fmt} → keep fewer, or leave out the source line if there is one")
+    if not two and 0 < step - 1.95 * z < 0.13 * z: step = 1.95 * z   # an area's name and its rows step alike, or clearly not
+    if step < entry + 0.7 * z: raise Refused(f"{max(tall)} risks in one column are too tight on {p.fmt} → keep {max(1, int((p.room - fixed) / len(bands) / (entry + 0.7 * z)) + 1)} a column, or leave out the source line if there is one")
     y0 = 0
     for b, t in zip(bands, tall):
         for k, a in enumerate(b):
@@ -466,5 +480,6 @@ def ledger(spec, p):
                 at, y = (side, y) if beside else (x + num, y + line)
                 if owner(r): p.text(at, y, owner(r), p.muted, size=z2); at += p.width(owner(r), z2) + gap
                 if weak(r): p.text(at, y, weak(r), size=z2)   # the control to act on is not a part of the owner's name
-        end = y0 + 3.45 * z + (t - 1) * step + (line if two else 0); y0 = end + 1.9 * z
+        end = y0 + 3.45 * z + (t - 1) * step + (line if two else 0); y0 = end + between
+    if few: end += 0 if foot else under; p.text(0, end, rest, p.muted, size=z2)
     return p.svg(end + 0.3 * z)

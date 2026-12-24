@@ -58,6 +58,11 @@ class Pen:
         """the first column line a text of this width stands clear of; on a phone, whose columns are wide, the width itself"""
         if self.fmt == "pocket": return width + 0.9 * self.z
         return max(least, math.ceil((width + 0.9 * self.z) / self.pitch)) * self.pitch
+    def longest(self, names, room, size=None, lines=1):
+        """the refusal of names too long for their place: which is the longest, and about how many letters it may have.
+        `names`: (name, strong) pairs"""
+        name, strong = max(names, key=lambda q: self.width(q[0], size, q[1]))
+        return f"“{name}” is too long for its place on {self.fmt} → shorten it to about {self.letters(name, room * lines, size)} letters"
     def letters(self, txt, room, size=None):
         """about how many letters of a name its place holds, for a refusal that says so"""
         return max(1, int(room / (self.width(txt, size) / max(1, len(str(txt))))))

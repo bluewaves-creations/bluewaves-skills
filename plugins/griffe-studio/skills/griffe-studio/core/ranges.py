@@ -35,7 +35,6 @@ def validate(spec):
     elif kind == "profile": e.append("a profile without a mark to pass → add `limit: { value: 12, label: Pass from }`, or draw a bar chart")
     for n, r in enumerate(rows, 1):
         if not isinstance(r, dict) or not r.get("label"): e.append(f"rows[{n}] needs a label → write `{ask}`"); continue
-        if len(str(r["label"]).split()) > 4: e.append(f"rows[{n}].label has more than 4 words → shorten it")
         bad = next((k for k in keys if not number(r.get(k)) or not s[0] <= r[k] <= s[1]), None)
         if bad: e.append(f"rows[{n}] ({r['label']}): `{bad}` is not a number from {show(s[0])} to {show(s[1])} → write `{ask}`, or widen `scale`")
         elif kind == "range" and not r["low"] <= r["likely"] <= r["high"]: e.append(f"rows[{n}] ({r['label']}): low {show(r['low'])}, likely {show(r['likely'])}, high {show(r['high'])} → write them in that order")
@@ -64,8 +63,8 @@ def draw(spec, p, air):
     unit = str(spec.get("unit") or ""); val = p.value; R = 0.32 * z
     said = [charts.wrap(str(r["label"]), p.W * (0.36 if p.fmt == "pocket" else 0.32), z, p.mb if hot(r) else p.m) for r in rows]; deep = max(map(len, said)) - 1; lead = 1.15 * z
     x0 = p.column(max([p.width(unit)] + [p.width(l, strong=hot(r)) for r, ls in zip(rows, said) for l in ls]), 2 if p.slide else 1)
-    if deep > 1: raise Refused(f"“{next(r['label'] for r, ls in zip(rows, said) if len(ls) > 2)}” takes three lines on {p.fmt} → shorten it")
-    if x0 > p.W * 0.5: raise Refused(f"the names take {x0 / p.W:.0%} of the drawing on {p.fmt} → shorten the longest")
+    if deep > 1: raise Refused(p.longest([(r["label"], hot(r)) for r in rows], p.W * (0.36 if p.fmt == "pocket" else 0.32), lines=1.8))
+    if x0 > p.W * 0.5: raise Refused(p.longest([(r["label"], hot(r)) for r in rows], p.W * (0.36 if p.fmt == "pocket" else 0.32)))
     tail = max(p.width(val(r["value"]), strong=True) for r in rows) + 0.5 * z if kind == "profile" else 0
     right = p.W - max(p.width(val(hi)) / 2 + 1, R + tail); under = False   # under the mark, the figures stand all on one side of their dots: the left when one of them would near the rule
     for _ in range(2):
@@ -88,6 +87,7 @@ def draw(spec, p, air):
             if not beside: raise Refused(f"no line leaves room to name low, likely and high on {p.fmt} → widen `scale`, or shorten the names")
     head = p.head() + 0.95 * z + 0.36 * z if kind == "range" else 0.36 * z + 0.3 + 0.28 * z + (len(said[0]) - 1) * lead / 2
     step = min((p.room - head - (0.36 + FOOT) * z) / (n + 0.3), ((2.1 if p.slide else 2.6 if p.fmt == "pocket" else 2.2) * air + 1.0 * deep) * z)
+    if step < (1.4 + 1.15 * deep) * z and deep and step >= 1.4 * z: raise Refused(p.longest([(r["label"], hot(r)) for r in rows], p.W * (0.36 if p.fmt == "pocket" else 0.32)))
     if step < (1.4 + 1.15 * deep) * z: raise Refused(f"{n} rows are too tight on {p.fmt} → keep {max(2, int((p.room - head) / (1.4 * z) - 1.3))}, or leave out the source line if there is one")
     Y = lambda k: head + k * step; fy = Y(n - 1) + 0.36 * z + 1.3 * step; cuts = []; put = []
     for k, r in enumerate(rows):   # what the limit's rule breaks round: a dot on it, a word across it
@@ -115,7 +115,7 @@ def draw(spec, p, air):
         a, b = X(lo) + p.width(val(lo)) / 2 + 0.7 * z, X(hi) - p.width(val(hi)) / 2 - 0.7 * z - wd   # between the two ends of the scale, as long as the words still stand under their rule
         if a <= b and a <= X(lim["value"]) <= b + wd: x = min(max(x, a), b)
         mid = (x, x + wd)
-        if wd > p.W - x0: raise Refused(f"“{t}” is wider than the scale on {p.fmt} → shorten `limit.label`")
+        if wd > p.W - x0: raise Refused(f"“{t}” is wider than the scale on {p.fmt} → shorten `limit.label` to about {p.letters(t, p.W - x0)} letters, its value included")
         p.text(x, fy, t, strong=True)
     for v in (lo, hi):
         wd = p.width(val(v)); x = X(v) - wd / 2

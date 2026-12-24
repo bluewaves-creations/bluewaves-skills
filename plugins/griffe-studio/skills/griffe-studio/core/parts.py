@@ -26,7 +26,6 @@ def validate(spec):
     if any(len(x.split()) > 2 for x in parts): e.append("a part has more than 2 words → shorten its name")
     for n, r in enumerate(rows, 1):
         if not isinstance(r, dict) or not r.get("label"): e.append(f"rows[{n}] needs a label → write `- {{ label: Field, values: [5, 8], total: 13 }}`"); continue
-        if len(str(r["label"]).split()) > 4: e.append(f"rows[{n}].label has more than 4 words → shorten it")
         v = r.get("values")
         if not isinstance(v, list) or len(v) != len(parts): e.append(f"rows[{n}] ({r['label']}): {len(v) if isinstance(v, list) else 'no'} values for {len(parts)} parts → give one per part, in the same order, and `null` for one that is not scored"); continue
         bad = next((x for x in v if x is not None and (not number(x) or x < 0 or most is not None and x > most)), None)
@@ -52,21 +51,23 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
     of = lambda k: p.w["of"].format(p.value(round(most * k, 6))); lack = lambda r: None in r["values"] and most is not None
     aside = any(map(lack, rows)); full = p.w["total"] + (f" {of(m)}" if most is not None and not aside else "")   # “Total of 40”, or two columns when a row has its own “of 30”
     accent = next((str(r["highlight"]) for r in rows if hot(r)), None)
-    for z, per in [(p.z, 3), (p.z, 2)] if p.slide else [(z, 0) for z in dict.fromkeys([p.z, p.zs, p.sizes["caption"]])]:
-        p.z = z; gap = 0.45 * z; lead = 1.15 * z; least = 2 * p.pitch - 0.9 * z if p.slide else p.W * 0.24
+    for z, per, cols in [(p.z, 3, 2), (p.z, 2, 2), (p.z, 3, 3), (p.z, 2, 3), (p.z, 2, 4)] if p.slide else [(z, 0, 0) for z in dict.fromkeys([p.z, p.zs, p.sizes["caption"]])]:   # a slide's names take more columns before they take a second line that has no room
+        p.z = z; gap = 0.45 * z; lead = 1.15 * z; least = cols * p.pitch - 0.9 * z if p.slide else p.W * 0.24
         said = [charts.wrap(str(r["label"]), max(least, *(p.width(w, strong=hot(r)) for w in str(r["label"]).split())), z, p.mb if hot(r) else p.m) for r in rows]
+        if max(map(len, said)) > 3: why = p.longest([(r["label"], hot(r)) for r in rows], least, lines=2.6); continue
         name = max(p.width(l, strong=hot(r)) for r, ls in zip(rows, said) for l in ls); x0 = name + 1.0 * z if p.fmt == "pocket" else p.column(name + (0 if p.slide else 0.5 * z), 2 if p.slide else 1)
         tail = max([p.width(of(sum(x is not None for x in r["values"]))) + gap for r in rows if lack(r)] + ([p.width(of(m)) + gap] if aside else []), default=0)   # said where a part is missing; for the others the head says it
         end = p.W - tail; total = max([p.width(full)] + [p.width(val(r["total"])) for r in rows]); fig = max(p.width(val(x), strong=True) for r in rows for x in r["values"] if x is not None)
         cw = per * p.pitch if p.slide else (end - total - 0.9 * z - x0) / m; bar = cw - fig - gap - 0.9 * z
-        if p.slide and x0 + m * cw > end - total + p.gutter or bar < 1.4 * z: why = why if p.slide and per == 3 else f"the parts have no room on {fmt} → " + (f"shorten the longest name, “{max((str(r['label']) for r in rows), key=p.width)}”" if name > p.W * 0.24 else "round the figures, or keep fewer parts"); continue
+        if p.slide and x0 + m * cw > end - total + p.gutter or bar < 1.4 * z: why = why if p.slide and (per, cols) != (2, 2) else f"the parts have no room on {fmt} → " + (f"shorten the longest name, “{max((str(r['label']) for r in rows), key=p.width)}”, to about {p.letters(max((str(r['label']) for r in rows), key=p.width), least)} letters" if name > p.W * 0.24 else "round the figures, or keep fewer parts"); continue
         wide = next((x for x in parts if p.width(x, strong=x == accent) > cw - 0.35 * z), None)
-        if wide: why = f"“{wide}” is wider than its column on {fmt} → shorten the part's name, or keep fewer parts"; continue
+        if wide: why = f"“{wide}” is wider than its column on {fmt} → shorten it to about {p.letters(wide, cw - 0.35 * z)} letters, or keep fewer parts"; continue
         lines = charts.wrap(f"–\u00a0{p.w['unscored']}", cw - 0.5 * z, z, p.m)
         if any(None in r["values"] for r in rows) and any(p.width(l) > cw - 0.5 * z for l in lines): why = f"“{p.w['unscored']}” is wider than its column on {fmt} → keep fewer parts"; continue
         tall = [max(len(ls), len(lines) if None in r["values"] else 1) for r, ls in zip(rows, said)]; head = p.head(full, *parts)
         last = (tall[-1] - 1) / 2 * lead + (0.36 + FOOT) * z; tight = 1.6 * z + (max(tall) - 1) * lead
         step = min((p.room - head - last + 0.36 * z) / n, max((2.0 if p.slide else 2.7) * z, tight))
+        if step < tight and max(map(len, said)) > 1 and step >= 1.6 * z: why = p.longest([(r["label"], hot(r)) for r in rows], least); continue
         if step < tight: why = f"{n} rows are too tight on {fmt} → keep {max(2, int((p.room - head - last) / tight))}, or leave out the source line if there is one"; continue
         break
     else: raise Refused(why or f"the parts have no room on {fmt} → shorten the names, or keep fewer parts")

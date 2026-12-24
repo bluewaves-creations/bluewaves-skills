@@ -26,7 +26,6 @@ def validate(spec):
     if not isinstance(ts, list) or not 2 <= len(ts) <= 10: return e + [f"{len(ts) if isinstance(ts, list) else 'no'} themes, expected 2 to 10 → " + ("keep the ones that grew, faded or arrived" if isinstance(ts, list) and len(ts) > 10 else "write `- { label: Supply, strength: [1, 2, 3, 4] }`, one a line")]
     for n, t in enumerate(ts, 1):
         if not isinstance(t, dict) or not t.get("label"): e.append(f"themes[{n}] needs a label → write `- {{ label: Supply, strength: [1, 2, 3, 4] }}`"); continue
-        if len(str(t["label"]).split()) > 4: e.append(f"themes[{n}].label has more than 4 words → shorten it")
         s = t.get("strength")
         if not isinstance(s, list) or len(s) != len(ps): e.append(f"themes[{n}] ({t['label']}): {len(s) if isinstance(s, list) else 'no'} strengths for {len(ps)} periods → give one a period, and `null` where it is not seen"); continue
         bad = next((x for x in s if x is not None and (isinstance(x, bool) or x not in (1, 2, 3, 4))), None)
@@ -55,6 +54,7 @@ def draw(spec, p, air):
     z = p.z; ps = [str(x) for x in spec["periods"]]; ls = [str(x) for x in spec["levels"]]; ts = spec["themes"]; n = len(ps); lead = 1.2 * z; w = 1.0 if p.slide else 0.6
     end = max(p.width(x, strong=True) for x in ls) + 0.7 * z; most = p.W * (0.34 if p.fmt == "pocket" else 0.3); hot = lambda t: bool(t.get("highlight"))
     said = [charts.wrap(str(t["label"]), most, z, p.mb if hot(t) else p.m) for t in ts]
+    if max(map(len, said)) > 3: raise Refused(p.longest([(t["label"], hot(t)) for t in ts], most, lines=2.6))
     def place(notes):
         x0 = p.column(max(p.width(l, strong=hot(t) and l not in q) for t, s, q in zip(ts, said, notes) for l in s + q) + (0.3 * z if p.fmt == "pocket" else 0), 2 if p.slide else 1)
         right = p.W - end
@@ -70,9 +70,10 @@ def draw(spec, p, air):
         if seen[-1] < n - 1: after[k] = p.w["gone"] if stay else None
         if seen[-1] < n - 1 and not after[k]: notes[k].append(p.w["seenlast"].format(ps[seen[-1]]))
     x0, right, X = place(notes)
-    if right - x0 < 9 * z or x0 > p.W * 0.5: raise Refused(f"the names leave the periods no room on {p.fmt} → shorten the longest name, or the words of `levels`")
+    if right - x0 < 9 * z or x0 > p.W * 0.5: raise Refused(p.longest([(t["label"], hot(t)) for t in ts], most, lines=1.8) + ", or shorten the words of `levels`")
     head = p.head(*ps); axis = head + 0.55 * z; step = max(2.6 * z * air, max((len(s) + len(q) - 1) * 1.2 for s, q in zip(said, notes)) * z + 1.7 * z); top = axis + 0.55 * z + step * 0.62
     low = top + (len(ts) - 1) * step + max(0.41, 0.36 + (len(said[-1]) + len(notes[-1]) - 1) * 0.6 + FOOT) * z
+    if low > p.room and max(map(len, said)) > 1: raise Refused(p.longest([(t["label"], hot(t)) for t in ts], most))   # names on one line first: fewer themes only when that is not enough
     if low > p.room: raise Refused(f"{len(ts)} themes are too tight on {p.fmt} → keep {max(2, int(len(ts) * p.room / low))}, or leave out the source line if there is one")
     p.line(x0, axis, right, axis, w); taken = []
     for k in [0, n - 1] + list(range(1, n - 1)):   # every tick, and the names that fit: the first and the last always

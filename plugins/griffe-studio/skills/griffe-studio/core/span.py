@@ -40,12 +40,10 @@ def validate(spec):
     count = 0
     for n, l in enumerate(lanes, 1):
         if not isinstance(l, dict) or not l.get("label") or not isinstance(l.get("work"), list) or not l["work"]: e.append(f"lanes[{n}] needs a label and its work → write `- {{ label: Contracts, work: [{{ label: Renew, from: 2027-01, to: 2027-05, state: ready }}] }}`"); continue
-        if len(str(l["label"]).split()) > 3: e.append(f"lanes[{n}].label has more than 3 words → shorten it")
         for k, w in enumerate(l["work"], 1):
             count += 1; at = f"lanes[{n}].work[{k}]"
             if not isinstance(w, dict) or not w.get("label"): e.append(f"{at} needs a label → write `- {{ label: Renew, from: 2027-01, to: 2027-05, state: ready }}`"); continue
             at += f" ({w['label']})"; f, t = day(w.get("from")), day(w.get("to"), True)
-            if len(str(w["label"]).split()) > 4: e.append(f"{at}: the label has more than 4 words → shorten it")
             if not f or not t or f >= t: e.append(f"{at}: `from: {w.get('from')}`, `to: {w.get('to')}` → give a start and a later end, as months or days: `from: 2027-01, to: 2027-05`"); continue
             if f < a or t > b: e.append(f"{at} runs outside the scale → widen the scale's `from` and `to`, or cut the work to it and say so in its label")
             if w.get("state") not in STATES: e.append(f"{at}: `state: {w.get('state')}` → write done, ready or not ready")
@@ -83,7 +81,7 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
         # every gate has the same place in a drawing: beside its end, else under it. Words slide to leave today's
         # line `whole`; when they cannot, today is a mark on the scale and every word stands at the start of its stroke
         p.z = z; x0 = p.column(max(p.width(l["label"]) for l in lanes), 2 if p.slide else 1); wide = p.W - x0
-        if wide < 0.5 * p.W: why = f"the lanes' names take too much of the drawing on {fmt} → shorten the longest"; continue
+        if wide < 0.5 * p.W: why = p.longest([(l["label"], False) for l in lanes], (int(0.5 * p.W / p.pitch) if p.fmt != "pocket" else 0.5 * p.W / p.pitch) * p.pitch - 0.9 * z); continue
         X = lambda d: x0 + (d - a).days / ((b - a).days + 1) * wide; gap = 0.45 * z; at = X(now) if now else None
         names = marks(a, b, lang, lambda t, s, share: p.width(t, strong=s) + 0.8 * z < share * wide)
         laid, bad, crossed = [], None, bool(now) and not whole
@@ -94,7 +92,7 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
                 if short: x1 = min(x1, p.W - 0.6 * z); x2 = x1 + 0.6 * z   # the least stroke whose weight can be read
                 gate = ", ".join(str(w[q]) for q in ("gate", "owner") if w.get(q)); gw = p.width(gate) if gate else 0; lw = p.width(w["label"]); sw = p.width(state[w["state"]])
                 full = lw + gap + sw
-                if max(full, gw) > wide: bad = f"“{w['label'] if full > wide else gate}” is wider than the time scale on {fmt} → shorten it"; break
+                if max(full, gw) > wide: bad = f"“{w['label'] if full > wide else gate}” is wider than the time scale on {fmt} → shorten it to about {p.letters(w['label'], wide - gap - sw) if full > wide else p.letters(gate, wide)} letters"; break
                 tx = min(x1, p.W - full); clear = 0.4 * z
                 if whole and tx - clear < at < tx + full + clear:   # words slide along their stroke to leave today's line whole
                     if at + clear < x2 and at + clear + full <= p.W: tx = at + clear
@@ -103,7 +101,7 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
                 gx = x2 + gap; box = [min(tx, x1), max(tx + full, x2)]
                 if gate and place == "beside":
                     if tx + full - x2 <= 1.2 * z: gx = max(gx, tx + full + 0.5 * z)   # its own words overhang its end a little: the gate stands clear of them
-                    if gx + gw > p.W or tx + full + 0.4 * z > gx: bad = f"“{gate}” has no room beside its work on {fmt} → shorten it"; break
+                    if gx + gw > p.W or tx + full + 0.4 * z > gx: bad = f"“{gate}” has no room beside its work on {fmt} → " + (f"shorten it to about {p.letters(gate, p.W - gx)} letters" if p.W - gx > 2 * z else "leave it out, or end the time scale later"); break
                 if gate and place == "under": gx = x2 - gw if x2 - gw >= x0 else min(x1, p.W - gw)
                 if gate:
                     box = [min(box[0], gx), max(box[1], gx + gw)]
@@ -125,7 +123,7 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
         over = lambda r, o: any(i["gate"] and i["gx"] - 0.5 * z < h and i["gx"] + p.width(i["gate"]) + 0.5 * z > l for i, _, _ in r for _, l, h in o)
         need = [deep(r) + (0 if p.slide or place == "under" or not over(r, o) else 0.35 * z) if place == "under" or over(r, o) else 0.65 * z for (_, r), (_, o) in zip(flat, flat[1:])]   # a gate beside its work takes depth only where the next row's words stand under it
         least = [d + (CAP + (0.42 if q else 0.35)) * z for d, q in zip(need, new)]; spare = p.room - first - tail - foot - sum(least)
-        if spare < 0: why = f"{len(flat)} rows of work are too tight on {fmt} → keep fewer pieces, or shorten the labels so that two of a lane share a row"; continue
+        if spare < 0: why = f"{len(flat)} rows of work are too tight on {fmt} → keep fewer pieces, or shorten the labels so that two of a lane share a row" + (f", the lanes' names to about {p.letters(max((l['label'] for l in lanes), key=p.width), x0 - p.pitch - 0.9 * z)} letters" if p.slide and x0 > 2.5 * p.pitch else ""); continue
         most = [max(v, ((2.6 if q else 2.2) + (0.6 if p.fmt == "pocket" else 0)) * z, v + 0.75 * z if place == "under" and deep(r) > z else 0) for v, (_, r), q in zip(least, flat, new)]
         low, high = 0, max(most, default=0)   # what is spare goes to the tightest rows first, so that they step evenly
         for _ in range(40):

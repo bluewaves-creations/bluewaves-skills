@@ -61,6 +61,7 @@ SPECS = {   # name: (spec, the formats that must draw it on a page of its own)
     "ledger, two areas": (dict(LEDGER, areas=AREAS[:2], risks=RANKS[:4]), "a4 letter pocket s169"),
     "ledger, ten": (dict(LEDGER, risks=RANKS, total={"Watch": 6}), "a4 letter pocket s169"),
     "ledger, twelve": (dict(LEDGER, areas=AREAS, risks=RANKS + [rank("Archive", 2, "Accept", owner="Systems"), rank("Fleet", 2, "Accept", owner="Sites")]), "a4 letter"),
+    "ledger, one not assessed": (dict(LEDGER, risks=[dict(r, control=r.get("control", "good")) if r["label"] != "Port strike" else r for r in RANKS]), "a4 letter pocket s169"),
     "ledger, bare": (dict(LEDGER, risks=[{k: v for k, v in r.items() if k in ("label", "score", "area")} for r in RANKS]), "a4 letter pocket s169"),
     "ledger, long names": (dict(LEDGER, risks=[dict(r, label=f"{r['label']} at suppliers") for r in RANKS]), "a4 letter pocket"),
 }
@@ -191,10 +192,17 @@ def pages(fails, sheets=None):
     return n
 
 
+def silence(fails):
+    """what a ledger says of its controls: nothing when no risk names one, nor of a good one among the assessed"""
+    said = lambda name: re.findall(r">([^<]*(?:control|assessed)[^<]*)<", diagrams.render(SPECS[name][0], BRAND, "a4", "full", room=scale.room("a4")))
+    for name, want in (("ledger, bare", []), ("ledger, one not assessed", ["not assessed", "weak control"]), ("ledger, ten", ["Other controls not assessed", "partial control", "weak control"])):
+        if sorted(said(name)) != want: fails.append(f"{name}: of its controls the page says {sorted(said(name))}, wanted {want}")
+
+
 def main():
     fails = []; a = sys.argv[1:]; sheets = a[a.index("--sheets") + 1] if "--sheets" in a else None
     if sheets: os.makedirs(sheets, exist_ok=True)
-    wrongs = check(fails); contract(fails)
+    wrongs = check(fails); contract(fails); silence(fails)
     with ProcessPoolExecutor(4) as pool:   # the drawings beside the pages, so the whole takes seconds
         parts = pool.map(draw, SPECS, *zip(*SPECS.values())); docs = pages(fails, sheets); parts = list(parts)
     drawn, refused = (sum(p[k] for p in parts) for k in (0, 1)); fails += [f for p in parts for f in p[2]]

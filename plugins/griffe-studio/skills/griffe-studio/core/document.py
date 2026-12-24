@@ -374,7 +374,7 @@ def held(spec, ctx, where, page):
     for f in ctx.get("formats", []):
         slot = ("half" if pair and f == "s169" else "full") if page == "figure" else "exhibit" if where.startswith("exhibit") else "column"
         room = scale.room(f, source, pair) if page == "figure" else None
-        try: diagrams.measured(spec).render(spec, ctx.get("brand", "neutral"), f, slot, room, ctx.get("lang", "en"))
+        try: diagrams.render(spec, ctx.get("brand", "neutral"), f, slot, room=room, lang=ctx.get("lang", "en"))
         except diagrams.Refused as e: said.append(str(e))
     return list(dict.fromkeys(said))
 
@@ -412,8 +412,6 @@ def check_image(v, where, ctx, issues, line, page):
                 errs.append("more than 2 leaves on a slide branch → keep the 2 that matter")
             if kind == "tree" and any(len(str(lf).split()) > 4 for lf in leaves):
                 errs.append("a leaf of more than 4 words on a slide → keep leaves to a short phrase")
-            if kind == "tree" and any(len(str((b or {}).get("label", "")).split()) > 3 for b in br if isinstance(b, dict)):
-                errs.append("a branch label of more than 3 words on a slide → name the branch in a few words")
         if "diagram" in spec and page in ("case", "text") and ctx.get("orientation") == "landscape":
             n = len(spec.get("steps") or spec.get("branches") or [])
             if n > 3: errs.append(f"{n} steps in a slide exhibit, at most 3 → merge steps, or give the diagram a figure page")
@@ -432,9 +430,8 @@ def check_image(v, where, ctx, issues, line, page):
         # a drawing with a figure page to itself fits the field under the page's head on every format the document
         # builds in (core/scale.py field): drawn here as the build draws it, so a chart or a diagram the page cannot
         # hold is shortened before any build, never left to push the page's content overleaf
-        if diagrams.measured(spec):
-            if not errs: errs += held(spec, ctx, where, page)
-        elif page == "figure" and where == "image" and ctx.get("orientation") == "portrait" and not errs:
+        if ("diagram" in spec or diagrams.measured(spec)) and not errs: errs += held(spec, ctx, where, page)
+        if not diagrams.measured(spec) and page == "figure" and where == "image" and ctx.get("orientation") == "portrait" and not errs:
             import scale
             for f in ctx.get("formats", []):
                 if f not in charts.FIELD: continue

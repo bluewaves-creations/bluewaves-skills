@@ -48,7 +48,6 @@ def validate(spec):
         if not lo <= len(steps) <= hi: e.append(f"{len(steps)} steps, expected {lo} to {hi} → " + ("merge steps, or split the diagram in two" if len(steps) > hi else "add steps, or say it in a sentence"))
         for i, s in enumerate(steps, 1):
             if not isinstance(s, dict) or not s.get("label"): e.append(f"steps[{i}] needs a label → write `- {{ label: Listen }}`")
-            elif len(str(s["label"]).split()) > 4: e.append(f"steps[{i}].label has more than 4 words → shorten it; detail goes in `note`")
             elif s.get("note") and len(str(s["note"]).split()) > 8: e.append(f"steps[{i}].note has more than 8 words → shorten it")
         if sum(1 for s in steps if isinstance(s, dict) and s.get("highlight")) > 1: e.append("more than one highlighted step → keep `highlight: true` on the one that matters")
         if kind == "cycle" and spec.get("centre") and len(str(spec["centre"]).split()) > 4: e.append("centre has more than 4 words → shorten it")
@@ -65,16 +64,42 @@ def validate(spec):
     return e
 
 
+LENGTH = re.compile(r"^“(.+?)” .*?to about (\d+) letters")
+
+def proven(spec, why, draw):
+    """a refusal that says how long a name may be is tried before it is said: the name is cut to that length and drawn
+    again, and a shorter length is given while the drawing still refuses it"""
+    said = LENGTH.search(why)
+    if not said: return why
+    def cut(v, name, to): return to if isinstance(v, str) and v == name else {k: cut(x, name, to) for k, x in v.items()} if isinstance(v, dict) else [cut(x, name, to) for x in v] if isinstance(v, list) else v
+    name, most = said[1], int(said[2])
+    for _ in range(20):
+        short = name[: int(most * 0.95)].rstrip()
+        try: draw(cut(spec, name, short))
+        except Refused as x:
+            again = LENGTH.search(str(x))
+            most = min(int(most * 0.92), int(again[2]) if again and again[1] == short else most)
+            if most < 4: return why
+        else: break
+    return why[: said.start(2)] + str(most) + why[said.end(2):]
+
+
 def render(spec, brand="neutral", fmt="a4", width="full", height=None, room=None, lang="en"):
     """the drawing for its slot; on a figure page, a drawing taller than the field under the head (core/scale.py field)
     is drawn again one size step down, then two (labels at body size, notes at small), so it never runs into the foot
     margin or pushes the page's content overleaf"""
-    if measured(spec): return measured(spec).render(spec, brand, fmt, width, room or height, lang)
-    svg = _render(spec, brand, fmt, width, height, room=room)
+    if measured(spec):
+        draw = lambda q: measured(q).render(q, brand, fmt, width, room or height, lang)
+        try: return draw(spec)
+        except Refused as x: raise Refused(proven(spec, str(x), draw)) from None
+    for step in (0, 1, 2):   # a name too long at one size may hold at the next
+        try: svg = _render(spec, brand, fmt, width, height, _step=step, room=room); break
+        except Refused:
+            if step == 2 or not (fmt in charts.FIELD and width == "full"): raise
     if fmt in charts.FIELD and width == "full":   # the drawing fits the field under the page's head (core/scale.py field; `room` when the page knows it has no source line)
         tall = lambda x: float(re.search(r'height="([\d.]+)mm"', x).group(1)) > (room or charts.FIELD[fmt])
-        if tall(svg): svg = _render(spec, brand, fmt, width, height, _step=1, room=room)
-        if tall(svg): svg = _render(spec, brand, fmt, width, height, _step=2, room=room)
+        if tall(svg) and step < 1: svg = _render(spec, brand, fmt, width, height, _step=1, room=room)
+        if tall(svg) and step < 2: svg = _render(spec, brand, fmt, width, height, _step=2, room=room)
     return svg
 
 
@@ -102,6 +127,13 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
     def lines(txt, width_pt, size, metrics=m):
         return charts.wrap(str(txt), width_pt, size, metrics)
 
+    def named(txt, width_pt):
+        """a step's or a branch's name: as long as its place takes in three lines"""
+        ls = lines(txt, width_pt, small, mb); wide = max(mb.width(l, small) for l in ls)
+        if len(ls) > 3 or wide > width_pt + 0.1:
+            raise Refused(f"“{txt}” is too long for its place on {fmt} → shorten it to about {max(1, int(2.6 * width_pt / (mb.width(str(txt), small) / len(str(txt)))))} letters" + (f", no word longer than {max(1, int(width_pt / (wide / max(map(len, ls)))))}" if wide > width_pt + 0.1 else "") + "; detail goes in `note`" * (kind in ("flow", "cycle")))
+        return ls
+
     def fits(texts, width_pt):
         """side by side only when every word fits its column and labels stay short: a label on two lines at most,
         a note or leaf on three (labels are set in the medium weight, so it is the measure)"""
@@ -122,7 +154,7 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
             y_rule = small * 1.0; r = small * 0.32; L = (n - 1) * cw + min(cw, W - (n - 1) * cw)
             H = y_rule + r + small * 1.6
             lw_ = cw - max(small, gut_)   # a column's measure: its pitch less the gutter after it (on paper, less a label's size)
-            label_lines = [lines(st["label"], lw_, small, mb) for st in steps]
+            label_lines = [named(st["label"], lw_) for st in steps]
             note_lines = [lines(st.get("note", ""), lw_, cap) if st.get("note") else [] for st in steps]
             H += max(len(l) for l in label_lines) * small * 1.35 + max((len(l) for l in note_lines), default=0) * cap * 1.45 + 4
             out.append(f'<line x1="{r:.2f}" y1="{y_rule:.2f}" x2="{(n - 1) * cw + r:.2f}" y2="{y_rule:.2f}" stroke="{rule}" stroke-width="1"/>')   # from the first dot to the last: no line, no arrow tip past the last step
@@ -138,7 +170,7 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
             r = small * 0.32; x_rule = r; y = 0; row = []
             tw = min(W - small * 2, charts.slot_width(fmt, "column") * MM) if page else W - small * 2   # a page keeps a reading measure
             for k, st in enumerate(steps):
-                ls = lines(st["label"], tw, small, mb); ns = lines(st.get("note", ""), tw, cap) if st.get("note") else []
+                ls = named(st["label"], tw); ns = lines(st.get("note", ""), tw, cap) if st.get("note") else []
                 row.append((st, ls, ns))
             H = sum(len(ls) * small * 1.35 + len(ns) * cap * 1.45 + small * 1.3 for _, ls, ns in row)
             extra = max(0.0, (min(field, n * 34 * MM) - H) / max(n - 1, 1)) if page else 0   # on a page the steps share the field
@@ -176,7 +208,7 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
             y = 0; out_v = []
             # stacked, the loop takes no title of its own: the page heading names it (a ring keeps its centre label)
             r = small * 0.32; xr = small * 2.4; xt = xr + small * 1.1; dots = []   # room for the return line's top leg to show before its head (6 pt and more)
-            rows = [(st, lines(st["label"], W - xt, small, mb), lines(st["note"], W - xt, cap) if st.get("note") else []) for st in steps]
+            rows = [(st, named(st["label"], W - xt), lines(st["note"], W - xt, cap) if st.get("note") else []) for st in steps]
             natural = sum(small + len(ls) * small * 1.35 + len(ns) * cap * 1.45 + small * 0.9 for _, ls, ns in rows)   # each row as drawn below: its first baseline, its lines, its gap
             extra = max(0.0, (min(field - y - small * 0.6 - 2, n * 30 * MM) - natural) / max(n - 1, 1)) if page else 0   # on a page the loop shares the field, its return line included
             for k, (st, ls, ns) in enumerate(rows):
@@ -201,7 +233,7 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
             for k, st in enumerate(steps):
                 a = -math.pi / 2 + 2 * math.pi * k / n; c, sn = math.cos(a), math.sin(a)
                 mid = abs(c) < 0.3; lw = mid_w if mid else side_w   # top and bottom labels stand centred above and below their nodes, clear of every arrowhead
-                ls = lines(st["label"], lw, small, mb); ns = lines(st["note"], lw, cap) if st.get("note") else []
+                ls = named(st["label"], lw); ns = lines(st["note"], lw, cap) if st.get("note") else []
                 w = max([mb.width(l, small) for l in ls] + [m.width(l, cap) for l in ns])
                 h = len(ls) * small * 1.3 + len(ns) * cap * 1.4
                 out_.append((st, a, c, sn, mid, ls, ns, w, h))
@@ -311,7 +343,7 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
                 out.append(f'<line x1="{x + rr:.2f}" y1="{y_bar:.2f}" x2="{x + rr:.2f}" y2="{y_dot:.2f}" stroke="{rule}" stroke-width="1"/>')
                 out.append(f'<circle cx="{x + rr:.2f}" cy="{y_dot:.2f}" r="{rr:.2f}" fill="{accent if hi else fg}"/>')
                 y = y_dot + small * (1.4 if fmt == "s169" else 1.6)
-                for ln in lines(b["label"], cw - max(small, scale.geometry(fmt)["gutter"] * MM), small, mb): text(x, y, ln, small, fg, weight=500); y += small * (1.25 if fmt == "s169" else 1.35)
+                for ln in named(b["label"], cw - max(small, scale.geometry(fmt)["gutter"] * MM)): text(x, y, ln, small, fg, weight=500); y += small * (1.25 if fmt == "s169" else 1.35)
                 y += cap * 0.3
                 leaves = [lines(l, cw - max(small, scale.geometry(fmt)["gutter"] * MM), cap) for l in b.get("leaves") or []]
                 sep = cap * 0.5 if any(len(l) > 1 for ls_ in [leaves] for l in ls_) else 0   # wrapped leaves stay distinct
@@ -325,7 +357,7 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
             text(rr * 2 + small * 0.5, y, spec["root"], small, fg, weight=500)   # the root stands out to the left of its branches, beside its own dot
             out.append(f'<circle cx="{rr:.2f}" cy="{y - small * 0.33:.2f}" r="{rr:.2f}" fill="{fg}"/>')
             top = y - small * 0.33; y += small * 1.6; last_y = top
-            rows = [(b, lines(b["label"], W - ind - small, small, mb), [lines(l, W - ind - small, cap) for l in b.get("leaves") or []]) for b in br]
+            rows = [(b, named(b["label"], W - ind - small), [lines(l, W - ind - small, cap) for l in b.get("leaves") or []]) for b in br]
             natural = sum(small * 0.6 + len(ls) * small * 1.35 + sum(len(l) * cap * 1.45 for l in lv) + small * 0.8 for _, ls, lv in rows)
             extra = max(0.0, min(field - y - natural, n * 10 * MM) / n) if page else 0   # on a page the branches share the field, the root's gap included
             y += extra

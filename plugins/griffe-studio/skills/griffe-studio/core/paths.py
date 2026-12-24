@@ -15,6 +15,7 @@
     calls:
       - { role: Crisis lead, within: 15 min, by: phone, highlight: true, calls: [ { role: Board, within: 2 hours } ] }
       - { role: Safety officer, by: phone }          # no `within`: “delay not set” is printed
+                                  # `first: true` on a role: it calls first, not the one the drawing starts from
 
     diagram: owners               # who owns whom: 2 to 12 names
     names:
@@ -38,14 +39,14 @@ import charts
 from pen import CAP, FOOT, Pen, Refused, number
 
 KINDS = ("path", "calls", "owners", "causes")
-WORDS = {"question": 8, "act": 6, "note": 6, "role": 4, "name": 4, "cause": 5, "effect": 5, "cut": 5, "within": 4, "by": 4, "answer": 3}
+WORDS = {"question": 8, "act": 6, "note": 6, "cut": 5, "within": 4, "by": 4, "answer": 3}
 
 
 # ---- the check
 
 def _said(e, at, item, *keys):
     for k in keys:
-        if item.get(k) is not None and len(str(item[k]).split()) > WORDS[k]: e.append(f"{at}: `{k}` has more than {WORDS[k]} words → shorten it")
+        if k in WORDS and item.get(k) is not None and len(str(item[k]).split()) > WORDS[k]: e.append(f"{at}: `{k}` has more than {WORDS[k]} words → shorten it")
 
 
 def _walk(item, key):
@@ -78,6 +79,7 @@ def validate(spec):
             if not str(r.get("role") or "").strip(): e.append("a role has no name → write `role: Site manager`"); continue
             _said(e, r["role"], r, "role", "within", "by")
             if r.get("calls") is not None and (not isinstance(r["calls"], list) or not all(isinstance(c, dict) for c in r["calls"])): e.append(f"{r['role']}: `calls` is not a list of roles → write `calls: [ {{ role: Board, within: 2 hours }} ]`")
+        if sum(map(_first, _walk(spec, "calls"))) > 1: e.append("more than one role calls first → keep `first: true` on the one who makes the first call")
         n = len(list(_walk(spec, "calls")))
         if not e and not 2 <= n <= 12: e.append(f"{n} role{'s' * (n > 1)}, expected 2 to 12 → " + ("keep the ones who must act, or split the drawing" if n > 12 else "say it in a sentence"))
         return e or _one(spec, "calls", "role")
@@ -152,7 +154,7 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
 
 def _lines(p, text, width, strong=False, most=2):
     ls = charts.wrap(str(text), width, p.z, p.mb if strong else p.m)
-    if len(ls) > most or any(p.width(l, strong=strong) > width for l in ls): raise Refused(f"“{text}” does not fit its column on {p.fmt} → shorten it, or make the drawing less deep")
+    if len(ls) > most or any(p.width(l, strong=strong) > width for l in ls): raise Refused(f"“{text}” does not fit its column on {p.fmt} → shorten it to about {p.letters(text, width * (1 if most == 1 else most * 0.88))} letters, or make the drawing less deep")
     return ls
 
 
@@ -245,9 +247,13 @@ def steps(spec, p, air):
     return p.svg(y + FOOT * z, text=True)
 
 
-def _note(p, r, root):
-    if root: return p.w["starts"]
-    return ", ".join([str(r["within"]) if r.get("within") else p.w["undelayed"]] + ([str(r["by"])] if r.get("by") else []))
+def _first(r): return r.get("first") is True or str(r.get("within") or "").strip().lower() == "first"
+
+
+def _note(p, r, root, marked=False):
+    """who calls first: the role the author marked, else the one everything starts from. The start has no delay to miss, and what is written of it is printed"""
+    starts = _first(r) or root and not marked; within = "" if _first(r) and not r.get("first") else str(r.get("within") or "")
+    return ", ".join(x for x in (p.w["starts"] if starts else "", within or ("" if starts or root else p.w["undelayed"]), str(r.get("by") or "")) if x)
 
 
 def _flow(p, air, nodes, kids, second=()):
@@ -317,9 +323,9 @@ def _flow(p, air, nodes, kids, second=()):
 
 
 def calls(spec, p, air):
-    nodes, kids = {}, {}
+    nodes, kids = {}, {}; marked = any(map(_first, _walk(spec, "calls")))
     def add(r, root=False):
-        k = len(nodes); nodes[k] = (str(r["role"]), _note(p, r, root), bool(r.get("highlight"))); kids[k] = [add(c) for c in r.get("calls") or []]; return k
+        k = len(nodes); nodes[k] = (str(r["role"]), _note(p, r, root, marked), bool(r.get("highlight"))); kids[k] = [add(c) for c in r.get("calls") or []]; return k
     add(spec, True); return _flow(p, air, nodes, kids)
 
 
@@ -398,7 +404,8 @@ def outline(spec, p, air):
     """calls, owners and causes for a narrow place: read from top to bottom, each level one step in"""
     z = p.z; rows = []; kind = spec["diagram"]
     if kind == "calls":
-        def add(r, d): rows.append((d, str(r["role"]), _note(p, r, d == 0), bool(r.get("highlight")), None)); [add(c, d + 1) for c in r.get("calls") or []]
+        marked = any(map(_first, _walk(spec, "calls")))
+        def add(r, d): rows.append((d, str(r["role"]), _note(p, r, d == 0, marked), bool(r.get("highlight")), None)); [add(c, d + 1) for c in r.get("calls") or []]
         add(spec, 0)
     elif kind == "causes":
         def add(c, d): rows.append((d, str(c.get("cause") or c.get("effect")), p.w["stems"] if d == 0 else "", d == 0, c.get("cut"))); [add(k, d + 1) for k in c.get("from") or []]

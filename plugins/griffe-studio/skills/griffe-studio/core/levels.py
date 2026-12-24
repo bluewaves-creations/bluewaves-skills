@@ -31,7 +31,6 @@ def validate(spec):
     lv, cr = [str(x) for x in lv], [str(x) for x in cr]
     for n, r in enumerate(rows, 1):
         if not isinstance(r, dict) or not r.get("label"): e.append(f"rows[{n}] needs a label → write `- {{ label: Harbour, levels: [{', '.join(lv[:2])}, …] }}`"); continue
-        if len(str(r["label"]).split()) > 4: e.append(f"rows[{n}].label has more than 4 words → shorten it")
         v = r.get("levels")
         if v is not None and (not isinstance(v, list) or len(v) != len(cr)): e.append(f"rows[{n}] ({r['label']}): {len(v) if isinstance(v, list) else 1} levels for {len(cr)} criteria → give one per criterion, in the same order, and `null` where there is no data"); continue
         for c, x in zip(cr, v or []):
@@ -54,11 +53,14 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
     known = lambda r: any(x is not None for x in r.get("levels") or []); hot = next((r for r in rows if r.get("highlight") is not None), {}); gaps = any(known(r) and None in r["levels"] for r in rows)
     for z in dict.fromkeys([p.z] if p.slide else [p.z, p.zs, p.sizes["caption"]]):   # the largest size its place holds
         p.z = z; name = max(p.width(r["label"], strong=r is hot) for r in rows); x0 = name + 1.4 * z if p.fmt == "pocket" else p.column(name, 3 if p.slide else 1)
+        if x0 > p.W * 0.45: why = p.longest([(r["label"], r is hot) for r in rows], p.W * 0.45 - 0.9 * z); continue
         held = [(x, True) for x in lv] + [(c, True) for c in cr] + ([(none, False)] if gaps else []); wide = max(p.width(t, strong=s) for t, s in held); gap = 0.8 * z
         cw = (3 if len(cr) < 4 else 2) * p.pitch if p.slide else (p.W - x0 + gap) / len(cr)
+        fair = p.W - (len(cr) - 1) * cw - wide if p.slide else 0; fair = int(fair / p.pitch + 0.01) * p.pitch   # the column line the names may reach
+        if wide <= cw - gap and 3 * p.pitch - 0.1 <= fair < x0 and p.slide: why = p.longest([(r["label"], r is hot) for r in rows], fair - 0.9 * z); continue
         if wide > cw - gap or x0 + (len(cr) - 1) * cw + wide > p.W + 0.1:
-            t = max(held, key=lambda q: p.width(q[0], strong=q[1]))[0]; why = f"“{t}” is wider than its column on {fmt} → " + ("split the criteria into two tables" if t == none else "shorten it, or split the criteria into two tables"); continue
-        if x0 + p.width(empty) > p.W: why = f"“{empty[2:]}” is too long on {fmt} → shorten `empty`"; continue
+            t = max(held, key=lambda q: p.width(q[0], strong=q[1]))[0]; why = f"“{t}” is wider than its column on {fmt} → " + ("split the criteria into two tables" if t == none else f"shorten it to about {p.letters(t, cw - gap)} letters, or split the criteria into two tables"); continue
+        if x0 + p.width(empty) > p.W: why = f"“{empty[2:]}” is too long on {fmt} → shorten `empty` to about {p.letters(empty, p.W - x0) - 2} letters"; continue
         head = p.head(*cr); rule = head + 0.7 * z; first = rule + 1.7 * z; held_ = (p.room - first - FOOT * z) / (n - 1)
         # rows open until the words leave the drawing its air (design standard W9), as far as the place allows
         inked = sum(p.width(t, z, True) for t in cr + [t for r in rows for t in [r["label"]] + ([none if x is None else x for x in r["levels"]] if known(r) else [empty])]) * CAP * z

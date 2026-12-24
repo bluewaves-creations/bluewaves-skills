@@ -267,7 +267,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
     - { label: The log, highlight: true, leaves: [Decision and reasons] }
   ```
 
-  A label has at most 4 words, a note at most 8; at most one step or branch is highlighted. In a narrow place a cycle is drawn as a vertical loop, with a line returning to its first step. Pick the form by the idea: an order is a `flow`, a habit that returns to its start is a `cycle`, a whole made of parts is a `tree`. Risks have three forms of their own, and levels, parts of a total, work in time lines that lead somewhere and what moves have theirs, below. Anything else (items placed on two axes without scores, a timeline, a comparison) already has its own page.
+  A name is as long as its place holds: the check measures it and says how many letters fit. A note has at most 8 words; at most one step or branch is highlighted. In a narrow place a cycle is drawn as a vertical loop, with a line returning to its first step. Pick the form by the idea: an order is a `flow`, a habit that returns to its start is a `cycle`, a whole made of parts is a `tree`. Risks have three forms of their own, and levels, parts of a total, work in time lines that lead somewhere and what moves have theirs, below. Anything else (items placed on two axes without scores, a timeline, a comparison) already has its own page.
 - **Risks have three forms.** One question each: *where do they stand* is a `terrain`, *where are they going* is a `drift`, *which come first* is a `ledger`. They are diagrams like the others: the same `diagram` key, placed the same way.
 
   ```yaml
@@ -309,7 +309,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
     - { label: Port strike, score: 8, area: Act, owner: Logistics }
   ```
 
-  The levels, the areas and the scores are yours. Griffe checks that they agree and never computes one: a higher score cannot stand in a calmer area, and a risk that gives its `score` or `area` on a map must match its cell. A map shows a choice: past 12 risks, keep those the reader must decide on, or make one map per subject; the full register is a table or a spreadsheet. A ledger prints a control only when it is weak, because that is the one to act on. Every cell of a map is the same size. On paper the names stand in their cells while the fullest cell holds them; when it cannot, and always on a slide or most often on a phone, each risk is a dot on the map and its name stands whole in a ranked list beside it, or under it on a phone. You choose nothing: write the names as people say them. On a slide each form takes a `figure` page, and a map over a source line lists 8 risks instead of 10.
+  The levels, the areas and the scores are yours. Griffe checks that they agree and never computes one: a higher score cannot stand in a calmer area, and a risk that gives its `score` or `area` on a map must match its cell. A map shows a choice: past 12 risks, keep those the reader must decide on, or make one map per subject; the full register is a table or a spreadsheet. A ledger prints a control when it is weak, because that is the one to act on, and says a control nobody assessed when others were: beside the risk, or, when most were not, in one line under the ranking while the few that were each say theirs (a slide says how many were not). Silence means the control is there. Every cell of a map is the same size. On paper the names stand in their cells while the fullest cell holds them; when it cannot, and always on a slide or most often on a phone, each risk is a dot on the map and its name stands whole in a ranked list beside it, or under it on a phone. You choose nothing: write the names as people say them. On a slide each form takes a `figure` page, and a map over a source line lists 8 risks instead of 10.
 - **A table of levels is a form too.** Things by criteria, one word a cell: where is the work? The weakest level is set in medium ink, the next in ink, the others in grey, so the eye goes where it must.
 
   ```yaml
@@ -381,6 +381,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
       calls:
         - { role: Board, within: 2 hours, by: phone }
     - { role: Safety officer }   # no `within`: “delay not set” is printed, never a guess
+                             # the role you start from “calls first”, unless another has `first: true`
   ```
 
   ```yaml

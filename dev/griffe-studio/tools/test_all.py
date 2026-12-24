@@ -25,6 +25,7 @@ SUITES = [
     ("the other measured drawings, in every place", PY + ["tools/test_answers.py"], False),
     ("paths, calls, owners and causes, in every place", PY + ["tools/test_paths.py"], False),
     ("stairs, strata, ranges and profiles, in every place", PY + ["tools/test_moves.py"], False),
+    ("names measured, and refusals whose advice works", PY + ["tools/test_names.py"], False),
     ("one text: plain words, and what differs", PY + ["tools/test_text.py"], False),
     ("margin notes, each beside its call", PY + ["tools/test_notes.py"], False),
     ("a book of 200 pages", PY + ["tools/test_book.py"], False),

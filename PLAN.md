@@ -201,8 +201,8 @@ every place, brand, the harness and the jury (C108), its guide in the same commi
       Files: S/core/risk.py, S/core/pen.py, dev drawings.py, test_risk.py. Done: test_risk.py green.
 - [ ] 15.2 Its cases in every brand (green in 4, 24 December); the jury (C108). Done: no must left.
 ### Batch 16 — names and refusals (C97, C99, C112, C113, C110)
-- [ ] 16.1 A name measured, not counted, and refusals that say what fits, in every drawing (C97, C99).
-- [ ] 16.2 Ledger's control, Calls' first and dropped fields (C112, C110).
+- [x] 16.1 A name measured, not counted, and refusals that say what fits, in every drawing (C97, C99).
+- [x] 16.2 Ledger's control, Calls' first and dropped fields (C112, C110).
 - [ ] 16.3 A brief's confidentiality, true messages, lines run over, small things (C111, C113, C114).
 ### Batch 17 — what the page must not hide (C100, C101, C102, C103, C104)
 - [ ] 17.1 A date to meet on Span. 17.2 The broken line on Line and Calls. 17.3 A limit at one point.

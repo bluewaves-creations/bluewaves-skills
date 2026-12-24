@@ -44,6 +44,8 @@ SPECS = {
     "calls, twelve": (dict(diagram="calls", **role("Site manager", calls=[role(f"Lead {k}", "15 min", "phone", [role(f"Team {k}{j}", "1 hour", "email") for j in (1, 2)]) for k in "ABC"] + [role("Safety officer"), role("Press office", "2 hours")])), PAPER),
     "calls, a line of three": (dict(diagram="calls", **role("Site manager", calls=[role("Crisis lead", "15 min", calls=[role("Board", "2 hours", highlight=True)])])), ALL),
     "calls, a line of four": (dict(diagram="calls", **role("Site manager", calls=[role("Crisis lead", "15 min", calls=[role("Director", "1 hour", calls=[role("Board", "2 hours", highlight=True)])])])), PAPER),
+    "calls, another first": (dict(diagram="calls", by="radio", **role("Site manager", calls=[dict(role("Crisis lead", None, "phone"), first=True), role("Safety officer", "1 hour")])), "a4 letter pocket s169"),
+    "calls, a start with its delay": (dict(diagram="calls", within="5 min", by="radio", **role("Site manager", calls=[role("Crisis lead", "15 min")])), "a4 letter pocket s169"),
     "calls, long words": (dict(diagram="calls", **role("Night shift site manager", calls=[role("Head of crisis response", "within thirty minutes", "phone and message", highlight=True), role("Regional purchasing team lead", "before the next shift", "email")])), ALL),
     "owners": (OWNERS, ALL), "owners, a group": (GROUP, ALL),
     "owners, four levels": (of(GROUP, names=[own("Family trust"), own("Holding", "Family trust", 100)] + GROUP["names"][1:]), PAPER),
@@ -72,6 +74,7 @@ def wrong():
     yield "the same answer twice", of(PATH, answers=[PATH["answers"][0], PATH["answers"][0]]), "the same answer twice"
     yield "five questions deep", dict(diagram="path", **chain(5)), "more than 4 questions in a row"
     yield "two acts highlighted", dict(diagram="path", **ask("Is it safe?", act("Stay", highlight=True), act("Leave", highlight=True))), "more than one highlighted act"
+    yield "two who call first", dict(diagram="calls", first=True, **role("A", calls=[dict(role("B"), first=True)])), "more than one role calls first"
     yield "a long question", of(PATH, question="Is there anyone on the site who may be hurt?"), "more than 8 words"
     yield "a role without a name", of(CALLS, calls=[{"within": "15 min"}]), "a role has no name"
     yield "one role", dict(diagram="calls", role="Site manager"), "1 role, expected 2 to 12"

@@ -28,7 +28,6 @@ def validate(spec):
     e = []; over = spec.get("levels")
     def named(at, x, key):
         if not isinstance(x, dict) or not str(x.get("label") or "").strip(): e.append(f"{at} needs a label → write `{{ label: Today, {key}: 10 }}`"); return
-        if len(str(x["label"]).split()) > 4: e.append(f"{at}: the label has more than 4 words → shorten it")
         if not number(x.get(key)): e.append(f"{at} ({x['label']}): `{key}` is not a number → write `{key}: {10 if key == 'value' else -3}`")
     if over is not None:
         if spec.get("steps") or spec.get("from") or spec.get("to"): return ["a stair with `levels` and with steps → keep one: `levels` for a level over time, `from`, `steps` and `to` for what changes it"]
@@ -86,7 +85,7 @@ def across(ts, p, air):
             room = tw - (0 if k == 0 else pad) - gap * z; ls = charts.wrap(label, room, z, p.mb if end or hot else p.m)
             fits = len(ls) <= 3 and all(p.width(l, strong=end or hot) <= room for l in ls) and p.width(said, big if end else z, hot and not end) <= room
             if fits: break
-        if not fits: raise Refused(f"“{label}” is wider than its step on {p.fmt} → shorten it, or group two steps")
+        if not fits: raise Refused(f"“{label}” is too long for its step on {p.fmt} → shorten it to about {p.letters(label, 2.6 * room)} letters, its longest word to {p.letters(label, room)}, or group two steps")
         says.append(ls)
     lo, hi = min(t[1] for t in ts), max(t[1] for t in ts)
     under = lambda k: (0.6 + CAP + 1.2 * (len(says[k]) - 1) + FOOT) * z   # a label's depth under its tread
@@ -108,9 +107,9 @@ def down(ts, p, air):
     """the stair turned: one row a step, its level across"""
     z = p.z; n = len(ts); w = 1.2 if p.slide else 0.7; most = p.W * 0.42; lead = 1.2 * z
     says = [charts.wrap(t[0], most, z, p.mb if t[3] or t[4] else p.m) for t in ts]; x0 = max(p.width(l, strong=t[3] or t[4]) for t, ls in zip(ts, says) for l in ls) + 1.6 * z
-    if x0 > most + 1.7 * z or max(map(len, says)) > 2: raise Refused(f"the labels leave the steps no room on {p.fmt} → shorten the longest")
+    if x0 > most + 1.7 * z or max(map(len, says)) > 2: raise Refused(p.longest([(t[0], t[3] or t[4]) for t in ts], most, lines=1.8))
     fig = max(p.width(t[2], strong=True) for t in ts); right = p.W - fig - 0.6 * z
-    if right - x0 < 6 * z: raise Refused(f"the labels leave the steps no room on {p.fmt} → shorten the longest")
+    if right - x0 < 6 * z: raise Refused(p.longest([(t[0], t[3] or t[4]) for t in ts], most, lines=1.8))
     step = ((2.1 if p.slide else 2.6) + 1.2 * (max(map(len, says)) - 1)) * z * air; lo, hi = min(t[1] for t in ts), max(t[1] for t in ts); X = lambda k: x0 + (ts[k][1] - lo) / (hi - lo) * (right - x0)
     if n * step > p.room: raise Refused(f"{n} steps are too tight on {p.fmt} → group the smallest")
     top = p.head(*says[0]) - 0.36 * z + (len(says[0]) - 1) * lead / 2; edge = 0.36 * z   # from the first capital's top to the last one's foot
