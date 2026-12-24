@@ -25,6 +25,7 @@ a stair by core/stair.py, strata by core/strata.py, a range and a profile by cor
 """
 import html, math, os, re, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
+from words import count
 import scale, charts, levels, parts, paths, plots, ranges, risk, span, stair, strata
 from pen import Refused
 
@@ -48,9 +49,9 @@ def validate(spec):
         if not lo <= len(steps) <= hi: e.append(f"{len(steps)} steps, expected {lo} to {hi} → " + ("merge steps, or split the diagram in two" if len(steps) > hi else "add steps, or say it in a sentence"))
         for i, s in enumerate(steps, 1):
             if not isinstance(s, dict) or not s.get("label"): e.append(f"steps[{i}] needs a label → write `- {{ label: Listen }}`")
-            elif s.get("note") and len(str(s["note"]).split()) > 8: e.append(f"steps[{i}].note has more than 8 words → shorten it")
+            elif s.get("note") and count(s["note"]) > 8: e.append(f"steps[{i}].note has more than 8 words → shorten it")
         if sum(1 for s in steps if isinstance(s, dict) and s.get("highlight")) > 1: e.append("more than one highlighted step → keep `highlight: true` on the one that matters")
-        if kind == "cycle" and spec.get("centre") and len(str(spec["centre"]).split()) > 4: e.append("centre has more than 4 words → shorten it")
+        if kind == "cycle" and spec.get("centre") and count(spec["centre"]) > 4: e.append("centre has more than 4 words → shorten it")
     else:
         if not spec.get("root"): e.append("a tree needs a root → add `root: <the whole>`")
         br = spec.get("branches") or []

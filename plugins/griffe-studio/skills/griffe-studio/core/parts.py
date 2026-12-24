@@ -12,6 +12,7 @@ import os, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
 import charts
 from pen import CAP, FOOT, Pen, Refused, decimals, number, show
+from words import count
 
 KINDS = ("measure",)
 
@@ -23,7 +24,7 @@ def validate(spec):
     if most is not None and (not number(most) or most <= 0): e.append(f"`most: {most}` → give the most one part can hold, as a number: `most: 10`")
     if e: return e
     parts = [str(x) for x in parts]
-    if any(len(x.split()) > 2 for x in parts): e.append("a part has more than 2 words → shorten its name")
+    if any(count(x) > 2 for x in parts): e.append("a part has more than 2 words → shorten its name")
     for n, r in enumerate(rows, 1):
         if not isinstance(r, dict) or not r.get("label"): e.append(f"rows[{n}] needs a label → write `- {{ label: Field, values: [5, 8], total: 13 }}`"); continue
         v = r.get("values")

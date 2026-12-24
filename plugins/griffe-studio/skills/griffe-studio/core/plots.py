@@ -27,6 +27,7 @@ where it stands; a plan is a short tick on its bar, or a thin grey line. No lege
 """
 import os, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
+from words import count
 import charts
 from pen import CAP, FOOT, Pen, Refused, decimals, number
 
@@ -42,13 +43,13 @@ def validate(spec):
     if e: return e
     items, limit = spec["items"], spec.get("limit"); plans = [i.get("plan") is not None for i in items]
     if limit is not None and (not isinstance(limit, dict) or not number(limit.get("value")) or not str(limit.get("label") or "").strip()): return ["`limit` needs its value and its words → write `limit: { value: 10, label: We accept }`"]
-    if limit and len(str(limit["label"]).split()) > 4: e.append("`limit.label` has more than 4 words → shorten it; the value and its unit are printed after it")
+    if limit and count(limit["label"]) > 4: e.append("`limit.label` has more than 4 words → shorten it; the value and its unit are printed after it")
     if any(plans) and not all(plans): e.append(f"items[{plans.index(False) + 1}] ({items[plans.index(False)]['label']}) has no plan, and others have one → give every item its `plan`, or none")
     for n, i in enumerate(items, 1):
         for k in ("value", "plan", "running"):
             if i.get(k) is not None and not number(i[k]): e.append(f"items[{n}] ({i['label']}): `{k}: {i[k]}` is not a number → write it without its unit")
     said = spec.get("names")
-    if said is not None and (not isinstance(said, dict) or not set(said) <= {"value", "plan", "running"} or any(len(str(v).split()) > 2 for v in said.values())): e.append("`names` renames `value`, `plan` and `running`, two words at most → write `names: { value: Spent, plan: Budget }`")
+    if said is not None and (not isinstance(said, dict) or not set(said) <= {"value", "plan", "running"} or any(count(v) > 2 for v in said.values())): e.append("`names` renames `value`, `plan` and `running`, two words at most → write `names: { value: Spent, plan: Budget }`")
     if isinstance(said, dict) and spec.get("unit") and {x for v in said.values() for x in str(v).lower().split()} & set(str(spec["unit"]).lower().split()): e.append(f"`names` repeats the unit → write what the figure is, without “{spec['unit']}”: `names: {{ value: Spent, plan: Budget }}`")
     sums = [i.get("running") is not None for i in items]
     if any(sums) and not e:

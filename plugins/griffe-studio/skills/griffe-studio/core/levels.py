@@ -2,7 +2,7 @@
 
     diagram: levels
     levels: [none, partial, good, proven]      # the author's words, from the weakest: 3 to 5
-    criteria: [Policy, Training, Testing]      # 2 to 6, 4 at most on a slide
+    criteria: [Policy, Training, Testing]      # 1 to 6, 4 at most on a slide
     empty: not reviewed yet                    # optional: what a row with nothing says
     rows:                                      # 2 to 12, 8 at most on a slide, fewer when the words are long
       - { label: Harbour, levels: [good, none, partial], highlight: Training }   # one cell carries the accent
@@ -11,6 +11,7 @@
 """
 import os, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
+from words import count
 import charts
 from pen import CAP, FOOT, Pen, Refused
 
@@ -23,11 +24,11 @@ def words(v, lo, hi): return isinstance(v, list) and lo <= len(v) <= hi and all(
 def validate(spec):
     e = []; lv, cr, rows = spec.get("levels"), spec.get("criteria"), spec.get("rows")
     if not words(lv, 3, 5): e.append("`levels` needs 3 to 5 different words, from the weakest → write `levels: [none, partial, good, proven]` (a bare yes or no needs its quotes)")
-    if not words(cr, 2, 6): e.append("`criteria` needs 2 to 6 different names → " + ("split the table by theme" if isinstance(cr, list) and len(cr) > 6 else "write `criteria: [Policy, Training]`"))
+    if not words(cr, 1, 6): e.append("`criteria` needs 1 to 6 different names → " + ("split the table by theme" if isinstance(cr, list) and len(cr) > 6 else "write `criteria: [Policy, Training]`"))
     if not isinstance(rows, list) or not 2 <= len(rows) <= 12: e.append(f"{len(rows) if isinstance(rows, list) else 'no'} rows, expected 2 to 12 → " + ("keep those the reader must see, or make one table per subject" if isinstance(rows, list) and len(rows) > 12 else "list them under `rows:`, one `- { label: …, levels: […] }` each"))
     if e: return e
-    if any(len(str(x).split()) > 2 for x in lv + cr): e.append("a level or a criterion has more than 2 words → shorten it")
-    if spec.get("empty") is not None and len(str(spec["empty"]).split()) > 4: e.append("`empty` has more than 4 words → shorten it")
+    if any(count(x) > 2 for x in lv + cr): e.append("a level or a criterion has more than 2 words → shorten it")
+    if spec.get("empty") is not None and count(spec["empty"]) > 4: e.append("`empty` has more than 4 words → shorten it")
     lv, cr = [str(x) for x in lv], [str(x) for x in cr]
     for n, r in enumerate(rows, 1):
         if not isinstance(r, dict) or not r.get("label"): e.append(f"rows[{n}] needs a label → write `- {{ label: Harbour, levels: [{', '.join(lv[:2])}, …] }}`"); continue

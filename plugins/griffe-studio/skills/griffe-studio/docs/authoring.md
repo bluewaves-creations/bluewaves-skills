@@ -113,10 +113,11 @@ Paths always point inside the document folder. Build output goes to `my-report/b
 | `date` | yes | `YYYY-MM-DD` |
 | `subtitle` | | at most 25 words |
 | `client` | | |
-| `version` | | |
-| `confidentiality` | | |
+| `version` | | beside the date on the cover, or on the title page |
+| `confidentiality` | | beside the kind of document on a brief, a memo or a handout, beside the date on a letter or a cover, or on the title page |
 | `authors` | | list, one per person: `Tomás Reis` or `Tomás Reis, Bluewaves` |
 
+- **What you write is printed.** A field no page of the document prints (`subtitle` or `authors` in a brief) is refused, with where to say it instead.
 - **Formats share one orientation.** Portrait formats (a4, letter, pocket) render the same file. A landscape version (s169) uses different pages, so it is a second document.
 - **A page title fits its head.** Every page with a label and a heading holds as many heading lines as its head allows: two on Pocket (about 40 characters), five on A4 and Letter. The validator measures the title with the brand's fonts on every format the document builds in and names the length to aim for; the detail goes in the page's text. On slides the word limits apply.
 - **A contents page needs three sections.** It lists the dividers; a document of one or two sections takes no contents page, and the validator says so.
@@ -315,7 +316,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   ```yaml
   diagram: levels
   levels: [none, partial, good, proven]    # your words, from the weakest: 3 to 5 (quote a bare "yes" or "no")
-  criteria: [Policy, Training, Testing]    # 2 to 6, 4 on a slide
+  criteria: [Policy, Training, Testing]    # 1 to 6, 4 on a slide
   empty: not reviewed yet                  # optional: what a row with nothing says
   rows:                                    # 2 to 12, 8 on a slide
     - { label: Harbour, levels: [good, none, partial], highlight: Training }   # the one cell that matters
@@ -352,7 +353,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   ```
 
   A `gate` is what must be true at the end of the work, with its `owner` when it has one. Three to six dated phases with a sentence each are a `timeline` page instead.
-- **Lines that lead somewhere have four forms.** *What do I do* is a `path`, *who alerts whom* is `calls`, *who owns whom* is `owners`, *what leads to it* is `causes`. On Pocket and in narrow places a path becomes numbered steps that say where to go next, and the three others are read from top to bottom.
+- **Lines that lead somewhere have four forms.** *What do I do* is a `path`, *who alerts whom* is `calls`, *who owns whom* is `owners`, *what leads to it* is `causes`. On Pocket, and in running text on A4 and Letter when it asks more than one question, a path becomes numbered steps that say where to go next: give it a `figure` page to keep its lines. The three others are read from top to bottom where the place is narrow.
 
   ```yaml
   diagram: path              # questions with two answers each; 3 in a row on a slide, 4 on paper

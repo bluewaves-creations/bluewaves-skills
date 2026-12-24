@@ -838,3 +838,19 @@
     ```
   message: the titles of 13 sections pass the foot of the contents slide
   fix: join sections
+
+# (R-2026-12-24-3) what the author writes is printed, or refused by name
+- name: a brief with a field it does not print
+  front: { template: brief, subtitle: What we found }
+  doc: "```griffe first\nvariant: brief\nlead: One owner for each decision.\n```\n\nThe text.\n"
+  message: "no page of this brief prints `subtitle`"
+  fix: "say it in `lead`"
+- name: a letter with authors
+  front: { template: letter, authors: [Tomás Reis] }
+  doc: "```griffe first\nvariant: letter\nto: [Maria Santos]\nsubject: The pilot\nsignature: { name: Tomás Reis }\n```\n\nDear Maria,\n"
+  message: "no page of this letter prints `authors`"
+  fix: "name who signs it in `signature`"
+- name: a brief with its client and its confidentiality
+  front: { template: brief, client: Northwind, confidentiality: Confidential }
+  doc: "```griffe first\nvariant: brief\nlead: One owner for each decision.\n```\n\nThe text.\n"
+  ok: true

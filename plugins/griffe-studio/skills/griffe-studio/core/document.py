@@ -17,6 +17,7 @@ from mdit_py_plugins.footnote import footnote_plugin
 CORE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(CORE)
 if CORE not in sys.path: sys.path.insert(0, CORE)
+from words import count
 import signs
 SYNTAX = "1"
 PAGES = yaml.safe_load(open(os.path.join(CORE, "pages.yaml"), encoding="utf-8"))
@@ -32,6 +33,10 @@ IMAGE_EXT = {".jpg", ".jpeg", ".png", ".svg"}
 # the fields set in the display voice, besides every page's title: a character is looked for in the face that prints it
 DISPLAY = {"numbers": {"value"}, "statement": {"text"}, "steps": {"title"}, "list": {"title"}, "options": {"name"}, "profiles": {"name"},
            "back": {"closing"}, "first": {"subject"}, "divider": {"lead"}}
+# where a field of the front matter is printed: by a page, or by a variant of the first one. One no page of the document prints is refused
+PRINTED = {"cover": {"subtitle", "client", "version", "confidentiality", "authors"}, "title": {"client", "version", "confidentiality", "authors"}, "feature": {"client"},
+           "first brief": {"client", "confidentiality"}, "first memo": {"client", "confidentiality"}, "first handout": {"client", "confidentiality"}, "first letter": {"confidentiality"}}
+INSTEAD = {"authors": "name who signs it in `from`", "subtitle": "say it in `lead`", "version": "tell versions apart by `date`", "client": "name them in `to`"}
 UNPRINTED = {"id", "variant", "image", "alt", "highlight", "recommended", "x", "y", "lines", "thin", "records"}   # (a matrix's x and y: a place in an item, a mapping of words on the page)
 DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
 
@@ -63,12 +68,12 @@ class Issue:
 
 def words(s):
     s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)        # links count by their text
-    return sum(w not in signs.SIGNS for w in re.sub(r"[*_`]", "", s).split())   # a sign alone is no word
+    return count(re.sub(r"[*_`]", "", s))
 
 
 def over(s, cap):
     """the words past a limit, quoted: what to cut"""
-    w = re.sub(r"[*_`]", "", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)).split()[cap:]
+    w = re.sub(r"[*_`]", "", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)).split(); real = [i for i, x in enumerate(w) if count(x)]; w = w[real[cap]:] if len(real) > cap else []
     return f": “{' '.join(w[:8])}{' …' * (len(w) > 8)}” is over" if w else ""
 
 
@@ -410,7 +415,7 @@ def check_image(v, where, ctx, issues, line, page):
             leaves = [lf for b in br if isinstance(b, dict) for lf in ((b.get("leaves") or []))]
             if kind == "tree" and any(len((b or {}).get("leaves") or []) > 2 for b in br if isinstance(b, dict)):
                 errs.append("more than 2 leaves on a slide branch → keep the 2 that matter")
-            if kind == "tree" and any(len(str(lf).split()) > 4 for lf in leaves):
+            if kind == "tree" and any(count(lf) > 4 for lf in leaves):
                 errs.append("a leaf of more than 4 words on a slide → keep leaves to a short phrase")
         if "diagram" in spec and page in ("case", "text") and ctx.get("orientation") == "landscape":
             n = len(spec.get("steps") or spec.get("branches") or [])
@@ -669,7 +674,8 @@ def check_block(it, tpl, tname, orient, ctx, issues):
     if "variants" in spec:
         names = list(spec["variants"]); v = it.data.get("variant")
         allowed = tpl.get("variants", {}).get(it.type, names)
-        if v is None:
+        if v is None and getattr(it, "broken", False): pass   # its YAML fault is said, and nothing was read of it
+        elif v is None:
             issues.append(Issue(it.line, it.type, "missing `variant`",
                                 "; ".join(f"`{n}` for {spec['variants'][n]['use']}" for n in names if n in allowed)))
         elif v not in names:
@@ -768,6 +774,13 @@ def check(path):
             continue
         prev = it
         if check_block(it, tpl, tname, orient, ctx, issues): tokens.append((it.type, it.line))
+
+    opens = [f"first {it.data.get('variant')}" if it.type == "first" else it.type for it in items if isinstance(it, Block) and not it.broken]
+    if any(o in PRINTED for o in opens):
+        for k, instead in INSTEAD.items():
+            if front.get(k) and not any(k in PRINTED.get(o, ()) for o in opens):
+                if opens[0] == "first letter": instead = {"authors": "name who signs it in `signature`", "subtitle": "say it in `subject`"}.get(k, instead)
+                issues.append(Issue(fk.get(k, 2), "front matter", f"no page of this {tname} prints `{k}`", f"remove it, or {instead}"))
 
     if known or not brand: check_characters(front, (fk, fsrc), items, ctx, issues)
 

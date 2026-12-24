@@ -16,6 +16,7 @@
 """
 import os, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
+from words import count
 import charts
 from pen import CAP, FOOT, Pen, Refused, number, show
 
@@ -31,7 +32,7 @@ def validate(spec):
     if lim is not None:
         if not isinstance(lim, dict) or not number(lim.get("value")) or not str(lim.get("label") or "").strip(): return ["`limit` needs its value and its words → write `limit: { value: 25, label: We can carry }`"]
         if not s[0] <= lim["value"] <= s[1]: e.append(f"the limit, {show(lim['value'])}, is off the scale → widen `scale`")
-        if len(str(lim["label"]).split()) > 4: e.append("`limit.label` has more than 4 words → shorten it; the value is printed after it")
+        if count(lim["label"]) > 4: e.append("`limit.label` has more than 4 words → shorten it; the value is printed after it")
     elif kind == "profile": e.append("a profile without a mark to pass → add `limit: { value: 12, label: Pass from }`, or draw a bar chart")
     for n, r in enumerate(rows, 1):
         if not isinstance(r, dict) or not r.get("label"): e.append(f"rows[{n}] needs a label → write `{ask}`"); continue
@@ -40,7 +41,7 @@ def validate(spec):
         elif kind == "range" and not r["low"] <= r["likely"] <= r["high"]: e.append(f"rows[{n}] ({r['label']}): low {show(r['low'])}, likely {show(r['likely'])}, high {show(r['high'])} → write them in that order")
         elif kind == "range" and r["low"] == r["high"]: e.append(f"rows[{n}] ({r['label']}): low and high are the same → give its range, or use `diagram: profile`")
     if sum(isinstance(r, dict) and bool(r.get("highlight")) for r in rows) > 1: e.append("more than one highlighted row → keep `highlight: true` on the one that matters")
-    if len(str(spec.get("unit") or "").split()) > 3: e.append("`unit` has more than 3 words → shorten it")
+    if count(spec.get("unit") or "") > 3: e.append("`unit` has more than 3 words → shorten it")
     return e
 
 

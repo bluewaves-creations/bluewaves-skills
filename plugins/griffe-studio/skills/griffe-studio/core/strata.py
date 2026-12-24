@@ -11,6 +11,7 @@ The strength is the weight of the stroke, and the word at its end says where it 
 """
 import os, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
+from words import count
 import charts
 from pen import CAP, FOOT, Pen, Refused
 
@@ -22,7 +23,7 @@ def validate(spec):
     e = []; ps, ls, ts = spec.get("periods"), spec.get("levels"), spec.get("themes")
     if not isinstance(ps, list) or not 3 <= len(ps) <= 8: return ["`periods` needs 3 to 8 → write `periods: [2023, 2024, 2025, 2026]`"]
     if not isinstance(ls, list) or len(ls) != 4 or len({str(x) for x in ls}) != 4: return ["`levels` needs four different words, from the weakest → write `levels: [faint, present, strong, dominant]`"]
-    if any(len(str(x).split()) > 2 for x in ps + ls): e.append("a period or a level has more than 2 words → shorten it")
+    if any(count(x) > 2 for x in ps + ls): e.append("a period or a level has more than 2 words → shorten it")
     if not isinstance(ts, list) or not 2 <= len(ts) <= 10: return e + [f"{len(ts) if isinstance(ts, list) else 'no'} themes, expected 2 to 10 → " + ("keep the ones that grew, faded or arrived" if isinstance(ts, list) and len(ts) > 10 else "write `- { label: Supply, strength: [1, 2, 3, 4] }`, one a line")]
     for n, t in enumerate(ts, 1):
         if not isinstance(t, dict) or not t.get("label"): e.append(f"themes[{n}] needs a label → write `- {{ label: Supply, strength: [1, 2, 3, 4] }}`"); continue

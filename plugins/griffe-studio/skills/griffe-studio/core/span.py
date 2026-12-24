@@ -14,6 +14,7 @@
 """
 import datetime as dt, os, re, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
+from words import count
 import words
 from pen import CAP, FOOT, Pen, Refused
 
@@ -37,11 +38,11 @@ def validate(spec):
     now = day(spec["today"]) if spec.get("today") is not None else None
     if spec.get("today") is not None and (not now or not a <= now <= b): e.append(f"`today: {spec['today']}` is not a day of the scale → write `today: {a.isoformat()}`, or leave it out")
     if not isinstance(lanes, list) or not 1 <= len(lanes) <= 12: return e + ["`lanes` needs 1 to 12 of them → " + ("group them, or make one drawing per subject" if isinstance(lanes, list) and lanes else "write `- { label: Contracts, work: [ … ] }` under `lanes:`")]
-    count = 0
+    pieces = 0
     for n, l in enumerate(lanes, 1):
         if not isinstance(l, dict) or not l.get("label") or not isinstance(l.get("work"), list) or not l["work"]: e.append(f"lanes[{n}] needs a label and its work → write `- {{ label: Contracts, work: [{{ label: Renew, from: 2027-01, to: 2027-05, state: ready }}] }}`"); continue
         for k, w in enumerate(l["work"], 1):
-            count += 1; at = f"lanes[{n}].work[{k}]"
+            pieces += 1; at = f"lanes[{n}].work[{k}]"
             if not isinstance(w, dict) or not w.get("label"): e.append(f"{at} needs a label → write `- {{ label: Renew, from: 2027-01, to: 2027-05, state: ready }}`"); continue
             at += f" ({w['label']})"; f, t = day(w.get("from")), day(w.get("to"), True)
             if not f or not t or f >= t: e.append(f"{at}: `from: {w.get('from')}`, `to: {w.get('to')}` → give a start and a later end, as months or days: `from: 2027-01, to: 2027-05`"); continue
@@ -49,9 +50,9 @@ def validate(spec):
             if w.get("state") not in STATES: e.append(f"{at}: `state: {w.get('state')}` → write done, ready or not ready")
             elif w["state"] == "done" and now and t > now: e.append(f"{at} is done, and ends after today → correct its end or its state")
             for q, most in (("gate", 3), ("owner", 2)):
-                if w.get(q) is not None and len(str(w[q]).split()) > most: e.append(f"{at}: `{q}` has more than {most} words → shorten it")
+                if w.get(q) is not None and count(w[q]) > most: e.append(f"{at}: `{q}` has more than {most} words → shorten it")
             if w.get("owner") and not w.get("gate"): e.append(f"{at}: an owner without a gate → write what they must see done: `gate: signed`")
-    if count > 20: e.append(f"{count} pieces of work → keep the 20 the reader must follow, or make one drawing per subject")
+    if pieces > 20: e.append(f"{pieces} pieces of work → keep the 20 the reader must follow, or make one drawing per subject")
     return e
 
 

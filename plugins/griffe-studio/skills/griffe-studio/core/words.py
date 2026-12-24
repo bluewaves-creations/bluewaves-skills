@@ -38,6 +38,11 @@ MONTHS = {"en": "January February March April May June July August September Oct
           "pt": "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro"}
 
 
+def count(s):
+    """how many words a text has: a sign or a punctuation mark standing alone, as French sets “:” and “?”, is none"""
+    return sum(any(c.isalnum() for c in w) for w in str(s).split())
+
+
 def words(lang):
     return WORDS.get(str(lang).split("-")[0], WORDS["en"])
 

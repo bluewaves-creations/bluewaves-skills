@@ -56,11 +56,27 @@ def plain(s):
     return "".join(t.content if t.type in ("text", "code_inline") else " " if t.type == "softbreak" else "" for t in toks)
 
 
+FIGURE = r"(?<![\w.,])[−+-]?\d[\d.,\u00a0]*(?<![.,])"
+RANGE = re.compile(rf"({FIGURE}) (to|or|and|à|a|ou|et|e|–|-) (?=({FIGURE}))")
+WITH_UNIT = re.compile(rf"({FIGURE}) (?=([^\W\d_][\w²³]*|(?:[kMG]?[€$£]|[%‰°])[\w²³]*)(?!\w))")
+
+
+def units(s, most=24):
+    """a figure stays with what it counts at a line's end, and a range of two with both: “2 to 6 months” is one thing to a
+    reader. A year counts nothing, and a name with a capital is not a unit"""
+    s = RANGE.sub(lambda m: f"{m[1]}{NBSP}{m[2]}{NBSP}" if len(m[0]) + len(m[3]) <= most else m[0], s)
+    def held(m):
+        year = re.fullmatch(r"(1[89]|20)\d\d", m[1]); word = m[2]; money = not word[0].isalpha() or word[-1] in "€$£"
+        if year or not money and (not word[0].islower() or word in balance.STRONG or word in ("is", "are", "est", "sont", "é", "são")) or len(m[1]) + 1 + len(word) > most: return m[0]
+        return m[1] + NBSP
+    return WITH_UNIT.sub(held, s)
+
+
 def tie(s, last=12, chain=3):
     """a short text whose lines never end on an article, a possessive or a short preposition, nor leave one word
     alone at the end: each such word is tied to the word after it (three words at most, so a narrow column can still
     break), a figure to what it counts, and the last two words together"""
-    words = re.sub(r"(?<=\w)-(?=\w)", "-\u2060", plain(s)).split(" ")   # a hyphenated word never breaks at its hyphen ("kick-off")
+    words = re.sub(r"(?<=\w)-(?=\w)", "-\u2060", units(plain(s), 14)).split(" ")   # a hyphenated word never breaks at its hyphen ("kick-off")
     out, run = [], 1
     for i, w in enumerate(words):
         out.append(w)
@@ -78,7 +94,7 @@ def runs(s):
     """inline markdown as runs: [{s, em, strong}] and {note: runs}"""
     out, em, strong = [], False, False
     for t in (MD.parseInline(str(s))[0].children or []):
-        if t.type in ("text", "code_inline"): out.append({"s": t.content, "em": em, "strong": strong})
+        if t.type in ("text", "code_inline"): out.append({"s": units(t.content), "em": em, "strong": strong})
         elif t.type in ("softbreak", "hardbreak"): out.append({"s": " ", "em": em, "strong": strong})
         elif t.type == "em_open": em = True
         elif t.type == "em_close": em = False
@@ -147,7 +163,7 @@ def flow(text, draw):
     def inline(tok):
         out, em, strong = [], False, False
         for t in tok.children or []:
-            if t.type in ("text", "code_inline"): out.append({"s": t.content, "em": em, "strong": strong})
+            if t.type in ("text", "code_inline"): out.append({"s": units(t.content), "em": em, "strong": strong})
             elif t.type in ("softbreak", "hardbreak"): out.append({"s": " ", "em": em, "strong": strong})
             elif t.type == "em_open": em = True
             elif t.type == "em_close": em = False
@@ -377,11 +393,11 @@ def pages(front, items, pics, fmt):
         if k == "contents":
             p.update(title=t["in_this"].get(front.get("template"), t["in_this_any"]), sections=sections)
         elif k == "first":
-            v = d["variant"]; date = human_date(front["date"])
-            facts = ([(t["to"], ", ".join(plain(x) for x in d.get("to", []))), (t["from_"], plain(d.get("from", ""))), (t["cc"], ", ".join(plain(x) for x in d.get("cc", []))),
+            v = d["variant"]; date = human_date(front["date"]); client, secret = (plain(front.get(k, "")) for k in ("client", "confidentiality"))
+            facts = ([(t["to"], ", ".join(plain(x) for x in d.get("to", []))), (t["from_"], plain(d.get("from", ""))), (t["cc"], ", ".join(plain(x) for x in d.get("cc", []))), (t["client"], client),
                       (t["date"], date), (t["subject"], plain(d.get("subject", "")))] if v == "memo"
-                     else [(t["for_"], plain(d.get("for", ""))), (t["from_"], plain(d.get("from", ""))), (t["date"], date)])
-            p.update(variant=v, label=t[v] + (" · " + plain(d["session"]) if v == "handout" else ""), title=tie(front["title"]), date=date,
+                     else [(t["for_"], plain(d.get("for", ""))), (t["client"], client), (t["from_"], plain(d.get("from", ""))), (t["date"], date)])
+            p.update(variant=v, label=t[v] + (" · " + plain(d["session"]) if v == "handout" else "") + (" · " + secret if secret else ""), title=tie(front["title"]), date=" · ".join(x for x in (date, secret) if x),
                      facts=[[a, b] for a, b in facts if b], lead=tie(d.get("lead", "")), to=[plain(x) for x in d.get("to", [])],
                      subject=tie(d.get("subject", "")), name=plain((d.get("signature") or {}).get("name", "")), role=plain((d.get("signature") or {}).get("role", "")),
                      sender=[plain(x) for x in d.get("sender") or pics.brand.get("letterhead") or []], logo=pics.logo(), blocks=[])
@@ -432,8 +448,10 @@ def pages(front, items, pics, fmt):
         elif k == "exercise":
             p.update(prompt=tie(d["prompt"]), instructions=[tie(x) for x in d.get("instructions", [])], lines=int(d.get("lines", 8)))
         elif k == "cover":
+            # the version and the confidentiality stand by the date where no title page follows to say them
+            more = [] if any(getattr(x, "type", None) == "title" for x in items) else [f"{t['version']} {plain(front['version'])}" if front.get("version") else "", plain(front.get("confidentiality", ""))]
             p.update(title=tie(front["title"]), subtitle=tie(front.get("subtitle", "")), client=plain(front.get("client", "")),
-                     date=human_date(front["date"]), authors=[plain(a) for a in front.get("authors", [])],
+                     date=" · ".join(x for x in [human_date(front["date"]), *more] if x), authors=[plain(a) for a in front.get("authors", [])],
                      photo=pics.need(pics.photo(d["image"]), *((sd["width"] * 0.53, sd["height"]) if slide else (sd["width"], sd["width"] * 2 / 3))) if d.get("image") else None,
                      alt=plain(d.get("alt", "")), logo=pics.logo())
         elif k == "summary":
@@ -593,6 +611,14 @@ def read_back(main, inputs, sc):
     return dict(over=over, copy=list(dict.fromkeys(copy)), slots=slots, starts=starts)
 
 
+def carried(pdf, sc):
+    """how many lines of text a document sets after its first page: the notes, the running name and the folio are none"""
+    import pymupdf
+    small, foot = sc["sizes"]["body"] - 0.3, (sc["height"] - sc["bottom"]) * 72 / 25.4
+    return sum(len({round(l["bbox"][3]) for b in page.get_text("dict")["blocks"] for l in b.get("lines", ()) if l["bbox"][3] < foot + 2 and max(s["size"] for s in l["spans"]) >= small})
+               for page in list(pymupdf.open(pdf))[1:])
+
+
 def lay_out(data, base, fonts_dir, t0=None):
     """data to PDF, one compile: writes <base>.json, <base>.structure.json and <base>.pdf, and returns what was built:
     what the pages said about themselves, and what the audit and the measure tool read from the PDF. The seam every
@@ -645,12 +671,16 @@ def build(path, formats=None, out=None, quiet=False, check=True, strict=False):
         holds = lambda pg: max((dp for dp, at in r["starts"].items() if at <= pg), key=r["starts"].get, default=None)   # the page of the data a page of the PDF was laid out from
         said = [(pg, msg, (dp := holds(pg)) is not None and data["pages"][dp].get("thin")) for cid, pg, msg in r["measured"] if cid == "Q5"]
         r["thin"] = [f"page {pg}: {msg}" for pg, msg, ok in said if not ok]; r["accepted"] = [pg for pg, _, ok in said if ok]
+        # a brief says how far it runs on, and on paper, past the pages it may take, what to do
+        most = document.TEMPLATES[front["template"]].get("flow", {}).get("max_pages"); r["carried"] = carried(r["pdf"], data["scale"]) if most else 0
         results.append(r)
         if not quiet:
             import pymupdf
             ok = not r["stops"] and not (strict and r["notes"])
             n = len(pymupdf.open(r["pdf"]))
             print(f"{os.path.relpath(r['pdf'], ROOT)} [{fmt}]: {n} page{'' if n == 1 else 's'}" + (" ok" if ok and not r["notes"] else "")
+                  + (f", {r['carried']} line{'' if r['carried'] == 1 else 's'} past page 1" if r["carried"] else "")
+                  + (f"\n   · length: {n} pages, at most {most} in a {front['template']} → {document.TEMPLATES[front['template']]['flow']['instead_pages']}" if most and n > most and fmt != "pocket" else "")
                   + "".join(f"\n   ✗ {w}" for w in r["stops"]) + "".join(f"\n   · copy: {w}" for w in r["notes"]) + "".join(f"\n   · thin: {w}" for w in r["thin"]))
     return results
 

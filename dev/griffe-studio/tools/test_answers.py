@@ -74,6 +74,7 @@ SPECS = {   # name: (spec, the formats that must draw it on a page of its own)
     "line, two years of months": (of(LINE, items=[it(f"M{k}", 30 + k * 0.9, 30 + k) for k in range(1, 25)]), PAPER),
     "levels": (LEVELS, ALL),
     "levels, least": (of(LEVELS, levels=["no", "partly", "yes"], criteria=["Policy", "Training"], rows=[row("Harbour", ["yes", "no"]), row("Depot", ["partly", "yes"])]), ALL),
+    "levels, one criterion": (of(LEVELS, criteria=["Policy"], rows=[row("Harbour", ["good"]), row("Depot", ["partial"]), row("Field", ["none"], highlight="Policy")]), ALL),
     "levels, eight rows": (of(LEVELS, rows=LEVELS["rows"] + MORE[:2]), ALL),
     "levels, twelve by six": (of(LEVELS, criteria=LEVELS["criteria"] + ["Audit", "Backup"], rows=[dict(r, **({"levels": r["levels"] + ["good", "none"]} if r.get("levels") else {})) for r in LEVELS["rows"] + MORE]), "a4 letter"),
     "measure": (MEASURE, ALL),

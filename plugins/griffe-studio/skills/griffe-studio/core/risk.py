@@ -30,6 +30,7 @@ scores the author's numbers: Griffe checks that they agree and never computes on
 """
 import math, os, re, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
+from words import count
 import scale, charts, words, brand as brands
 from pen import CAP, FOOT, FULL, MM, Pen, Refused, number, show
 
@@ -99,7 +100,7 @@ def check_drift(spec, risks):
     if not isinstance(s, list) or len(s) != 2 or not all(map(number, s)) or s[0] >= s[1]: return ["`scale` needs its lowest and highest score → write `scale: [1, 16]`"]
     if len(risks) < 2: return ["one risk → say its move in a sentence; a drawing of moves needs at least two"]
     said = spec.get("names") or {}
-    if not isinstance(said, dict) or not set(said) <= {"before", "now", "target"} or any(len(str(v).split()) > 2 for v in said.values()): return ["`names` renames `before`, `now` and `target`, two words at most → write `names: { before: 2025, now: 2026 }`"]
+    if not isinstance(said, dict) or not set(said) <= {"before", "now", "target"} or any(count(v) > 2 for v in said.values()): return ["`names` renames `before`, `now` and `target`, two words at most → write `names: { before: 2025, now: 2026 }`"]
     e = []; lo, hi = s; inside = lambda v: number(v) and lo <= v <= hi
     if spec.get("act") is not None and not inside(spec["act"]): e.append(f"`act: {spec['act']}` is off the scale → give a score from {show(lo)} to {show(hi)}")
     for n, r in enumerate(risks, 1):
@@ -119,7 +120,7 @@ def check_ledger(spec, risks):
         if str(r.get("area")) not in areas: e.append(f"risks[{n}] ({r['label']}): `area: {r.get('area')}` is not one of the areas → use one of {', '.join(areas)}")
         if r.get("change") is not None and r["change"] != "new" and not number(r["change"]): e.append(f"risks[{n}] ({r['label']}): `change: {r['change']}` is not a number of points → write `change: 7`, `change: -3` or `change: new`")
         if r.get("control") is not None and r["control"] not in ("weak", "partial", "good", "proven"): e.append(f"risks[{n}] ({r['label']}): `control: {r['control']}` → use weak, partial, good or proven")
-        if r.get("owner") and len(str(r["owner"]).split()) > 3: e.append(f"risks[{n}] ({r['label']}): the owner has more than 3 words → name the person or the team")
+        if r.get("owner") and count(r["owner"]) > 3: e.append(f"risks[{n}] ({r['label']}): the owner has more than 3 words → name the person or the team")
     if e: return e
     for k, a in enumerate(areas):
         held = [r["score"] for r in risks if str(r["area"]) == a]

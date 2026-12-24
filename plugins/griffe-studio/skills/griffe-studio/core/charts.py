@@ -25,6 +25,7 @@ import yaml
 
 CORE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(CORE)
 sys.path.insert(0, CORE)
+from words import count
 import scale, metrics, words, brand as brands
 
 MM = 72 / 25.4      # points per mm; the SVG is drawn in points
@@ -280,7 +281,7 @@ def validate(spec):
             try: float(it["value"])
             except (TypeError, ValueError): errs.append(f"items[{i}].value must be a number, without unit or % → put the unit in `unit`")
     for i, it in enumerate(items, 1):
-        if isinstance(it, dict) and len(str(it.get("label", "")).split()) > 8:
+        if isinstance(it, dict) and count(it.get("label", "")) > 8:
             errs.append(f"items[{i}].label has more than 8 words → shorten it; the detail belongs in the caption")
     if sum(1 for it in items if it.get("highlight")) > 1: errs.append("more than one highlighted item → keep `highlight: true` on the one that matters")
     return errs

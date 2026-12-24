@@ -35,6 +35,7 @@ numbered steps that say where to go next, and the three others are read from top
 """
 import itertools, os, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
+from words import count
 import charts
 from pen import CAP, FOOT, Pen, Refused, number
 
@@ -46,7 +47,7 @@ WORDS = {"question": 8, "act": 6, "note": 6, "cut": 5, "within": 4, "by": 4, "an
 
 def _said(e, at, item, *keys):
     for k in keys:
-        if k in WORDS and item.get(k) is not None and len(str(item[k]).split()) > WORDS[k]: e.append(f"{at}: `{k}` has more than {WORDS[k]} words → shorten it")
+        if k in WORDS and item.get(k) is not None and count(item[k]) > WORDS[k]: e.append(f"{at}: `{k}` has more than {WORDS[k]} words → shorten it")
 
 
 def _walk(item, key):
