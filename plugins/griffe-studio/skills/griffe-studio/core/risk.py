@@ -80,6 +80,7 @@ def check_terrain(spec, risks):
             c = cell(v)
             if not c or c[1] not in areas: e.append(f"cells, row {j + 1}, cell {i + 1}: “{v}” is not a score and one of the areas → write `12 {areas[0]}`"); continue
             got.append((c[0], areas.index(c[1]), j, i))
+    if len(e) > 3: e = [e[0].replace(" → ", f", nor are {len(e) - 1} other cells what they should be → ", 1)]   # one fault made sixteen times is said once
     if e: return e
     for a in got:   # a higher score never stands in a calmer area
         b = next((b for b in got if b[0] >= a[0] and b[1] > a[1]), None)

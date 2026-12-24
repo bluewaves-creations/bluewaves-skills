@@ -36,7 +36,7 @@ def cases():
     yield "ledger", first(dict(LEDGER, areas=LEDGER["areas"][:2], risks=RANKS[:4]), "risks", 1, "label")
     two = {"diagram": "owners", "names": [{"name": "Holding"}, {"name": "Services", "owner": "Holding", "share": 100}, {"name": "Transport", "owner": "Holding", "share": 60}]}
     for name, spec, path in (("levels", answers.LEVELS, ("rows", 0, "label")), ("measure", answers.MEASURE, ("rows", 0, "label")), ("span lane", answers.SPAN, ("lanes", 0, "label")),
-                             ("range", moves.RANGE, ("rows", 0, "label")), ("profile", moves.PROFILE, ("rows", 0, "label")), ("strata", moves.STRATA, ("themes", 0, "label")), ("stair", moves.STAIR, ("steps", 0, "label")),
+                             ("range", moves.RANGE, ("rows", 0, "label")), ("profile", moves.PROFILE, ("rows", 0, "label")), ("strata", moves.STRATA, ("themes", 0, "label")), ("stair", moves.STAIR, ("steps", 0, "label")), ("signs", moves.SIGNS, ("rows", 0, "label")),
                              ("calls", paths.CALLS, ("calls", 0, "role")), ("owners", two, ("names", 1, "name")), ("causes", paths.CAUSES, ("from", 0, "cause"))):
         yield name, first(spec, *path)
     yield "flow", first(FLOW, "steps", 1, "label")
