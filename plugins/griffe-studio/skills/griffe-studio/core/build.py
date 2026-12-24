@@ -29,7 +29,7 @@ from mdit_py_plugins.footnote import footnote_plugin
 from PIL import Image
 
 import balance, brand as brands, charts, diagrams, document, metrics, scale, words as W
-import signs
+import risk, signs
 
 MD = MarkdownIt("commonmark", {"typographer": True}).enable(["replacements", "smartquotes", "table"]).use(footnote_plugin)
 
@@ -284,7 +284,7 @@ class Pictures:
             dst = os.path.join(self.out, "assets", f"{base}-{self.fmt}-{slot}.svg")
             open(dst, "w", encoding="utf-8").write(svg); self.drawn(rel, svg, dst)
             w, h = (float(x) for x in re.search(r'width="([\d.]+)mm" height="([\d.]+)mm"', svg).groups())
-            says = {"map": [str(x) for k in ("x", "y", "areas") for x in spec[k]]} if spec.get("diagram") == "terrain" else {}   # the audit lets charcoal stand on the page that says these
+            says = {"map": risk.says(spec, self.lang)} if spec.get("diagram") == "terrain" else {}   # the audit lets charcoal stand on the page that says these
             return {**says, "src": self.rel(dst), "w": w, "h": h, "top": ink_top(dst, metrics.font(brands.load(self.name).file("text")).cap)}
         if rel.lower().endswith(".svg"): return self.ready(rel, base, slot, room or height)
         if slot == "column": return framed(self, self.photo(rel), self.fmt, charts.slot_width(self.fmt, slot), scale.field(self.fmt))   # in running text

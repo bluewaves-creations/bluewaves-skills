@@ -188,6 +188,28 @@ C95 closes a drawing: a batch is done when its drawings pass every place, the ha
 ### Batch 14 — the two guides, a book of 200 pages (C94)
 - [x] 14.1 moving-a-report.md and long-books.md; contents that run over pages. Done: test_book.py green.
 
+## Griffe meets real content (C96–C114), for R-2026-12-24-1 and R-2026-12-24-3
+
+Goal: an author brings real names and figures, and the page says its one sentence.
+Architecture: each drawing measures its text and picks its layout for the place; a refusal says how
+many or how long. The studies the owner approved are the reference (kept outside the repo).
+Constraints: those of C82–C95; every cell of a map one size. A batch closes when its drawings pass
+every place, brand, the harness and the jury (C108), its guide in the same commit.
+
+### Batch 15 — the risk map (C96, C109, C98)
+- [x] 15.1 Equal cells; names inside, beside or under; axes named; the list measured as words.
+      Files: S/core/risk.py, S/core/pen.py, dev drawings.py, test_risk.py. Done: test_risk.py green.
+- [ ] 15.2 Its cases in every brand (green in 4, 24 December); the jury (C108). Done: no must left.
+### Batch 16 — names and refusals (C97, C99, C112, C113, C110)
+- [ ] 16.1 A name measured, not counted, and refusals that say what fits, in every drawing (C97, C99).
+- [ ] 16.2 Ledger's control, Calls' first and dropped fields (C112, C110).
+- [ ] 16.3 A brief's confidentiality, true messages, lines run over, small things (C111, C113, C114).
+### Batch 17 — what the page must not hide (C100, C101, C102, C103, C104)
+- [ ] 17.1 A date to meet on Span. 17.2 The broken line on Line and Calls. 17.3 A limit at one point.
+- [ ] 17.4 Two kinds of blank; Measure at 6 by 4 on a slide.
+### Batch 18 — new drawings, the guide, the samples (C105, C106, C107, C108)
+- [ ] 18.1 Signs. 18.2 The wide Range. 18.3 The guide. 18.4 The 26 samples redrawn, the whole QA.
+
 ## Gaps
 - Pocket, 2026-12-24: with four or more footnotes on a page, the engine (Typst) may set the last one at the
   foot of the page before its call's. Seen once in 104 dense fixture notes, whole and legible; older than 27.2.1.

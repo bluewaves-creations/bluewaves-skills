@@ -29,6 +29,9 @@ def rank(label, score, area, **k): return dict(label=label, score=score, area=ar
 
 TEN = [at("Sole source", 3, 3, highlight=True), at("Cyber", 2, 3), at("Late audits", 3, 2), at("Price drift", 2, 2), at("Port strike", 1, 3),
        at("Turnover", 3, 1), at("Safety", 1, 2), at("Flood", 0, 3), at("Data entry", 1, 1), at("Paperwork", 2, 0)]
+# names as a board says them, five and six words, three to a cell
+FULL = [at("Night works close our main routes", 3, 2, highlight=True), at("New carriages arrive late", 3, 2), at("Too few conductors at night", 3, 2), at("Carriages past forty years", 2, 3),
+        at("The price of power doubles", 2, 3), at("Our night slots go to freight", 2, 2), at("The depot lease ends", 2, 2), at("The state ends its subsidy", 1, 3), at("Fire in a sleeping car", 1, 3), at("Assault in a shared cabin", 1, 3)]
 MOVES = [move("Sole source", 9, 16, 6, highlight=True), move("Cyber", 12, 12, 6), move("Late audits", 16, 12, 6), move("Price drift", 12, 9, 4),
          move("Port strike", 8, 8, 6), move("Data entry", None, 4, 2), move("Contracts", 6, 3, 3)]
 RANKS = [rank("Sole source", 16, "Decide", change=7, owner="Buying", control="weak", highlight=True), rank("Cyber", 12, "Decide", owner="Systems", control="partial"),
@@ -40,10 +43,13 @@ DRIFT, LEDGER = {"diagram": "drift", "scale": [1, 16], "act": 8}, {"diagram": "l
 SPECS = {   # name: (spec, the formats that must draw it on a page of its own)
     "terrain, one risk": (dict(MAP, risks=TEN[:1]), "a4 letter pocket s169"),
     "terrain, ten": (dict(MAP, risks=TEN), "a4 letter pocket s169"),
-    "terrain, twelve": (dict(MAP, risks=TEN + [at("Contracts", 0, 2), at("Permits", 2, 1)]), "a4 letter pocket s169"),
+    "terrain, twelve": (dict(MAP, risks=TEN + [at("Contracts", 0, 2), at("Permits", 2, 1)]), "a4 letter pocket"),
     "terrain, two in a cell": (dict(MAP, risks=TEN + [at("Recall", 3, 3), at("Fraud", 3, 3)]), "a4 letter pocket"),
     "terrain, no accent": (dict(MAP, risks=[{k: v for k, v in r.items() if k != "highlight"} for r in TEN]), "a4 letter pocket s169"),
-    "terrain, long names": (dict(MAP, risks=[at("Dependence on one supplier", 3, 3, highlight=True), at("Loss of customer data", 2, 3), at("Price of raw materials", 2, 2)]), "a4 letter"),
+    "terrain, long names": (dict(MAP, risks=[at("Dependence on one supplier", 3, 3, highlight=True), at("Loss of customer data", 2, 3), at("Price of raw materials", 2, 2)]), "a4 letter pocket s169"),
+    "terrain, ten in full": (dict(MAP, risks=FULL), "a4 letter pocket s169"),
+    "terrain, ten in one cell": (dict(MAP, risks=[dict(r, x="Frequent", y="Critical") for r in FULL]), "a4 letter pocket s169"),
+    "terrain, axes renamed": (dict(MAP, axes={"x": "Frequency", "y": "Harm"}, risks=TEN), "a4 letter pocket s169"),
     "terrain, areas apart": (dict(MAP, cells=[["9 Act", "8 Act", "12 Decide", "16 Decide"], ["3 Watch", "8 Act", "9 Act", "12 Decide"], ["2 Accept", "4 Watch", "6 Watch", "8 Act"], ["1 Accept", "2 Accept", "8 Act", "4 Watch"]], risks=TEN), "a4 letter pocket s169"),
     "drift, two risks": (dict(DRIFT, risks=MOVES[:2]), "a4 letter pocket s169"),
     "drift, seven": (dict(DRIFT, risks=MOVES), "a4 letter pocket s169"),
@@ -67,7 +73,7 @@ def wrong():
     yield "thirteen on a map", of(t, risks=TEN + [at(f"Risk {n}", 0, 0) for n in "ABC"]), "a map holds twelve risks: keep those the reader must decide on"
     yield "no risks", of(t, risks=[]), "no risks"
     yield "no label", of(t, risks=[{"x": "Rare", "y": "Minor"}]), "needs a label"
-    yield "a long label", of(t, risks=[at("one two three four five", 0, 0)]), "more than 4 words"
+    yield "axes of a third kind", of(t, axes={"z": "Speed"}), "`axes` names the map's two axes"
     yield "two accents", of(t, risks=[at("A", 0, 0, highlight=True), at("B", 1, 1, highlight=True)]), "more than one highlighted"
     yield "three levels", of(t, x=["Rare", "Possible", "Likely"]), "`x` needs 4 different names"
     yield "a level twice", of(t, y=["Minor", "Minor", "Major", "Critical"]), "`y` needs 4 different names"
@@ -175,7 +181,7 @@ def pages(fails, sheets=None):
         d = os.path.join(tmp, "a-deck"); path = os.path.join(d, "document.md"); n += 1
         open(path, "w", encoding="utf-8").write(FRONT.format(t="deck", f="s169", b=BRAND) + figure("terrain", source=True))
         said = [i for i in document.check(path) if "terrain.yaml" in i.msg]
-        if len(said) != 1 or "mm tall on s169" not in said[0].msg or "source line" not in (said[0].fix or "") or said[0].line != 15: fails.append(f"a map over a source line on a slide: {[i.dict() for i in said] or 'nothing said'}")
+        if len(said) != 1 or "its place holds 8" not in said[0].msg or "source line" not in (said[0].fix or "") or said[0].line != 15: fails.append(f"a map over a source line on a slide: {[i.dict() for i in said] or 'nothing said'}")
         # the charcoal is the map's alone: the same tone in a ready-made drawing is refused, on a page without a map
         d = doc("tones", "report", "a4", figure("terrain")); tone = brands.load(BRAND).tones()[1]; n += 1
         open(os.path.join(d, "assets", "own.svg"), "w", encoding="utf-8").write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><rect width="200" height="100" fill="{tone}"/></svg>')

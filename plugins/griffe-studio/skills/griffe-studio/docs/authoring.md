@@ -280,7 +280,8 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
     - [3 Watch, 6 Watch, 9 Act, 12 Decide]
     - [2 Accept, 4 Watch, 6 Watch, 8 Act]
     - [1 Accept, 2 Accept, 3 Watch, 4 Watch]
-  risks:                     # 12 at most, each by its name
+  axes: { x: Likelihood, y: Impact }      # optional: other words for the two axes
+  risks:                     # 12 at most, 10 on a slide, each by its name
     - { label: Sole source, x: Frequent, y: Critical, highlight: true }
     - { label: Port strike, x: Possible, y: Critical }
     - { label: Late audits, x: Frequent, y: Major }
@@ -308,7 +309,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
     - { label: Port strike, score: 8, area: Act, owner: Logistics }
   ```
 
-  The levels, the areas and the scores are yours. Griffe checks that they agree and never computes one: a higher score cannot stand in a calmer area, and a risk that gives its `score` or `area` on a map must match its cell. A map shows a choice: past 12 risks, keep those the reader must decide on, or make one map per subject; the full register is a table or a spreadsheet. A ledger prints a control only when it is weak, because that is the one to act on. On a slide each form takes a `figure` page with no source line under a full map, and a risk's name of about 12 letters keeps to one line.
+  The levels, the areas and the scores are yours. Griffe checks that they agree and never computes one: a higher score cannot stand in a calmer area, and a risk that gives its `score` or `area` on a map must match its cell. A map shows a choice: past 12 risks, keep those the reader must decide on, or make one map per subject; the full register is a table or a spreadsheet. A ledger prints a control only when it is weak, because that is the one to act on. Every cell of a map is the same size. On paper the names stand in their cells while the fullest cell holds them; when it cannot, and always on a slide or most often on a phone, each risk is a dot on the map and its name stands whole in a ranked list beside it, or under it on a phone. You choose nothing: write the names as people say them. On a slide each form takes a `figure` page, and a map over a source line lists 8 risks instead of 10.
 - **A table of levels is a form too.** Things by criteria, one word a cell: where is the work? The weakest level is set in medium ink, the next in ink, the others in grey, so the eye goes where it must.
 
   ```yaml

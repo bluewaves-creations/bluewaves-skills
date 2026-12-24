@@ -78,7 +78,7 @@ IDs are stable: audit findings and review notes cite them.
 - **M1 · Shared baselines.** Columns that sit side by side share their baselines, including next to a thicker accent rule. *Stylesheet; review.*
 - **M2 · Proximity.** A label sits closer to its value than to anything else: name and role, date and recipient, label and figure. Captions, sources and attributions sit with what they describe, never at the page foot; a margin note shares its call's baseline, and a footnote hangs its text past its letter, as sources and steps do. Key figures side by side on paper and slides set their sources on one baseline, the row as tall as its longest label; on a phone each source hangs under its own label. A key figure's label beside its figure stands its cap height on the figure's; under its figure, its cap height stands one reading line below the figure's baseline (measured on the first layout, `balance.figure_labels`). *Stylesheet; review.*
 - **M3 · Nothing off the page, nothing on top of something else.** *Gates 8 and 10.*
-- **M4 · Rules, not boxes.** Structure comes from rules, dots and white space. No outlined boxes, no shadows, no tints. *Audit G1 and G2.* One exception, the charcoal of a risk map (`terrain`): its four areas are the subject, so each is one seamless shape of the brand's own ink on its own ground (none, 14 %, 28 % and all of it), darker as it is more urgent, and named once inside. It is not a style: a flow, a table, a page or a ready-made drawing never takes it.
+- **M4 · Rules, not boxes.** Structure comes from rules, dots and white space. No outlined boxes, no shadows, no tints. *Audit G1 and G2.* One exception, the charcoal of a risk map (`terrain`): its four areas are the subject, so each is one seamless shape of the brand's own ink on its own ground (none, 14 %, 28 % and all of it), darker as it is more urgent, and named once inside, or in the list beside the map. Every cell of a map or a matrix is the same size, in every format, whatever it holds. It is not a style: a flow, a table, a page or a ready-made drawing never takes it.
 
 ### A — Access and production
 
@@ -127,7 +127,7 @@ A drawing can break no rule and still be crowded. `dev/griffe-studio/tools/drawi
 | W6 | Rows step evenly, or plainly differ: never almost | 0.12 |
 | W7 | Two bare numbers of one size never stand side by side unless a dot, a word or space says which is which | 2.5 |
 | W8 | On a slide, what three texts share as their left edge is a column line; a text led by its numeral, dot or line lets that hold the column | ±0.75 pt |
-| W9 | The text of a drawing inks a sixth of it at most: the fullest slide Griffe has finished; words alone, without a mark (a path's numbered steps), are read as a page's text is | 16 %, 28 % for words alone |
+| W9 | The text of a drawing inks a sixth of it at most: the fullest slide Griffe has finished; words alone, without a mark (a path's numbered steps), are read as a page's text is | 16 %, 28 % for words alone; a list beside a drawing is measured as words, the drawing as a drawing |
 
 A label that runs out of its drawing is reported as D4.
 

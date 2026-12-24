@@ -123,13 +123,17 @@ def findings(svg, brand="neutral", slide=False):
             line = lambda x: abs(x - round(x / pitch) * pitch) <= 0.75
             inner = {q[0] for a in areas if line(min(q[0] for s in a for q in s)) and line(max(q[0] for s in a for q in s)) for s in a for q in s}   # an area that stands on two column lines may divide the space between them
             on = lambda x: line(x) or any(abs(x - v) < EVEN for v in inner)
-            starts = [t.edge for t in run] + [x for s, _ in lines for x in (s[0][0], s[1][0])] + [q[0] for a in areas for s in a for q in s] + [x - r for x, _, r in dots]
+            starts = [t.edge for t in run] + [min(t.x0 for t in texts if t.anchor == "end" and abs(t.x1 - e) < EVEN) for e in {t.x1 for t in texts if t.anchor == "end"}] + [x for s, _ in lines for x in (s[0][0], s[1][0])] + [q[0] for a in areas for s in a for q in s] + [x - r for x, _, r in dots]
             for x in sorted({round(t.edge, 1) for t in held if not carried(t)}):
                 led = any(on(s) and 0 < x - s < LEAD * z for s in starts for z in [max(t.z for t in held if abs(t.edge - x) < EVEN)])   # a text led by its numeral, its dot or its line, which holds the column
                 if not on(x) and not led and not tick(x, max(t.z for t in held if abs(t.edge - x) < EVEN)): say("W8", f"{sum(abs(t.edge - x) < EVEN for t in held)} texts start {x - round(x / pitch) * pitch:+.1f} pt off a column line")
-    share = sum((t.x1 - t.x0) * CAP * t.z for t in texts) / (W * H)
-    full = WORDS if 'class="words"' in svg else FULL
-    if share > full: say("W9", f"text inks {share:.0%} of the drawing, {full:.0%} at most")
+    ink = lambda held: sum((t.x1 - t.x0) * CAP * t.z for t in held); listed = re.search(r'data-words="([-\d. ]+)"', svg)
+    parts = [(texts, W * H, WORDS if 'class="words"' in svg else FULL, "the drawing")]
+    if listed:   # a list beside a drawing is read as words, the drawing as a drawing
+        x, y, w, h = map(float, listed[1].split()); own = [t for t in texts if t.x0 >= x - 0.5 and t.top >= y - 0.5]
+        parts = [(own, w * h, WORDS, "its list"), ([t for t in texts if t not in own], W * H - w * h, FULL, "the drawing")]
+    for held, room, full, what in parts:
+        if ink(held) > full * room: say("W9", f"text inks {ink(held) / room:.0%} of {what}, {full:.0%} at most")
     return list(dict.fromkeys(out))
 
 
