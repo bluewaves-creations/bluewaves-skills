@@ -24,6 +24,19 @@ def decimals(values):
 def show(v): return f"{v:g}".replace("-", "−")
 
 
+CANNOT = ("–", "-", "—")   # what an author writes where a thing cannot happen
+
+
+def blanks(spec, cells):
+    """the two kinds of blank, in every table: nothing written (nobody has looked) and “–” (it cannot happen there), which says why once"""
+    e = []; dashed = any(c in CANNOT for c in cells if isinstance(c, str))
+    if spec.get("unseen") is not None and not 1 <= words.count(spec["unseen"]) <= 3: e.append("`unseen` names what nobody has looked at, in 1 to 3 words → write `unseen: to inspect`")
+    if dashed and not str(spec.get("never") or "").strip(): e.append("“–” says it cannot happen there, and the page must say why → add `never: no evening boat, so no night landing`, or write `null` where nobody has looked")
+    if not dashed and spec.get("never") is not None: e.append("`never` says why a “–” stands in the table, and there is none → write “–” in the cells it explains, or leave it out")
+    if dashed and words.count(spec.get("never") or "") > 12: e.append("`never` has more than 12 words → shorten it; the detail belongs in the text")
+    return e
+
+
 class Pen:
     def __init__(self, brand, fmt, slot, room, lang):
         b = brands.load(brand); t = b.tokens; self.family = charts.brand_tokens(brand)[1]
@@ -58,6 +71,17 @@ class Pen:
     def rect(self, x, y, w, h, c): self.out.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" fill="{c}"/>')
     def dot(self, x, y, r, c=None): self.out.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r:.2f}" fill="{c or self.fg}"/>')
     def ring(self, x, y, r, c=None, w=1.0): self.out.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r - w / 2:.2f}" fill="{self.bg}" stroke="{c or self.fg}" stroke-width="{w}"/>')
+    def unseen(self, x, base, lines, lead=0):
+        """nobody has looked: an open dot and its words, unlike any level or figure"""
+        r = 0.22 * self.z; self.ring(x + r, base - 0.36 * self.z, r, w=1.6 if self.slide else 0.9)
+        for k, l in enumerate(lines): self.text(x + self.dotted, base + k * lead, l)
+    def under(self, y, notes):
+        """what the blanks of a table mean, a line each under it: (“○” or “–”, its words)"""
+        for k, (sign, t) in enumerate(notes):
+            if sign == "○": r = 0.22 * self.z; self.ring(r, y + 1.35 * k * self.z - 0.36 * self.z, r, self.muted, 1.6 if self.slide else 0.9); self.text(self.dotted, y + 1.35 * k * self.z, t, self.muted)
+            else: self.text(0, y + 1.35 * k * self.z, f"– {t}", self.muted)
+    @property
+    def dotted(self): return 0.72 * self.z   # from an open dot to its words
     def column(self, width, least=1):
         """the first column line a text of this width stands clear of; on a phone, whose columns are wide, the width itself"""
         if self.fmt == "pocket": return width + 0.9 * self.z

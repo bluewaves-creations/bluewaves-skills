@@ -13,7 +13,7 @@ import os, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
 from words import count
 import charts
-from pen import CAP, FOOT, Pen, Refused
+from pen import CANNOT, blanks, CAP, FOOT, Pen, Refused
 
 KINDS = ("levels",)
 
@@ -29,15 +29,15 @@ def validate(spec):
     if e: return e
     if any(count(x) > 2 for x in lv + cr): e.append("a level or a criterion has more than 2 words → shorten it")
     if spec.get("empty") is not None and count(spec["empty"]) > 4: e.append("`empty` has more than 4 words → shorten it")
-    lv, cr = [str(x) for x in lv], [str(x) for x in cr]
+    lv, cr = [str(x) for x in lv], [str(x) for x in cr]; e += blanks(spec, [x for r in rows if isinstance(r, dict) for x in (r["levels"] if isinstance(r.get("levels"), list) else ())])
     for n, r in enumerate(rows, 1):
         if not isinstance(r, dict) or not r.get("label"): e.append(f"rows[{n}] needs a label → write `- {{ label: Harbour, levels: [{', '.join(lv[:2])}, …] }}`"); continue
         v = r.get("levels")
-        if v is not None and (not isinstance(v, list) or len(v) != len(cr)): e.append(f"rows[{n}] ({r['label']}): {len(v) if isinstance(v, list) else 1} levels for {len(cr)} criteria → give one per criterion, in the same order, and `null` where there is no data"); continue
+        if v is not None and (not isinstance(v, list) or len(v) != len(cr)): e.append(f"rows[{n}] ({r['label']}): {len(v) if isinstance(v, list) else 1} levels for {len(cr)} criteria → give one per criterion, in the same order, `null` where nobody has looked and “–” where it cannot happen"); continue
         for c, x in zip(cr, v or []):
-            if x is not None and str(x) not in lv: e.append(f"rows[{n}] ({r['label']}), {c}: “{x}” is not one of the levels → use one of {', '.join(lv)}, or `null` for no data")
+            if x is not None and x not in CANNOT and str(x) not in lv: e.append(f"rows[{n}] ({r['label']}), {c}: “{x}” is not one of the levels → use one of {', '.join(lv)}, `null` where nobody has looked, or “–” where it cannot happen")
         h = r.get("highlight")
-        if h is not None and (str(h) not in cr or not v or v[cr.index(str(h))] is None): e.append(f"rows[{n}] ({r['label']}): `highlight: {h}` names no level to show → write the criterion whose cell matters: `highlight: {cr[0]}`")
+        if h is not None and (str(h) not in cr or not v or v[cr.index(str(h))] in (None, *CANNOT)): e.append(f"rows[{n}] ({r['label']}): `highlight: {h}` names no level to show → write the criterion whose cell matters: `highlight: {cr[0]}`")
     if sum(isinstance(r, dict) and r.get("highlight") is not None for r in rows) > 1: e.append("more than one highlighted cell → keep `highlight` on the one that matters")
     if not e and not any(any(x is not None for x in r.get("levels") or []) for r in rows): e.append("no level in the whole table → say in a sentence that nothing is known yet")
     return e
@@ -50,23 +50,25 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
         if len(rows) > 8: raise Refused(f"{len(rows)} rows on a slide → keep the 8 that matter; the rest belongs in a report")
         if len(cr) > 4: raise Refused(f"{len(cr)} criteria on a slide → keep the 4 that matter, or make two slides")
     p = Pen(brand, fmt, slot, room, lang); why = None; n = len(rows)
-    none, empty = f"– {p.w['none']}", f"– {spec.get('empty') or p.w['none']}"   # what is not known has a voice of its own: it is neither the weakest level nor a good one
+    none = str(spec.get("unseen") or p.w["none"]); empty = str(spec.get("empty") or none); never = f"– {spec['never']}" if spec.get("never") else ""   # what is not known has a voice of its own: it is neither the weakest level nor a good one
     known = lambda r: any(x is not None for x in r.get("levels") or []); hot = next((r for r in rows if r.get("highlight") is not None), {}); gaps = any(known(r) and None in r["levels"] for r in rows)
-    for z in dict.fromkeys([p.z] if p.slide else [p.z, p.zs, p.sizes["caption"]]):   # the largest size its place holds
+    # the largest size its place holds; where no size holds the words of a blank, its open dot stands alone and is explained once under the table
+    for alone, z in [(a, z) for a in ((False, True) if gaps else (False,)) for z in dict.fromkeys([p.z] if p.slide else [p.z, p.zs, p.sizes["caption"]])]:
         p.z = z; name = max(p.width(r["label"], strong=r is hot) for r in rows); x0 = name + 1.4 * z if p.fmt == "pocket" else p.column(name, 3 if p.slide else 1)
         if x0 > p.W * 0.45: why = p.longest([(r["label"], r is hot) for r in rows], p.W * 0.45 - 0.9 * z); continue
-        held = [(x, True) for x in lv] + [(c, True) for c in cr] + ([(none, False)] if gaps else []); wide = max(p.width(t, strong=s) for t, s in held); gap = 0.8 * z
+        held = [(x, True) for x in lv] + [(c, True) for c in cr]; wide = max([p.width(t, strong=s) for t, s in held] + [p.dotted + p.width(none)] * (gaps and not alone)); notes = [("○", none)] * alone + [("–", str(spec.get("never")))] * bool(never); gap = 0.8 * z
         cw = (3 if len(cr) < 4 else 2) * p.pitch if p.slide else (p.W - x0 + gap) / len(cr)
         fair = p.W - (len(cr) - 1) * cw - wide if p.slide else 0; fair = int(fair / p.pitch + 0.01) * p.pitch   # the column line the names may reach
         if wide <= cw - gap and 3 * p.pitch - 0.1 <= fair < x0 and p.slide: why = p.longest([(r["label"], r is hot) for r in rows], fair - 0.9 * z); continue
         if wide > cw - gap or x0 + (len(cr) - 1) * cw + wide > p.W + 0.1:
-            t = max(held, key=lambda q: p.width(q[0], strong=q[1]))[0]; why = f"“{t}” is wider than its column on {fmt} → " + ("split the criteria into two tables" if t == none else f"shorten it to about {p.letters(t, cw - gap)} letters, or split the criteria into two tables"); continue
-        if x0 + p.width(empty) > p.W: why = f"“{empty[2:]}” is too long on {fmt} → shorten `empty` to about {p.letters(empty, p.W - x0) - 2} letters"; continue
-        head = p.head(*cr); rule = head + 0.7 * z; first = rule + 1.7 * z; held_ = (p.room - first - FOOT * z) / (n - 1)
+            t = max(held, key=lambda q: p.width(q[0], strong=q[1]))[0]; t = none if gaps and not alone and p.dotted + p.width(none) >= wide else t; why = f"“{t}” is wider than its column on {fmt} → " + (("shorten `unseen`, or " if spec.get("unseen") else "") + "split the criteria into two tables" if t == none else f"shorten it to about {p.letters(t, cw - gap)} letters, or split the criteria into two tables"); continue
+        if x0 + p.dotted + p.width(empty) > p.W: why = f"“{empty}” is too long on {fmt} → shorten `empty` to about {p.letters(empty, p.W - x0 - p.dotted)} letters"; continue
+        if never and p.width(never) > p.W: why = f"“{never[2:]}” is too long on {fmt} → shorten `never` to about {p.letters(never, p.W) - 2} letters"; continue
+        head = p.head(*cr); rule = head + 0.7 * z; first = rule + 1.7 * z; more = 1.4 if notes else 0; low = 1.35 * z * max(0, len(notes) - 1); held_ = (p.room - low - first - FOOT * z) / (n - 1 + more)   # why it cannot happen stands under the table, further than a row
         # rows open until the words leave the drawing its air (design standard W9), as far as the place allows
-        inked = sum(p.width(t, z, True) for t in cr + [t for r in rows for t in [r["label"]] + ([none if x is None else x for x in r["levels"]] if known(r) else [empty])]) * CAP * z
-        air = (inked / (0.155 * p.W) - first - FOOT * z) / (n - 1); step = min(held_, max((1.9 if p.slide else 2.7) * z, air))
-        if step < 1.45 * z: why = f"{n} rows are too tight on {fmt} → keep {max(2, int((p.room - first - FOOT * z) / (1.45 * z)) + 1)}, or leave out the source line if there is one"; continue
+        inked = sum(p.width(t, z, True) for t in cr + [t for r in rows for t in [r["label"]] + (["" if x is None and alone else none if x is None else x for x in r["levels"]] if known(r) else [empty])] + [t for _, t in notes]) * CAP * z
+        air = (inked / (0.155 * p.W) - low - first - FOOT * z) / (n - 1 + more); step = min(held_, max((1.9 if p.slide else 2.7) * z, air))
+        if step < 1.45 * z: why = f"{n} rows are too tight on {fmt} → keep {max(2, int((p.room - first - FOOT * z) / (1.45 * z) - more) + 1)}, or leave out the source line if there is one"; continue
         if step < air - 0.01: why = f"{n} rows of {len(cr)} levels fill {fmt} with text → keep fewer rows, use shorter words, or split the criteria into two tables"; continue
         break
     else: raise Refused(why)
@@ -74,9 +76,11 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
     p.line(0, rule, p.W, rule, 1.0 if p.slide else 0.6)
     for k_, r in enumerate(rows):
         y = first + k_ * step; p.text(0, y, r["label"], strong=r is hot)
-        if not known(r): p.text(x0, y, empty); continue
+        if not known(r): p.unseen(x0, y, [empty]); continue
         for k, x in enumerate(r["levels"]):   # the weakest in medium, the next in ink, the others in grey: the eye goes where the work is
-            if x is None: p.text(x0 + k * cw, y, none); continue
+            if x is None: p.unseen(x0 + k * cw, y, [] if alone else [none]); continue
+            if x in CANNOT: p.text(x0 + k * cw, y, "–", p.muted); continue
             rank = lv.index(str(x)); this = r is hot and str(r["highlight"]) == cr[k]
             p.text(x0 + k * cw, y, x, p.accent_text if this else p.fg if rank < 2 else p.muted, strong=this or rank == 0)
-    return p.svg(first + (n - 1) * step + FOOT * z, step)
+    if notes: p.under(first + (n - 1 + more) * step, notes)
+    return p.svg(first + (n - 1 + more) * step + low + FOOT * z, 0 if notes else step)

@@ -24,7 +24,7 @@ SUITES = [
     ("the three drawings of risk, in every place", PY + ["tools/test_risk.py"], False),
     ("the other measured drawings, in every place", PY + ["tools/test_answers.py"], False),
     ("paths, calls, owners and causes, in every place", PY + ["tools/test_paths.py"], False),
-    ("stairs, strata, ranges and profiles, in every place", PY + ["tools/test_moves.py"], False),
+    ("stairs, strata, ranges, profiles and signs, in every place", PY + ["tools/test_moves.py"], False),
     ("names measured, and refusals whose advice works", PY + ["tools/test_names.py"], False),
     ("an opening prints what its author wrote, true messages", PY + ["tools/test_openings.py"], False),
     ("one text: plain words, and what differs", PY + ["tools/test_text.py"], False),

@@ -1,5 +1,5 @@
 """Bluewaves — Griffe Studio · what moves and how far: stair (core/stair.py), strata (core/strata.py), range and profile
-(core/ranges.py).
+(core/ranges.py), signs (core/limits.py).
 
     uv run --project plugins/griffe-studio/skills/griffe-studio --python 3.15 python dev/griffe-studio/tools/test_moves.py [--sheets DIR] [--only NAME]
 
@@ -25,6 +25,10 @@ STRATA = {"diagram": "strata", "periods": [2023, 2024, 2025, 2026, 2027], "level
 RANGE = {"diagram": "range", "unit": "€ million", "scale": [0, 40], "limit": {"value": 25, "label": "We can carry"}, "rows": [far("Recall", 8, 18, 36, highlight=True), far("Port strike", 10, 16, 24), far("Cyber", 4, 12, 30), far("Late permits", 6, 9, 14), far("Flood", 1, 3, 9)]}
 PROFILE = {"diagram": "profile", "unit": "Points", "scale": [0, 20], "limit": {"value": 12, "label": "Pass from"}, "rows": [at("Delivery", 17), at("Price", 15), at("Quality", 14), at("Safety", 13), at("Finances", 12), at("Training", 9), at("Traceability", 6, highlight=True)]}
 
+WIDE = {"diagram": "range", "unit": "Million crowns a year", "scale": [0.1, 20], "tens": True, "rows": [dict(label=l, low=a, likely=b, high=c, **({"highlight": True} if "Ambry" in l else {})) for l, a, b, c in (("Kettles recalled", 0.4, 3.1, 14),
+    ("Stopped at Port Ambry", 2.2, 2.8, 3.5), ("Enamel runs out", 0.3, 2, 9), ("Papers arrive late", 1, 1.6, 2.6), ("Low Quay floods", 0.1, 0.9, 6.5))]}
+SIGNS = {"diagram": "signs", "rows": [dict(label="Conductors per train", unit="people", stop=2, alert=2.4, before=2.8, now=1.9, highlight=True), dict(label="Coldest cabin", unit="degrees", stop=12, alert=16, before=20, now=17.4),
+    dict(label="Minutes late", unit="minutes", stop=60, alert=35, before=25, now=41), dict(label="Clean sheet sets", unit="sets", stop=1200, alert=2400, before=5200, now=3400), dict(label="Toilets out of order", unit="of 168", stop=20, alert=10, before=9, now=6)]}
 SPECS = {
     "stair": (STAIR, ALL),
     "stair, two steps": (stair(at("Today", 10), at("Next year", 12), by("New site", 5), by("Audits", -3)), ALL),
@@ -54,6 +58,16 @@ SPECS = {
     "range, on the limit": (of(RANGE, rows=[far("Recall", 5, 25, 38, highlight=True), far("Cyber", 25, 27, 30), far("Flood", 2, 9, 25)]), ALL),
     "profile": (PROFILE, ALL),
     "profile, in per cent": (of(PROFILE, unit="%", scale=[0, 100], limit={"value": 80, "label": "Pass from"}, rows=[at("Delivery", 99), at("Price", 80), at("Quality", 79, highlight=True), at("Safety", 81), at("Training", 12)]), ALL),
+    "profile, two kinds of blank": (of(PROFILE, unseen="to score", never="no stock there, so no count", rows=PROFILE["rows"][:4] + [at("Training", None), at("Stock", "–")]), ALL),
+    "range, tens": (WIDE, ALL),
+    "range, tens, with a limit": (of(WIDE, limit={"value": 5, "label": "We can carry"}), ALL),
+    "range, tens, a limit on a mark": (of(WIDE, limit={"value": 10, "label": "We can carry"}), ALL),
+    "signs": (SIGNS, ALL),
+    "signs, without a trail": (of(SIGNS, rows=[{k: v for k, v in q.items() if k != "before"} for q in SIGNS["rows"]]), ALL),
+    "signs, two, renamed": (of(SIGNS, names={"stop": "we close", "alert": "we call"}, since="in November", rows=SIGNS["rows"][:2]), ALL),
+    "signs, six": (of(SIGNS, rows=SIGNS["rows"] + [dict(label="Spare drivers", unit="people", stop=1, alert=3, before=4, now=2)]), ALL),
+    "signs, eight": (of(SIGNS, rows=SIGNS["rows"] + [dict(label="Spare drivers", unit="people", stop=1, alert=3, before=4, now=2), dict(label="Doors that jam", stop=12, alert=6, before=8, now=5), dict(label="Fuel", unit="%", stop=20, alert=35, before=70, now=64)]), PAPER),
+    "signs, far from both": (of(SIGNS, rows=SIGNS["rows"][:3] + [dict(label="Water", unit="%", stop=20, alert=30, before=40, now=58), dict(label="Beds", unit="sets", stop=100, alert=200, before=150, now=-60)]), ALL),
     "profile, two": (of(PROFILE, rows=PROFILE["rows"][:2]), ALL),
     "profile, twelve close to it": (of(PROFILE, rows=[at(f"Test {k}", v) for k, v in zip("ABCDEFGHIJKL", (20, 13, 12.5, 12, 11.9, 11.5, 11, 10.5, 10, 9, 4, 0))]), PAPER),
     "profile, long names": (of(PROFILE, unit="Points of twenty", limit={"value": 12, "label": "We accept from"}, rows=[at("Delivery to every site", 17), at("Traceability of each batch", 6, highlight=True)]), ALL),
@@ -77,6 +91,16 @@ def wrong():
     yield "a range out of order", of(RANGE, rows=[far("Recall", 8, 38, 36), far("Flood", 1, 3, 9)]), "write them in that order"
     yield "a range off the scale", of(RANGE, rows=[far("Recall", 8, 18, 46), far("Flood", 1, 3, 9)]), "or widen `scale`"
     yield "a limit off the scale", of(RANGE, limit={"value": 60, "label": "We can carry"}), "is off the scale"
+    yield "tens from zero", of(WIDE, scale=[0, 20]), "never reaches 0"
+    yield "tens for near values", of(WIDE, rows=WIDE["rows"][1:2] + WIDE["rows"][3:4]), "near enough for a plain scale"
+    yield "tens on a profile", of(PROFILE, scale=[1, 20], tens=True), "`tens` on a profile"
+    q = SIGNS["rows"]
+    yield "a stop that is the alert", of(SIGNS, rows=[dict(q[0], alert=2)] + q[1:]), "the stop and the alert are the same"
+    yield "a sign nobody watches", of(SIGNS, rows=[dict(q[1], now=40)] + q[2:]), "far on the safe side"
+    yield "a sign long past", of(SIGNS, rows=[dict(q[1], now=-40)] + q[2:]), "far past its stop"
+    yield "a sign without today", of(SIGNS, rows=[{k: v for k, v in q[1].items() if k != "now"}] + q[2:]), "`now: None` is not a number"
+    yield "a day for no dot", of(SIGNS, since="in May", rows=[{k: v for k, v in x.items() if k != "before"} for x in q]), "no row has a `before`"
+    yield "a profile with no score", of(PROFILE, rows=[at("Delivery", None), at("Price", None)]), "no row has a score"
     yield "a profile without a mark", {k: v for k, v in PROFILE.items() if k != "limit"}, "a profile without a mark to pass"
     yield "one row", of(PROFILE, rows=PROFILE["rows"][:1]), "1 rows, expected 2 to 12"
 

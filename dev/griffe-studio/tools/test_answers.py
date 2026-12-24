@@ -29,6 +29,9 @@ LIMIT = {"type": "bar", "unit": "days", "limit": {"value": 10, "label": "We acce
 PLAN = {"type": "bar", "unit": "days", "items": [it("Audits", 12, 9, highlight=True), it("Contracts", 10, 11), it("Training", 8, 8), it("Systems", 6, 10), it("Recalls", 3, 4)]}
 MONTHS = "January February March April May June July August September October November December".split()
 LINE = {"type": "line", "unit": "%", "limit": {"value": 55, "label": "We stop at"}, "items": [it(m, v, q) for m, v, q in zip(MONTHS, (30, 33, 31, 36, 39, 43, 46, 51), (30, 32, 34, 36, 38, 40, 42, 44))]}
+BLANKS = {"diagram": "levels", "levels": ["Severe", "High", "Watch", "Low"], "criteria": ["Icy ramp", "Fog", "Night landing", "Swell", "Worn lines"], "unseen": "to inspect", "never": "no evening boat, so no night landing",
+    "rows": [row("Hestry", ["Severe", "Watch", "High", "Severe", "Watch"], highlight="Swell"), row("Orlasund", ["High", "Severe", "High", "Watch", "Low"]), row("Marrowick", ["Watch", "High", "Watch", "High", None]),
+             row("Brae Lodd", ["Low", None, "–", "High", "Watch"]), row("Pennisk", ["Watch", "Watch", "Low", "Low", "High"]), row("Ixholm", [None, "Low", "–", "Low", "Low"])]}
 LEVELS = {"diagram": "levels", "levels": ["none", "partial", "good", "proven"], "criteria": ["Policy", "Training", "Testing", "Records"], "empty": "not reviewed yet",
           "rows": [row("Harbour", ["good", "none", "partial", "good"], highlight="Training"), row("Depot", ["proven", "partial", "none", "partial"]), row("Field", ["good", "good", "partial", "proven"]),
                    row("North", ["partial", None, "good", "good"]), row("South"), row("Office", ["proven", "good", "good", "proven"])]}
@@ -38,6 +41,8 @@ def job(label, start, end, state, **k): return dict(label=label, **{"from": star
 def lane(label, *work): return dict(label=label, work=list(work))
 MEASURE = {"diagram": "measure", "parts": ["Quality", "Delivery", "Cost", "Ethics"], "most": 10,
            "rows": [score("Field", 5, 8, 6, 3), score("Harbour", 9, 6, 4, 2), score("Depot", 4, 3, 9, 1, highlight="Cost"), score("North", 6, 4, 2, 2), score("South", 3, 5, 1, 4), score("Office", 2, 2, 3, None)]}
+PORTS = {"diagram": "measure", "parts": ["Critical", "Watch", "Low", "Not scored"], "absent": "Not scored", "rows": [score("Tarnsey", 9, 12, 14, 2, highlight="Critical"), score("Skarnwick", 3, 11, 19, 1), score("Brannoch Head", 2, 8, 16, 4),
+    score("Vennermouth", 1, 6, 15, 0), score("Little Fennet, Skerries", 1, 3, 5, 12), score("Corriesound", 0, 5, 13, 1)]}
 MEET = {"diagram": "span", "from": "2030-06", "to": "2034-12", "due": "applies", "lanes": [
     {"label": "Quiet Kettle Act", "from": "2030-06", "to": "2031-05", "done": 75, "due": "2031-06-01"}, {"label": "Stove Door Rule", "from": "2031-09", "to": "2032-04", "due": "2032-01-01"},
     {"label": "Clear Enamel Order", "from": "2030-10", "to": "2032-02", "done": 30, "due": "2032-06-01"}, {"label": "Repair Label", "from": "2031-06", "to": "2032-03", "due": "2032-09-01", "slip": "2033-09-01"},
@@ -93,9 +98,14 @@ SPECS = {   # name: (spec, the formats that must draw it on a page of its own)
     "levels": (LEVELS, ALL),
     "levels, least": (of(LEVELS, levels=["no", "partly", "yes"], criteria=["Policy", "Training"], rows=[row("Harbour", ["yes", "no"]), row("Depot", ["partly", "yes"])]), ALL),
     "levels, one criterion": (of(LEVELS, criteria=["Policy"], rows=[row("Harbour", ["good"]), row("Depot", ["partial"]), row("Field", ["none"], highlight="Policy")]), ALL),
+    "levels, two kinds of blank": (BLANKS, "a4 letter"),
+    "levels, two kinds of blank, four": (of(BLANKS, criteria=["Ice", "Fog", "Night", "Swell"], rows=[dict(q, levels=q["levels"][:4]) for q in BLANKS["rows"]]), ALL),
     "levels, eight rows": (of(LEVELS, rows=LEVELS["rows"] + MORE[:2]), ALL),
     "levels, twelve by six": (of(LEVELS, criteria=LEVELS["criteria"] + ["Audit", "Backup"], rows=[dict(r, **({"levels": r["levels"] + ["good", "none"]} if r.get("levels") else {})) for r in LEVELS["rows"] + MORE]), "a4 letter"),
     "measure": (MEASURE, ALL),
+    "measure, six by four": (PORTS, "a4 letter s169"),
+    "measure, six by four, of forty": (of(MEASURE, rows=[dict(q, label=l) for q, l in zip(MEASURE["rows"], ("Tarnsey", "Skarnwick", "Brannoch Head", "Vennermouth", "Little Fennet", "Corriesound"))]), "a4 letter s169"),
+    "measure, two kinds of blank": (of(MEASURE, most=None, never="no quay there, so no delivery", unseen="to score", rows=[dict(score("Field", 5, 8, 6, 3)), dict(label="Harbour", values=[9, "–", 4, 2], total=15), score("Depot", 4, 3, None, 1), score("Office", 2, 2, 3, 6)]), PAPER),
     "measure, two by two": (of(MEASURE, parts=["Quality", "Cost"], most=None, rows=[score("Field", 5, 6), score("Harbour", 9, 4)]), ALL),
     "measure, twelve rows": (of(MEASURE, rows=MEASURE["rows"] + [score(x, 3, 4, 5, k) for k, x in enumerate(("Quay", "Mill", "Tower", "Garage", "Annex", "Archive"))]), "a4 letter"),
     "measure, large numbers": (of(MEASURE, most=None, parts=["Wages", "Rent", "Energy"], rows=[score("Harbour", 1250, 480, 310), score("Depot", 980, 720, 205), score("Field", 610, None, 90)]), ALL),
@@ -151,6 +161,9 @@ def wrong():
     yield "thirteen rows", of(v, rows=r + MORE + MORE[:1]), "one table per subject"
     yield "a row too short", of(v, rows=[row("Harbour", ["good"])] + r[1:]), "one per criterion"
     yield "an unknown level", of(v, rows=[row("Harbour", ["good", "fair", "good", "good"])] + r[1:]), "“fair” is not one of the levels"
+    yield "a dash that is not explained", {k: q for k, q in BLANKS.items() if k != "never"}, "the page must say why"
+    yield "a reason without its dash", of(v, never="no evening boat"), "there is none"
+    yield "a part that is not one", of(MEASURE, absent="Speed"), "is not one of the parts"
     yield "an accent on nothing", of(v, rows=[row("Harbour", ["good", None, "good", "good"], highlight="Training")] + r[1:]), "names no level to show"
     yield "two accents", of(v, rows=[r[0], dict(r[1], highlight="Policy")]), "more than one highlighted"
     m, t = MEASURE, SPAN

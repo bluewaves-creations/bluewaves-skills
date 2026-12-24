@@ -206,10 +206,14 @@ every place, brand, the harness and the jury (C108), its guide in the same commi
 - [x] 16.3 A brief's confidentiality, true messages, lines run over, small things (C111, C113, C114).
 ### Batch 17 — what the page must not hide (C100, C101, C102, C103, C104)
 - [x] 17.1 A date to meet on Span.
-- [ ] 17.2 The broken line on Line and Calls. 17.3 A limit at one point.
-- [ ] 17.4 Two kinds of blank; Measure at 6 by 4 on a slide.
+- [x] 17.2 The broken line on Line and Calls.
+- [x] 17.3 A limit at one point.
+- [x] 17.4 Two kinds of blank; Measure at 6 by 4 on a slide.
 ### Batch 18 — new drawings, the guide, the samples (C105, C106, C107, C108)
-- [ ] 18.1 Signs. 18.2 The wide Range. 18.3 The guide. 18.4 The 26 samples redrawn, the whole QA.
+- [x] 18.1 Signs.
+- [x] 18.2 The wide Range.
+- [x] 18.3 The guide.
+- [ ] 18.4 The 26 samples redrawn, the whole QA.
 
 ## Gaps
 - Pocket, 2026-12-24: with four or more footnotes on a page, the engine (Typst) may set the last one at the

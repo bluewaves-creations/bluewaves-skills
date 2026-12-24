@@ -321,6 +321,18 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
     - { label: Data entry, now: 4, target: 2 }
   ```
 
+  A drift also looks ahead: today, a first step, and the target after it. `names` says so.
+
+  ```yaml
+  diagram: drift
+  scale: [1, 16]
+  names: { before: today, now: in June, target: next year }
+  risks:
+    - { label: Sole source, before: 16, now: 9, target: 4, highlight: true }
+    - { label: Late audits, before: 12, now: 8, target: 6 }
+    - { label: Port strike, before: 8, now: 6 }              # one step, and no second one planned
+  ```
+
   ```yaml
   diagram: ledger            # ranked, one column an area: 12 risks at most, 10 on a slide
   areas: [Decide, Act]       # 2 to 4, from the most urgent
@@ -339,24 +351,28 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   diagram: levels
   levels: [none, partial, good, proven]    # your words, from the weakest: 3 to 5 (quote a bare "yes" or "no")
   criteria: [Policy, Training, Testing]    # 1 to 6, 4 on a slide
+  unseen: to inspect                       # optional: the words of a cell nobody has looked at (“no data” without it)
   empty: not reviewed yet                  # optional: what a row with nothing says
+  never: no evening boat, so no night landing    # why a “–” stands in the table, said once under it
   rows:                                    # 2 to 12, 8 on a slide
     - { label: Harbour, levels: [good, none, partial], highlight: Training }   # the one cell that matters
-    - { label: North, levels: [partial, null, good] }                          # null prints “– no data”, never a zero
+    - { label: North, levels: [partial, null, good] }                          # null: nobody has looked. An open dot and its words
+    - { label: Quay, levels: [good, –, partial] }                              # –: it cannot happen there
     - { label: South }                                                         # nothing known: said once
   ```
 
-  Cells that hold sentences or figures are a table, not levels.
+  The two blanks are never one for the other, nor either for a level. `null`, `–`, `unseen` and `never` are written the same way in a `measure` and a `profile`. Cells that hold sentences or figures are a table, not levels.
 - **Parts of a total, and work in time,** are two more forms. A `measure` answers *where do the points come from*: parts side by side, each from its own zero, never stacked. A `span` answers *what happens when, and is it ready*: a heavy stroke is not ready, a thin one is ready or done, and the word says it too.
 
   ```yaml
   diagram: measure
   parts: [Quality, Delivery, Cost]         # 2 to 4
   most: 10                                 # optional: the most a part can hold, prints “19 of 30”
+  # absent: Not scored                     # optional: the part that counts what has no answer, drawn as a thin line, never a bar
   rows:                                    # 2 to 12, 6 on a slide (4 when a name takes two lines); Griffe checks that the parts add up to the total
     - { label: Field, values: [5, 8, 6], total: 19 }
     - { label: Depot, values: [4, 3, 9], total: 16, highlight: Cost }
-    - { label: Office, values: [2, 3, null], total: 5 }   # null prints “– not scored”, never a zero
+    - { label: Office, values: [2, 3, null], total: 5 }   # null: an open dot, “not scored”, never a zero
   ```
 
   ```yaml
@@ -484,6 +500,16 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   ```
 
   ```yaml
+  diagram: range             # values far apart: each mark is ten times the last, and the drawing says so
+  unit: Million crowns a year
+  scale: [0.1, 20]           # above zero; refused when a plain scale would do
+  tens: true
+  rows:
+    - { label: Kettles recalled, low: 0.4, likely: 3, high: 14 }
+    - { label: Low Quay floods, low: 0.1, likely: 0.9, high: 6.5, highlight: true }
+  ```
+
+  ```yaml
   diagram: profile           # one score a row, against the mark to pass
   unit: Points
   scale: [0, 20]
@@ -494,6 +520,28 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   ```
 
   The rows keep your order. A level over time marks its last date: when the title names another one, give that one `highlight: true`. The strengths and the scores are yours; Griffe never computes one.
+- **Are we still safe** is `signs`: indicators in different units on one drawing, each between its own stop and its own alert, which stand on the same two rules. The safe side is always on the right.
+
+  ```yaml
+  diagram: signs             # 2 to 8 rows, 6 on a slide
+  since: a week ago          # optional: what the open dot is
+  rows:
+    - { label: Conductors per train, unit: people, stop: 2, alert: 2.4, before: 2.8, now: 1.9, highlight: true }
+    - { label: Coldest cabin, unit: degrees, stop: 12, alert: 16, before: 20, now: 18 }
+    - { label: Toilets out of order, unit: of 168, stop: 20, alert: 10, before: 9, now: 6 }   # a low value is good: its stop is above its alert
+  ```
+
+  `before` is optional, `names: { stop: we close, alert: we call }` renames the two rules. The limits are yours; a sign far on the safe side of its alert is refused, because nobody has to watch it.
+- **Drawings known by other names.** Griffe answers the question behind each with a form it has:
+
+  | You are asked for | Write | What it says |
+  |---|---|---|
+  | A funnel | `stair`, each loss a step down | what is lost at each step, and what is left |
+  | Ranked causes, a Pareto | a `bar` chart, ranked, one bar highlighted | which cause weighs most |
+  | A supplier map | `terrain` for where they stand, `drift` for who moved | who to see first |
+  | A dashboard of dials or lights | `signs` | which sign is near its stop |
+  | A bow-tie | `levels`, one row an ending, one column a barrier | which barrier is missing where |
+  | A heat map | `terrain` for risks, `levels` for things rated | where to act |
 - **Alt text** describes what the image shows, for a reader who cannot see it: what is in the picture, or what the chart says. It is required with every image, at least three words.
 - **Resolution** is checked at build: a photograph must keep enough pixels for its printed size.
 
