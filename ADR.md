@@ -529,3 +529,23 @@ trigger set, Sonnet 17/20 to 20/20, held out 6/6 on both models).
   it; "load it before searching or reading a bucket's files yourself" did: tuning 20/20 on
   both models, held out 6/6, C72's boundary set still 16/16
   (dev/fusion/fusion-librarian/evals/results/README.md).
+
+## 2026-12-24 — griffe-studio 27.3.0, what the design jury changed and what it did not [C108]
+
+An independent reader judged 67 pages, the 26 samples in every format. Changed in Griffe:
+years on strata at their true distance; an owner's line clear of a second owner's; a trail from
+beyond Signs ends on a point; a date that may slip is a broken line; a scale that starts inside a
+year does not call itself that year; an area of a map without a risk says its name; the accent dot
+of a map is larger, so that it holds in grey; a column of scores with one word in it stays right.
+
+- **On a Profile a missing score is words, without the open dot of C103.** On a scale an open dot
+  reads as a value: it stood on the best score. C103's own test, "neither looks like a level",
+  decides. Levels and Measure, which are tables, keep the dot.
+- **The limit at a point keeps its words at the head of its rule** (jury: beside the 5% tick).
+  Between two close lines there is no room for words at the tick in any format; the approved
+  study drew it so.
+- **Slides hang from one line**, also under a heading of two lines. Rejected: centring short
+  drawings, which makes the page step from one slide to the next.
+- **A map's red score turns to ink where the accent cannot be read on its grey** (jury: no accent
+  on that map). Contrast comes first; the name's weight says it.
+- **Work on a Span keeps its words over its stroke**, as released in 27.2.0.

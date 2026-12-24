@@ -361,7 +361,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
     - { label: South }                                                         # nothing known: said once
   ```
 
-  The two blanks are never one for the other, nor either for a level. `null`, `–`, `unseen` and `never` are written the same way in a `measure` and a `profile`. Cells that hold sentences or figures are a table, not levels.
+  The two blanks are never one for the other, nor either for a level. `null`, `–`, `unseen` and `never` are written the same way in a `measure` and a `profile`; a profile says it in words alone, for on a scale an open dot would read as a score. Cells that hold sentences or figures are a table, not levels.
 - **Parts of a total, and work in time,** are two more forms. A `measure` answers *where do the points come from*: parts side by side, each from its own zero, never stacked. A `span` answers *what happens when, and is it ready*: a heavy stroke is not ready, a thin one is ready or done, and the word says it too.
 
   ```yaml
@@ -482,7 +482,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
 
   ```yaml
   diagram: strata            # 2 to 10 themes, 6 on a slide, over 3 to 8 periods
-  periods: [2024, 2025, 2026, 2027]
+  periods: [2024, 2025, 2026, 2027]        # years stand at their true distance: [2026, 2029, 2036] opens three years, then seven
   levels: [faint, present, strong, dominant]                  # your four words, from the weakest
   themes:                                                     # a strength from 1 to 4 a period
     - { label: Supply, strength: [1, 2, 3, 4] }

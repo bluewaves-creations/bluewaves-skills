@@ -199,7 +199,7 @@ every place, brand, the harness and the jury (C108), its guide in the same commi
 ### Batch 15 — the risk map (C96, C109, C98)
 - [x] 15.1 Equal cells; names inside, beside or under; axes named; the list measured as words.
       Files: S/core/risk.py, S/core/pen.py, dev drawings.py, test_risk.py. Done: test_risk.py green.
-- [ ] 15.2 Its cases in every brand (green in 4, 24 December); the jury (C108). Done: no must left.
+- [x] 15.2 Its cases in every brand (green in 4, 24 December); the jury (C108; ADR, 24 December). Done: no must left.
 ### Batch 16 — names and refusals (C97, C99, C112, C113, C110)
 - [x] 16.1 A name measured, not counted, and refusals that say what fits, in every drawing (C97, C99).
 - [x] 16.2 Ledger's control, Calls' first and dropped fields (C112, C110).
@@ -213,7 +213,7 @@ every place, brand, the harness and the jury (C108), its guide in the same commi
 - [x] 18.1 Signs.
 - [x] 18.2 The wide Range.
 - [x] 18.3 The guide.
-- [ ] 18.4 The 26 samples redrawn, the whole QA.
+- [x] 18.4 The 26 samples redrawn, the whole QA.
 
 ## Gaps
 - Pocket, 2026-12-24: with four or more footnotes on a page, the engine (Typst) may set the last one at the

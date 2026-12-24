@@ -153,7 +153,7 @@ def due(spec, p):
         stops = sorted({r["x1"], r["x2"], upto, *([xd] if r["late"] else [])})
         for u, v in zip(stops, stops[1:]): p.line(u, y, v, y, w1 * 1.5 if v <= upto + 0.01 else heavy, p.accent if r["late"] and u >= xd - 0.01 else p.fg)
         if xd: p.line(xd, y - tick, xd, y + tick, 2 * w1)
-        if r["s"]: xs = X(r["s"]); p.line(xd, y, xs, y, w1); p.line(xs, y - tick, xs, y + tick, w1)
+        if r["s"]: xs = X(r["s"]); p.broken([(xd + w1, y), (xs, y)], w1); p.line(xs, y - tick, xs, y + tick, w1)
         if r["says"]: p.text(r["tx"], base, r["says"], p.accent_text if r["late"] else p.muted, strong=r["late"])
         if at and (r["says"] and r["tx"] - 0.4 * z < at < r["tx"] + r["wd"] + 0.4 * z or xd and abs(xd - at) < 0.3 * z): cuts.append((y - 0.75 * z, y + 0.75 * z))
         if over and at and at < p.width(r["l"]["label"], strong=r["late"]) + 0.4 * z: cuts.append((base - drop - 1.1 * z, base - drop + 0.4 * z))
@@ -171,7 +171,7 @@ def marks(a, b, lang, wide):
     """the names on the scale: (day, words, strong): its first day, years, and months as close as their names allow"""
     months = words.MONTHS.get(str(lang).split("-")[0], words.MONTHS["en"]).split(); days = (b - a).days
     for every in (1, 2, 3, 6, 12, 24, 60, 120):
-        got = [(a, str(a.year), True)]; y, m = a.year + a.month // 12, a.month % 12 + 1
+        got = [(a, str(a.year) if a.month == 1 else f"{months[a.month - 1]} {a.year}", True)]; y, m = a.year + a.month // 12, a.month % 12 + 1
         while (d := dt.date(y, m, 1)) <= b:
             if every <= 12 and (m - 1) % every == 0 or every > 12 and m == 1 and y % (every // 12) == 0: got.append((d, str(y) if m == 1 else months[m - 1], m == 1))
             y, m = y + m // 12, m % 12 + 1

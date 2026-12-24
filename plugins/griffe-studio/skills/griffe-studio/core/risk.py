@@ -28,7 +28,7 @@ scores the author's numbers: Griffe checks that they agree and never computes on
     risks:
       - { label: Sole source, score: 16, area: Decide, change: 7, owner: Buying, control: weak, highlight: true }
 """
-import math, os, re, sys
+import itertools, math, os, re, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
 from words import count
 import scale, charts, words, brand as brands
@@ -307,7 +307,12 @@ def beside(p, xs, ys, areas, grid, held, tone, named):
         m = len(rs); across = 3 if m <= 6 else 4; r = min(0.1 * min(cw, ch * 1.15), 0.4 * z) * (1 if m <= 6 else 0.72); by = 3.1 * r; rows = math.ceil(m / across)
         for k, x in enumerate(sorted(rs, key=lambda x: not x.get("highlight"))):
             q, c = divmod(k, across); inrow = min(across, m - q * across)
-            p.dot((X[i] + X[i + 1]) / 2 + (c - (inrow - 1) / 2) * by, (Y[j] + Y[j + 1]) / 2 + (q - (rows - 1) / 2) * by, r, p.accent if x.get("highlight") else p.bg if tone[grid[j][i][1]] == p.fg else p.fg)
+            p.dot((X[i] + X[i + 1]) / 2 + (c - (inrow - 1) / 2) * by, (Y[j] + Y[j + 1]) / 2 + (q - (rows - 1) / 2) * by, 1.3 * r if x.get("highlight") else r, p.accent if x.get("highlight") else p.bg if tone[grid[j][i][1]] == p.fg else p.fg)
+    for a in areas:   # an area without a risk is not in the list: it says its name in itself, where it has the room
+        if any(grid[j][i][1] == a for j, i in held): continue
+        runs = [(sum(1 for _ in itertools.takewhile(lambda q: grid[j][q][1] == a, range(i, 4))), -j, -i) for j in range(4) for i in range(4) if grid[j][i][1] == a]
+        if runs and p.width(a, zl) + 0.9 * zl <= max(runs)[0] * cw:
+            m, j, i = max(runs); p.text(X[-i] + 0.45 * zl, (Y[-j] + Y[-j + 1]) / 2 + CAP * zl / 2, a, p.bg if tone[a] == p.fg else p.fg, size=zl)
     foot = Y[4] + (CAP + 0.62) * zl; axis(p, 0, foot, named[0], False, zl); axis(p, mw, foot, named[1], True, zl, end=True)
     before = p.inked; top = foot + FOOT * zl + 1.4 * z if phone else 0; y = top + head; told = None
     for j, i in order:

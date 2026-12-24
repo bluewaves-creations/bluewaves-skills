@@ -58,6 +58,8 @@ def run():
     for text, want in UNITS.items():
         got = build.units(text).replace("\u00a0", "~")
         if got != want: fails.append(f"“{text}” is held as “{got}”, wanted “{want}”")
+    for column, want in ((["9", "8", "new", "4", "12", "6"], True), (["9", "new", "gone"], False), (["9", "8", "7", "6", "5", "4 or 5"], False)):
+        if build.figures(column, build.NUMERIC) != want: fails.append(f"the column {column} is {'not ' * want}held as figures")
     if document.words("Qui décide ? Une personne : elle") != 5: fails.append("a mark standing alone is counted as a word")
     print("\n".join(fails) if fails else f"ok: {n} openings, each field on its page or refused; one fault said once; lines run on counted; units held")
     return 1 if fails else 0

@@ -226,73 +226,73 @@ the author renaming things to please the tool. Measured on 27.2.0: 25 of the 26 
 at least one format, most after shortening names; both risk maps were refused on a slide.
 
 First, what stops a real page:
-- [ ] C96. **Terrain on a slide: the names beside the map.** On s169 the map holds one dot a
+- [x] C96. **Terrain on a slide: the names beside the map.** On s169 the map holds one dot a
       risk, in its cell, on the charcoal areas of C76; beside it stands the list, each name whole
       on one line, ranked by score and then as the map is read, its score once a cell and its
       area once an area. The highlighted risk is the accent in both. 10 risks. No number to look
       up, no legend. Paper and Pocket keep the names in the cells while they fit (C109). (Amends C75 on a slide: "each
       by its name in its cell".) The list is measured as words, the map as a drawing (W9).
-- [ ] C109. **Every cell the same size.** In a map or a matrix all cells have one width and one
+- [x] C109. **Every cell the same size.** In a map or a matrix all cells have one width and one
       height, in every format, whatever they hold: no row grows and none closes up. On paper and
       Pocket the scores and the areas' names are set smaller than the risks' names; on a slide,
       where nothing is read below 20 pt, the map prints no score, the list does. When the fullest
       cell cannot hold its names at that size, the names go beside the map, or under it on Pocket,
       as in C96. (Amends C75: "a row grows when a cell holds more than one".)
-- [ ] C97. **A name is measured, not counted.** In every drawing the four-word limit on a name
+- [x] C97. **A name is measured, not counted.** In every drawing the four-word limit on a name
       becomes the room it has in its place, in the brand's own typeface: a five-word name that
       fits is accepted. How many risks, rows or steps a drawing takes does not change.
-- [ ] C98. **Which axis is which.** Terrain names its two axes, "Likelihood →" and "Impact ↑" in
+- [x] C98. **Which axis is which.** Terrain names its two axes, "Likelihood →" and "Impact ↑" in
       the document's language, or the author's own words, in every format.
-- [ ] C99. **A refusal says what fits.** Terrain, Drift and Ledger say how many risks the place
+- [x] C99. **A refusal says what fits.** Terrain, Drift and Ledger say how many risks the place
       holds, or about how many letters a name may have there; so do the drawings of C82 to C89.
 
 Then, what the page must not hide:
-- [ ] C100. **A date to meet.** Work on a Span may carry the day it must be ready for: a tick of
+- [x] C100. **A date to meet.** Work on a Span may carry the day it must be ready for: a tick of
       its own at that day. Work that runs past it is the accent from that day to its end, and says
       by how long. A date that may slip has a second, thinner tick. The done part of a piece of
       work is thin, the rest heavy (C85). 6 lanes hold on a slide.
-- [ ] C101. **What has not happened is a broken line.** One sign for it everywhere. A line chart
+- [x] C101. **What has not happened is a broken line.** One sign for it everywhere. A line chart
       takes values its author expects: a broken line from the last actual to its end, which says
       its value and its assumption; the plan runs on. On Calls, a call made only on a condition is
       reached by a broken line and says the condition; a role may name its stand-in. Griffe never
       extends a series by itself.
-- [ ] C102. **A limit at one point.** A line chart on a numeric scale takes a limit that holds at
+- [x] C102. **A limit at one point.** A line chart on a numeric scale takes a limit that holds at
       one value ("above 25 million, we accept 5 %"): a rule at that value, a tick at the limit, and
       what each line reads there. The points stand at their true distances.
-- [ ] C103. **Two kinds of blank.** On Levels, "to inspect" (nobody has looked) is written with an
+- [x] C103. **Two kinds of blank.** On Levels, "to inspect" (nobody has looked) is written with an
       open dot; "–" says it cannot happen there, and one line under the table says why. Neither
       looks like a level. Measure and Profile write what is missing the same way.
-- [ ] C104. **Measure on a slide holds 6 rows by 4 parts:** each figure stands before its bar, on
+- [x] C104. **Measure on a slide holds 6 rows by 4 parts:** each figure stands before its bar, on
       one line, and an absent answer ("not scored") is a thin line, never a bar.
 
 New:
-- [ ] C105. **Signs against two lines.** Indicators in different units on one drawing: every row
+- [x] C105. **Signs against two lines.** Indicators in different units on one drawing: every row
       stands between the same two rules, its stop and its alert, with the safe side always on the
       right, whether a high or a low value is good. An open dot for a week ago (or the date the
       author names), a full dot for today, today's value in its own unit. A trail from beyond the
       drawing has no open dot. 6 rows on a slide, 8 on paper and Pocket.
-- [ ] C106. **A very wide range.** A Range may ask for a scale where each mark is ten times the
+- [x] C106. **A very wide range.** A Range may ask for a scale where each mark is ten times the
       last; the drawing says so in words. Refused when the values do not need it, or reach zero.
 
 From six rooms' real pages, added 2026-12-24 on the owner's yes (for R-2026-12-24-3); each fault is
 reproduced before it is fixed:
-- [ ] C110. **Calls says who is first, and drops nothing.** "Calls first" stands beside the role the
+- [x] C110. **Calls says who is first, and drops nothing.** "Calls first" stands beside the role the
       author marked first, or beside the root when none is marked, never beside both. A `within` or
       `by` on the root is printed, or refused with what to do; never dropped in silence.
-- [ ] C111. **A brief prints its confidentiality.** What the author writes there is on the page in
+- [x] C111. **A brief prints its confidentiality.** What the author writes there is on the page in
       every format a brief takes. A field a template cannot print is refused, not accepted.
-- [ ] C112. **A control nobody assessed says so.** A Ledger tells a control that was not assessed
+- [x] C112. **A control nobody assessed says so.** A Ledger tells a control that was not assessed
       from one that is good, in words, and stays quiet where all is well. (With C103.)
-- [ ] C113. **Messages that are true.** A colon in `lead` gives the YAML fault alone, not "missing
+- [x] C113. **Messages that are true.** A colon in `lead` gives the YAML fault alone, not "missing
       `variant`". A brief that runs onto a further page says by how many lines.
-- [ ] C114. **Small things a reader trips on.** A number or a range stays with its unit at a line's
+- [x] C114. **Small things a reader trips on.** A number or a range stays with its unit at a line's
       end; a French ":" or "?" standing alone is not counted as a word; Levels takes one criterion;
       the guide says what a Path becomes in A4's text column, or the drawing does what the guide says.
 
 For all of it:
-- [ ] C107. **The guide** also shows a Drift from today to a target, with a second step later;
+- [x] C107. **The guide** also shows a Drift from today to a target, with a second step later;
       and says which drawing answers a funnel (Stair), ranked causes and a supplier map.
-- [ ] C108. **Every place, the harness, the jury, and the samples.** C95 holds for each drawing
+- [x] C108. **Every place, the harness, the jury, and the samples.** C95 holds for each drawing
       above. The 26 samples are drawn again: each says its one sentence, or the spec says why not.
       They stay out of this repo; the cases that enter it are written anew.
 

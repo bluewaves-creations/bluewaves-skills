@@ -116,10 +116,10 @@ def draw(spec, p, air):
     if step < (1.4 + 1.15 * deep) * z: raise Refused(f"{n} rows are too tight on {p.fmt} → keep {max(2, int((p.room - head - more) / (1.4 * z) - 1.3))}, or leave out the source line if there is one")
     Y = lambda k: head + k * step; fy = Y(n - 1) + 0.36 * z + 1.3 * step; cuts = []; put = []
     for k, r in enumerate(rows):   # what the limit's rule breaks round: a dot on it, a word across it
-        if r not in scored:
+        if r not in scored:   # words alone: on a scale an open dot would read as a score
             put.append(X(lo) - 0.24 * z)
-            if r["value"] is None and put[-1] + p.dotted + p.width(blank) > p.W: raise Refused(f"“{blank}” has no room on {p.fmt} → shorten `unseen`")
-            if put[-1] + (p.dotted + p.width(blank) if r["value"] is None else z) + 0.35 * z > X(lim["value"]): cuts.append((Y(k) - R - 0.35 * z, Y(k) + R + 0.35 * z))
+            if r["value"] is None and put[-1] + p.width(blank) > p.W: raise Refused(f"“{blank}” has no room on {p.fmt} → shorten `unseen`")
+            if put[-1] + (p.width(blank) if r["value"] is None else z) + 0.35 * z > X(lim["value"]): cuts.append((Y(k) - R - 0.35 * z, Y(k) + R + 0.35 * z))
             continue
         at = X(r["likely"]) if kind == "range" else D(r["value"]); spans = [(at - R, at + R)] if kind == "range" or r["value"] == lim["value"] else []
         if kind == "profile":
@@ -142,7 +142,7 @@ def draw(spec, p, air):
         y = Y(k); h = hot(r); c = p.accent if h else p.fg
         for j, l in enumerate(said[k]): p.text(0, y + 0.36 * z + (j - (len(said[k]) - 1) / 2) * lead, l, strong=h)
         if kind == "range": p.line(X(r["low"]), y, X(r["high"]), y, (2.0 if p.slide else 1.0) * (1.6 if h else 1), c); p.dot(X(r["likely"]), y, R, c)
-        elif r not in scored: p.unseen(put[k], y + 0.36 * z, [blank]) if r["value"] is None else p.text(put[k], y + 0.36 * z, "–", p.muted)
+        elif r not in scored: p.text(put[k], y + 0.36 * z, blank, p.muted) if r["value"] is None else p.text(put[k], y + 0.36 * z, "–", p.muted)
         else: p.dot(D(r["value"]), y, R, c); p.text(put[k], y + 0.36 * z, val(r["value"]), p.accent_text if h else p.fg, strong=h)
     p.text(0, fy, unit, p.muted) if unit else None; mid = None
     if lim:

@@ -89,7 +89,9 @@ def draw(rows, spec, p, over, air):
         p.text(0, base, r["label"], strong=h); p.text(p.W, base, t, p.accent_text if h else p.fg, "end", strong=h)
         if r.get("before") is not None:
             q = place(r, r["before"]); inside = lo <= q <= hi; p.line(X(min(max(q, lo), hi)), y, X(u), y, 1.6 * w, c)
-            if inside and abs(X(q) - X(u)) > 0.5 * R: p.ring(X(q), y, 0.8 * R, c, 1.4 * w)   # a trail from beyond the drawing has no open dot
+            if inside and abs(X(q) - X(u)) > 0.5 * R: p.ring(X(q), y, 0.8 * R, c, 1.4 * w)
+            if not inside:   # a trail from beyond the drawing has no open dot: a point says that it runs on
+                e_, s_ = X(min(max(q, lo), hi)), 0.28 * z * (1 if q > hi else -1); p.line(e_ - s_, y - abs(s_), e_, y, 1.6 * w, c); p.line(e_ - s_, y + abs(s_), e_, y, 1.6 * w, c)
         p.dot(X(u), y, R, c)
     p.text(p.W if over else x1, fy, safe, p.muted, "end")
     if trail:   # said in words once, never a key

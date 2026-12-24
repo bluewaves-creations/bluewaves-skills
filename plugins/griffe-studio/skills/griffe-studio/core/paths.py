@@ -34,7 +34,7 @@
 An act written on two neighbouring branches is drawn once, where they meet. On Pocket and in narrow places a path is
 numbered steps that say where to go next, and the three others are read from top to bottom.
 """
-import itertools, os, sys
+import itertools, os, re, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
 from words import count
 import charts
@@ -267,7 +267,11 @@ def _note(p, r, root, marked=False):
 
 def _notes(p, t, width, most):
     """a note's lines: each thing it says starts one"""
-    return [l for part in t.split("\n") if part for l in _lines(p, part, width, most=most)]
+    def lines(part):   # a proper name stays on one line where it fits one
+        tied = re.sub(r"^(\w{1,3}) (?=[A-ZÀ-Ý])|\b([A-ZÀ-Ý][\w’'-]*) (?=[A-ZÀ-Ý])", lambda m: m[0][:-1] + "\u00a0", part)
+        try: return _lines(p, tied, width, most=most)
+        except Refused: return _lines(p, part, width, most=most)
+    return [l for part in t.split("\n") if part for l in lines(part)]
 
 
 def _flow(p, air, nodes, kids, second=(), maybe=()):
@@ -304,7 +308,8 @@ def _flow(p, air, nodes, kids, second=(), maybe=()):
     for k in nodes:
         cs = kids.get(k) or []
         if cs:
-            s = min(X(c) for c in cs) - 1.5 * z
+            shared = any({c for o, c in second if o == a} == set(cs) for a, _ in second)
+            s = min(X(c) for c in cs) - (2.5 if len(cs) > 1 and not shared and any(b in cs and b not in meet for _, b in second) else 1.5) * z   # clear of a second owner's line, or the two read as one
             segs.append((k, tips(k), y[k], s, y[k], None))
             if len(cs) > 1: segs.append((k, s, y[k], s, max(y[c] - meet.get(c, 0) for c in cs), None))
             segs += [(k, s, y[c] - meet.get(c, 0), X(c) - 0.65 * z, y[c] - meet.get(c, 0), c) for c in cs]
@@ -335,7 +340,7 @@ def _flow(p, air, nodes, kids, second=(), maybe=()):
             else: whole.append([a, b])
         for a, b in whole: p.line(*((at_, a - w / 2, at_, b + w / 2) if up_ else (a, at_, b, at_)), w)
     for k, (_, _, hot) in nodes.items():
-        p.dot(X(k) + R, y[k], 1.2 * R if hot else R, p.accent if hot else p.fg); low = max(low, _set(p, X(k) + tx, y[k], name[k], note[k], strong=hot))
+        p.dot(X(k) + R, y[k], R, p.accent if hot else p.fg); low = max(low, _set(p, X(k) + tx, y[k], name[k], note[k], strong=hot))
     if p.slot == "full" and len(set(y.values())) < 3: low = max(low, min(p.room, p.inked / (0.157 * p.W)))   # one row of names is a line of text: the white under it is its own
     return p.svg(low)
 

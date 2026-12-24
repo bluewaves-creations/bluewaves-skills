@@ -105,5 +105,17 @@ def wrong():
     yield "one row", of(PROFILE, rows=PROFILE["rows"][:1]), "1 rows, expected 2 to 12"
 
 
+def true_time():
+    """years on strata stand at their true distance; periods that are not years are steps of one length"""
+    import re, diagrams
+    out = []
+    for ps, want in (([2026, 2029, 2036], 0.3), (["Then", "Now", "Next"], 0.5)):
+        svg = diagrams.render(of(STRATA, periods=ps, themes=[theme("Supply", 1, 2, 3), theme("Heat", 2, 3, 4)]), "neutral", "a4", "full")
+        x = sorted({float(a) for a, _, b, _ in re.findall(r'<line x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)"', svg) if a == b})
+        if len(x) != 3 or abs((x[1] - x[0]) / (x[2] - x[0]) - want) > 0.01: out.append(f"strata, {ps}: ticks at {x}, the second expected at {want:.0%}")
+    print("\n".join(out) or "ok: years stand at their true distance")
+    return bool(out)
+
+
 if __name__ == "__main__":
-    sys.exit(main(SPECS, wrong, PAGES))
+    sys.exit(main(SPECS, wrong, PAGES) or true_time())

@@ -56,11 +56,14 @@ def draw(spec, p, air):
     end = max(p.width(x, strong=True) for x in ls) + 0.7 * z; most = p.W * (0.34 if p.fmt == "pocket" else 0.3); hot = lambda t: bool(t.get("highlight"))
     said = [charts.wrap(str(t["label"]), most, z, p.mb if hot(t) else p.m) for t in ts]
     if max(map(len, said)) > 3: raise Refused(p.longest([(t["label"], hot(t)) for t in ts], most, lines=2.6))
+    # years stand at their true distance; other periods are steps of one length
+    true = all(isinstance(x, int) and not isinstance(x, bool) for x in spec["periods"]) and all(a < b for a, b in zip(spec["periods"], spec["periods"][1:]))
+    share = [(x - spec["periods"][0]) / (spec["periods"][-1] - spec["periods"][0]) for x in spec["periods"]] if true else [k / (n - 1) for k in range(n)]
     def place(notes):
         x0 = p.column(max(p.width(l, strong=hot(t) and l not in q) for t, s, q in zip(ts, said, notes) for l in s + q) + (0.3 * z if p.fmt == "pocket" else 0), 2 if p.slide else 1)
         right = p.W - end
         if p.slide: right = int((right + 0.7 * z) / p.pitch) * p.pitch - 0.7 * z   # the words at the end stand on a column
-        return x0, right, lambda k: x0 + k * (right - x0) / (n - 1)
+        return x0, right, lambda k: x0 + share[k] * (right - x0)
     notes = [[] for _ in ts]; before = [None] * len(ts); after = [None] * len(ts); x0, right, X = place(notes)
     late = lambda t: next(j for j, x in enumerate(t["strength"]) if x is not None)
     fits = all(p.width(p.w["unseen"]) + 0.5 * z <= X(late(t)) - x0 for t in ts if late(t)); ends = [max(j for j, x in enumerate(t["strength"]) if x is not None) for t in ts]; stay = all(X(j) + 0.5 * z + p.width(p.w["gone"]) <= p.W for j in ends if j < n - 1)   # said one way in the whole drawing

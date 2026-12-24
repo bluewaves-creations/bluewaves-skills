@@ -132,9 +132,10 @@ NONE = ("–", "—", "-", "−")   # a value that does not exist, as an author 
 
 
 def figures(cells, pattern):
-    """whether a column holds figures: every cell that has a value has one"""
+    """whether a column holds figures: every cell that has a value has one, or a word in its place here and there (“new”)"""
     held = [c for c in cells if c.strip() not in NONE]
-    return bool(held) and all(re.fullmatch(pattern, c) for c in held)
+    odd = [c for c in held if not re.fullmatch(pattern, c)]
+    return bool(held) and 5 * len(odd) <= len(held) and all(re.fullmatch(r"[^\W\d]+", c.strip()) for c in odd)
 
 
 def layout_of(toks, j):
