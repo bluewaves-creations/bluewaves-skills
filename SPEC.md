@@ -274,6 +274,21 @@ New:
 - [ ] C106. **A very wide range.** A Range may ask for a scale where each mark is ten times the
       last; the drawing says so in words. Refused when the values do not need it, or reach zero.
 
+From six rooms' real pages, added 2026-12-24 on the owner's yes (for R-2026-12-24-3); each fault is
+reproduced before it is fixed:
+- [ ] C110. **Calls says who is first, and drops nothing.** "Calls first" stands beside the role the
+      author marked first, or beside the root when none is marked, never beside both. A `within` or
+      `by` on the root is printed, or refused with what to do; never dropped in silence.
+- [ ] C111. **A brief prints its confidentiality.** What the author writes there is on the page in
+      every format a brief takes. A field a template cannot print is refused, not accepted.
+- [ ] C112. **A control nobody assessed says so.** A Ledger tells a control that was not assessed
+      from one that is good, in words, and stays quiet where all is well. (With C103.)
+- [ ] C113. **Messages that are true.** A colon in `lead` gives the YAML fault alone, not "missing
+      `variant`". A brief that runs onto a further page says by how many lines.
+- [ ] C114. **Small things a reader trips on.** A number or a range stays with its unit at a line's
+      end; a French ":" or "?" standing alone is not counted as a word; Levels takes one criterion;
+      the guide says what a Path becomes in A4's text column, or the drawing does what the guide says.
+
 For all of it:
 - [ ] C107. **The guide** also shows a Drift from today to a target, with a second step later;
       and says which drawing answers a funnel (Stair), ranked causes and a supplier map.
@@ -284,6 +299,9 @@ For all of it:
 Left out, on the studies: causes and effects on one drawing (a bow-tie), whose strokes stand in
 no order the eye can read; its question is answered by Levels, one row an ending. Size and movement
 on a map, whose lines run through other names; Drift says who moved, a bar chart who costs most.
+
+Later, as studies for the owner after 27.3.0: an order on Calls; each step's share of the start on
+Stair; the few that outweigh the many.
 
 Non-goals: those of C74 to C95; a legend, a second accent, stacked bars, a scatter.
 
