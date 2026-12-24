@@ -62,6 +62,19 @@ def run():
                     elif fmt != "pocket" and (abs(x - scale.geometry(fmt)["margin"] * MM) > 1 or abs(y - cy) > .5): fails.append(f"{where}, note {name(k)}: at {x:.1f} pt, {y - cy:+.1f} pt from its call's baseline")
         for fmt in ("a4", "letter", "pocket"):
             if not ends.get(fmt): fails.append(f"{fmt}: no call ended a line: the test tests nothing")
+        # long notes whose calls crowd the foot of a page: each makes room for those after it, and none meets another
+        long = "This note runs over several lines of the narrow margin, as a source with its dates and its reservations does. " * 2
+        for fmt in ("a4", "letter"):
+            for above in range(24, 40):
+                n += 1; r = made("report", fmt, "One line of text.\n\n" * above + "The first call.[^0] The second call.[^1] The third call.[^2]\n\nOne line of text.\n\n" + "\n".join(f"[^{k}]: The note{name(k)}. {long}" for k in range(3)) + "\n")
+                if r["stops"] or any("note" in c for c in r["copy"]): fails.append(f"three long notes under {above} lines, {fmt}: {(r['stops'] + r['copy'])[0]}")
+                foot = (scale.FORMATS[fmt]["size"][1] - scale.MARGIN_BOTTOM[fmt]) * MM
+                for p in pymupdf.open(r["pdf"]):   # moved up no further than it must: the last note ends at the foot, or stands on its call's baseline
+                    lines = [(l["bbox"], "".join(s["text"] for s in l["spans"])) for b in p.get_text("dict")["blocks"] for l in b.get("lines", [])]
+                    notes = [b for b, t in lines if b[2] < scale.geometry(fmt)["margin"] * MM + 3 * (scale.geometry(fmt)["col"] + scale.geometry(fmt)["gutter"]) * MM and b[3] < foot + 9]
+                    if not any("noteac" in t for _, t in lines): continue
+                    call = next(b for b, t in lines if "third call" in t or "third" in t); own = next(b for b, t in lines if "noteac" in t); low = max(b[3] for b in notes)
+                    if own[1] < call[1] - 3 and foot - low > 9: fails.append(f"three long notes under {above} lines, {fmt}: they end {foot - low:.0f} pt above the foot, higher than they must")
         # the fault itself, planted in a copy of the templates: the build stops, and names the page and the note
         shutil.copytree(os.path.join(SKILL, "templates"), os.path.join(tmp, "templates")); page = os.path.join(tmp, "templates", "griffe.typ")
         good = open(page, encoding="utf-8").read(); spot = "dx: col(0) - pos.x,"; assert good.count(spot) == 1, "the note is placed another way: plant the fault there"

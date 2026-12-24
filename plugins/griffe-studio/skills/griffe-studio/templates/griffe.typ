@@ -232,9 +232,12 @@
     let (width: w, height: h) = measure(it)
     let last = note-foot.get()
     let floor = if last.page == pos.page { last.y + pitch("caption") } else { 0pt }      // under the note before it
-    // on its call's baseline; lower when the note before it is still running; higher when it would pass the foot,
-    // though never into the note before it. When both cannot hold, the page says so
-    let y = calc.max(calc.min(calc.max(y0, floor), H - m-bot - h), floor)
+    // on its call's baseline; lower when the note before it is still running; higher when it, or the notes that follow
+    // it on the page, would pass the foot, though never into the note before it. When all cannot hold, the page says so
+    let after = query(selector(<note-height>).after(here())).filter(m => m.location().page() == pos.page).map(m => m.value * 1mm + pitch("caption"))
+    if after.len() > 0 { after = after.slice(1) }   // the first is this note's own
+    [#metadata(h.mm()) <note-height>]
+    let y = calc.max(calc.min(calc.max(y0, floor), H - m-bot - h - after.sum(default: 0pt)), floor)
     place(top + left, dx: col(0) - pos.x, dy: -cap("caption") + y - y0, {
       place(top + left, context [#metadata((page: pos.page, mark: mark, at: here().position().page, x: here().position().x.mm(), y: here().position().y.mm(), w: w.mm(), h: h.mm())) <note>])   // where it was drawn, for the build to check
       it
