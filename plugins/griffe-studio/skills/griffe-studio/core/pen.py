@@ -51,6 +51,10 @@ class Pen:
         """the baseline of a first line: a capital's accent keeps its ink (the page hangs a drawing by its capitals)"""
         return CAP * self.z + 0.3 + 0.28 * self.z * any(c.isupper() and unicodedata.decomposition(c) for t in texts for c in str(t))
     def line(self, x1, y1, x2, y2, w=1.0, c=None): self.out.append(f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="{c or self.fg}" stroke-width="{w}"/>')
+    def broken(self, points, w=1.0, c=None):
+        """what has not happened, or happens on a condition: the one sign for it, a broken line that starts and ends on a dash"""
+        long = sum(math.dist(a, b) for a, b in zip(points, points[1:])); dash = max(0.3 * self.z, 1.6 * w); n = max(2, round((long / dash + 0.8) / 1.8)); dash = long / (1.8 * n - 0.8)
+        self.out.append(f'<polyline points="{" ".join(f"{x:.2f},{y:.2f}" for x, y in points)}" fill="none" stroke="{c or self.fg}" stroke-width="{w}" stroke-linejoin="round" stroke-dasharray="{dash:.2f} {0.8 * dash:.2f}"/>')
     def rect(self, x, y, w, h, c): self.out.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" fill="{c}"/>')
     def dot(self, x, y, r, c=None): self.out.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r:.2f}" fill="{c or self.fg}"/>')
     def ring(self, x, y, r, c=None, w=1.0): self.out.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r - w / 2:.2f}" fill="{self.bg}" stroke="{c or self.fg}" stroke-width="{w}"/>')

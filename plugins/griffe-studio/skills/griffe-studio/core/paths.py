@@ -15,6 +15,7 @@
     calls:
       - { role: Crisis lead, within: 15 min, by: phone, highlight: true, calls: [ { role: Board, within: 2 hours } ] }
       - { role: Safety officer, by: phone }          # no `within`: “delay not set” is printed
+      - { role: Families’ line, if: someone is hurt, or: Duty nurse }   # reached by a broken line, “if someone is hurt”; `or` is who stands in
                                   # `first: true` on a role: it calls first, not the one the drawing starts from
 
     diagram: owners               # who owns whom: 2 to 12 names
@@ -40,7 +41,7 @@ import charts
 from pen import CAP, FOOT, Pen, Refused, number
 
 KINDS = ("path", "calls", "owners", "causes")
-WORDS = {"question": 8, "act": 6, "note": 6, "cut": 5, "within": 4, "by": 4, "answer": 3}
+WORDS = {"question": 8, "act": 6, "note": 6, "cut": 5, "within": 4, "by": 4, "if": 6, "or": 4, "answer": 3}
 
 
 # ---- the check
@@ -78,8 +79,13 @@ def validate(spec):
     if kind == "calls":
         for r in _walk(spec, "calls"):
             if not str(r.get("role") or "").strip(): e.append("a role has no name → write `role: Site manager`"); continue
-            _said(e, r["role"], r, "role", "within", "by")
+            _said(e, r["role"], r, "role", "within", "by", "if", "or")
+            for k in ("if", "or"):
+                if r.get(k) is None: continue
+                if not isinstance(r[k], str) or not r[k].strip(): e.append(f"{r['role']}: `{k}` needs its words → write `{'if: someone is hurt' if k == 'if' else 'or: First mate'}`, in quotes when they are yes, no or a number")
+                elif r[k].lower().startswith(("if ", "si ", "se ", "s’il", "s'il") if k == "if" else ("or ", "ou ")): e.append(f"{r['role']}: `{k}: {r[k]}` says “{r[k].split()[0]}” twice on the page → leave the word out, it is printed")
             if r.get("calls") is not None and (not isinstance(r["calls"], list) or not all(isinstance(c, dict) for c in r["calls"])): e.append(f"{r['role']}: `calls` is not a list of roles → write `calls: [ {{ role: Board, within: 2 hours }} ]`")
+        if spec.get("if") is not None: e.append(f"{spec.get('role')}: the one who starts has nobody to be called by → put `if` on a role under `calls`")
         if sum(map(_first, _walk(spec, "calls"))) > 1: e.append("more than one role calls first → keep `first: true` on the one who makes the first call")
         n = len(list(_walk(spec, "calls")))
         if not e and not 2 <= n <= 12: e.append(f"{n} role{'s' * (n > 1)}, expected 2 to 12 → " + ("keep the ones who must act, or split the drawing" if n > 12 else "say it in a sentence"))
@@ -254,12 +260,20 @@ def _first(r): return r.get("first") is True or str(r.get("within") or "").strip
 def _note(p, r, root, marked=False):
     """who calls first: the role the author marked, else the one everything starts from. The start has no delay to miss, and what is written of it is printed"""
     starts = _first(r) or root and not marked; within = "" if _first(r) and not r.get("first") else str(r.get("within") or "")
-    return ", ".join(x for x in (p.w["starts"] if starts else "", within or ("" if starts or root else p.w["undelayed"]), str(r.get("by") or "")) if x)
+    how = ", ".join(x for x in (p.w["starts"] if starts else "", within or ("" if starts or root else p.w["undelayed"]), str(r.get("by") or "")) if x)
+    cond = str(r.get("if") or ""); cond = f"s’{cond}" if p.w["when"] == "si {}" and cond.startswith(("il ", "ils ")) else p.w["when"].format(cond) if cond else ""
+    return "\n".join(x for x in (cond, how, p.w["orelse"].format(r["or"]) if r.get("or") else "") if x)
 
 
-def _flow(p, air, nodes, kids, second=()):
+def _notes(p, t, width, most):
+    """a note's lines: each thing it says starts one"""
+    return [l for part in t.split("\n") if part for l in _lines(p, part, width, most=most)]
+
+
+def _flow(p, air, nodes, kids, second=(), maybe=()):
     """names on dots, from left to right: a name stands level with the first it leads to, its line drops to the others.
-    nodes: {key: (name, note, hot)} · kids: {key: [keys]} · second: (owner, key) links that join the first"""
+    nodes: {key: (name, note, hot)} · kids: {key: [keys]} · second: (owner, key) links that join the first · maybe: the keys reached on a
+    condition, by a broken line"""
     z = p.z; w = 1.0 if p.slide else 0.6; R = 0.27 * z; up = {c: k for k, cs in kids.items() for c in cs}; roots = [k for k in nodes if k not in up]
     d = {}
     def level(k): return 0 if k not in up and not any(b == k for _, b in second) else 1 + max(level(o) for o in [up[k]] * (k in up) + [a for a, b in second if b == k])
@@ -268,7 +282,7 @@ def _flow(p, air, nodes, kids, second=()):
     if deep > (4 if not p.slide else 3): raise Refused(f"{deep} levels on {p.fmt} → keep {4 if not p.slide else 3}, or split the drawing")
     step = 12 // deep * p.pitch if p.slide else (p.W + p.gutter) / deep; X = lambda k: d[k] * step; tx = 1.0 * z
     leads = {k for k in nodes if kids.get(k)} | {a for a, _ in second}; most = lambda k: (p.W - X(k) if d[k] == deep - 1 else step) - tx - (3.1 * z if k in leads else 0.6 * z)
-    name = {k: _lines(p, n, most(k), h) for k, (n, _, h) in nodes.items()}; note = {k: _lines(p, t, (p.W - X(k) if d[k] == deep - 1 else step) - tx - 1.8 * z, most=2) if t else [] for k, (_, t, _) in nodes.items()}
+    name = {k: _lines(p, n, most(k), h) for k, (n, _, h) in nodes.items()}; note = {k: _notes(p, t, (p.W - X(k) if d[k] == deep - 1 else step) - tx - 1.8 * z, 2) for k, (_, t, _) in nodes.items()}
     y, at = {}, [0.36 * z + 0.3 + 0.28 * z]; last = [None]
     def put(k):
         for c in kids.get(k) or []: put(c)
@@ -310,7 +324,10 @@ def _flow(p, air, nodes, kids, second=()):
         for k in nodes:   # nor runs through a name
             if y1 == y2 and k != _ and x1 < X(k) + tx + p.width(name[k][0], strong=nodes[k][2]) and x2 > X(k) and -0.6 * z < y1 - y[k] < (0.5 + 1.2 * (len(name[k]) + len(note[k]) - 1)) * z and not (abs(x2 - X(k)) < z): raise Refused("lines cross")
     ways = {}   # each line is drawn once: two that run on one another would print heavier than the rest
-    for _, x1, y1, x2, y2, _c in segs: ways.setdefault((x1 == x2, round(x1 if x1 == x2 else y1, 2)), []).append(sorted((y1, y2) if x1 == x2 else (x1, x2)))
+    for k, x1, y1, x2, y2, c in segs:
+        if c in maybe: p.broken([(tips(k) if len(kids[k]) == 1 else x1, y1), (x2, y2)], 1.4 * w); continue
+        if len(kids.get(k) or []) == 1 and kids[k][0] in maybe: continue
+        ways.setdefault((x1 == x2, round(x1 if x1 == x2 else y1, 2)), []).append(sorted((y1, y2) if x1 == x2 else (x1, x2)))
     for (up_, at_), runs in ways.items():
         whole = []
         for a, b in sorted(runs):
@@ -324,10 +341,10 @@ def _flow(p, air, nodes, kids, second=()):
 
 
 def calls(spec, p, air):
-    nodes, kids = {}, {}; marked = any(map(_first, _walk(spec, "calls")))
+    nodes, kids, maybe = {}, {}, set(); marked = any(map(_first, _walk(spec, "calls")))
     def add(r, root=False):
-        k = len(nodes); nodes[k] = (str(r["role"]), _note(p, r, root, marked), bool(r.get("highlight"))); kids[k] = [add(c) for c in r.get("calls") or []]; return k
-    add(spec, True); return _flow(p, air, nodes, kids)
+        k = len(nodes); nodes[k] = (str(r["role"]), _note(p, r, root, marked), bool(r.get("highlight"))); maybe.update([k] if r.get("if") else []); kids[k] = [add(c) for c in r.get("calls") or []]; return k
+    add(spec, True); return _flow(p, air, nodes, kids, maybe=maybe)
 
 
 def _shares(p, n):
@@ -403,10 +420,10 @@ def causes(spec, p, air):
 
 def outline(spec, p, air):
     """calls, owners and causes for a narrow place: read from top to bottom, each level one step in"""
-    z = p.z; rows = []; kind = spec["diagram"]
+    z = p.z; rows = []; kind = spec["diagram"]; maybe = set()
     if kind == "calls":
         marked = any(map(_first, _walk(spec, "calls")))
-        def add(r, d): rows.append((d, str(r["role"]), _note(p, r, d == 0, marked), bool(r.get("highlight")), None)); [add(c, d + 1) for c in r.get("calls") or []]
+        def add(r, d): rows.append((d, str(r["role"]), _note(p, r, d == 0, marked), bool(r.get("highlight")), None)); maybe.update([len(rows) - 1] if r.get("if") else []); [add(c, d + 1) for c in r.get("calls") or []]
         add(spec, 0)
     elif kind == "causes":
         def add(c, d): rows.append((d, str(c.get("cause") or c.get("effect")), p.w["stems"] if d == 0 else "", d == 0, c.get("cut"))); [add(k, d + 1) for k in c.get("from") or []]
@@ -421,11 +438,13 @@ def outline(spec, p, air):
         for k, n in by.items():
             if not _owners(n): add(k, 0)
     inn = 1.7 * z; tx = 1.0 * z; R = 0.27 * z; w = 0.6; y = None; at = {}; low = 0
-    for d, name, note, hot, cut in rows:
-        x = d * inn; ls = _lines(p, name, p.W - x - tx, hot, 3); ns = _lines(p, note, p.W - x - tx, most=3) if note else []
+    for n, (d, name, note, hot, cut) in enumerate(rows):
+        x = d * inn; ls = _lines(p, name, p.W - x - tx, hot, 3); ns = _notes(p, note, p.W - x - tx, 3)
         y = p.head(*ls) - 0.36 * z if y is None else y + 2.0 * z * air
         if d:   # from the dot above it, down and in
-            px = (d - 1) * inn + R; p.line(px, at[d - 1], px, y + w / 2, w); p.line(px, y, px + 0.5 * z if cut else x - 0.35 * z, y, w); at[d - 1] = y
+            px = (d - 1) * inn + R; p.line(px, at[d - 1], px, y + w / 2, w); at[d - 1] = y
+            if n in maybe: p.broken([(px, y), (x - 0.35 * z, y)], 1.4 * w)
+            else: p.line(px, y, px + 0.5 * z if cut else x - 0.35 * z, y, w)
         for k in [k for k in at if k > d]: del at[k]
         mark = hot and kind != "causes"; p.dot(x + R, y, 1.2 * R if mark else R, p.accent if mark else p.fg); low = _set(p, x + tx, y, ls, ns, strong=hot)
         at[d] = y + 0.65 * z; bottom = y + 1.2 * (len(ls) + len(ns) - 1) * z

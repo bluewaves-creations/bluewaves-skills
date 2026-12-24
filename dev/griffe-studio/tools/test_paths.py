@@ -27,6 +27,8 @@ OWNERS = dict(diagram="owners", names=[own("Holding"), own("Services", "Holding"
 GROUP = dict(diagram="owners", names=[own("Holding"), own("Services", "Holding", 100), own("Logistics", "Services", 80), own("Repairs", "Services", 100), own("Port company", "Holding", 60, "Harbour city", 40, highlight=True), own("Harbour city"), own("Ferry line", "Harbour city", 100)])
 CAUSES = {"diagram": "causes", "effect": "We miss orders", "from": [cause("The line stops", cause("One supplier", cut="a second supplier"), cause("No spare stock")), cause("Late payments")]}
 
+MAYBE = dict(diagram="calls", **{"or": "First mate"}, **role("Ship’s master", calls=[role("Coastguard", "at once", "radio"), dict(role("Shore desk", "5 min", "phone", highlight=True, calls=[role("Ramp crew", None, "radio"),
+    dict(role("Chief engineer", None, "phone"), **{"if": "she cannot steer"}), dict(role("Director on call", "15 min", "phone", calls=[dict(role("Families’ line", "30 min", "phone"), **{"if": "someone is hurt"}), role("Insurer", None, "mail")]), **{"or": "Head of crews"})]), **{"or": "gatehouse"})]))
 SPECS = {
     "path": (PATH, ALL), "path that meets": (MEET, ALL),
     "path, one act on branches apart": (dict(diagram="path", **ask("Is anyone hurt?", ask("Is the site safe?", act("Warn the crisis team", highlight=True), act("Leave, call 112")), ask("Can it stop supply?", act("Warn the crisis team"), act("Log it")))), ALL),
@@ -45,6 +47,9 @@ SPECS = {
     "calls, a line of three": (dict(diagram="calls", **role("Site manager", calls=[role("Crisis lead", "15 min", calls=[role("Board", "2 hours", highlight=True)])])), ALL),
     "calls, a line of four": (dict(diagram="calls", **role("Site manager", calls=[role("Crisis lead", "15 min", calls=[role("Director", "1 hour", calls=[role("Board", "2 hours", highlight=True)])])])), PAPER),
     "calls, another first": (dict(diagram="calls", by="radio", **role("Site manager", calls=[dict(role("Crisis lead", None, "phone"), first=True), role("Safety officer", "1 hour")])), "a4 letter pocket s169"),
+    "calls, on a condition": (MAYBE, "a4 letter pocket"),
+    "calls, on a condition, short": (dict(diagram="calls", **{"or": "First mate"}, **role("Master", calls=[role("Coastguard", "at once", "radio"), dict(role("Engineer", None, "phone"), **{"if": "she cannot steer"}), role("Shore desk", "5 min", highlight=True)])), "a4 letter pocket s169"),
+    "calls, one on a condition": (dict(diagram="calls", **role("Master", calls=[dict(role("Engineer", "5 min"), **{"if": "she cannot steer", "or": "Second engineer"})])), "a4 letter pocket s169"),
     "calls, a start with its delay": (dict(diagram="calls", within="5 min", by="radio", **role("Site manager", calls=[role("Crisis lead", "15 min")])), "a4 letter pocket s169"),
     "calls, long words": (dict(diagram="calls", **role("Night shift site manager", calls=[role("Head of crisis response", "within thirty minutes", "phone and message", highlight=True), role("Regional purchasing team lead", "before the next shift", "email")])), ALL),
     "owners": (OWNERS, ALL), "owners, a group": (GROUP, ALL),
@@ -74,6 +79,9 @@ def wrong():
     yield "the same answer twice", of(PATH, answers=[PATH["answers"][0], PATH["answers"][0]]), "the same answer twice"
     yield "five questions deep", dict(diagram="path", **chain(5)), "more than 4 questions in a row"
     yield "two acts highlighted", dict(diagram="path", **ask("Is it safe?", act("Stay", highlight=True), act("Leave", highlight=True))), "more than one highlighted act"
+    yield "a condition on the start", dict(diagram="calls", **{"if": "it rains"}, **role("A", calls=[role("B")])), "the one who starts"
+    yield "a condition said twice", dict(diagram="calls", **role("A", calls=[dict(role("B"), **{"if": "if it rains"})])), "leave the word out"
+    yield "a condition that is a yes", dict(diagram="calls", **role("A", calls=[dict(role("B"), **{"if": True})])), "needs its words"
     yield "two who call first", dict(diagram="calls", first=True, **role("A", calls=[dict(role("B"), first=True)])), "more than one role calls first"
     yield "a long question", of(PATH, question="Is there anyone on the site who may be hurt?"), "more than 8 words"
     yield "a role without a name", of(CALLS, calls=[{"within": "15 min"}]), "a role has no name"

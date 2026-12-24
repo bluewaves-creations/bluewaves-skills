@@ -23,6 +23,20 @@ where it stands; a plan is a short tick on its bar, or a thin grey line. No lege
     items:                                          # a plan for every point, or for none
       - { label: January, value: 30, plan: 30 }
 
+    type: line                                      # what is expected after what happened: a broken line, its value and its assumption
+    assumes: at this pace
+    items:
+      - { label: Q3 2026, value: 2.9, plan: 4.3 }   # 2 or more that happened, then what is expected; Griffe never extends a line itself
+      - { label: Q1 2027, expected: 2.3, plan: 4.9 }
+
+    type: line                                      # a limit that holds at one point of a scale of figures
+    unit: "%"
+    x: { label: Loss in a year, unit: million }
+    limit: { at: 25, value: 5, label: we accept }   # printed “25 million, we accept 5%”, with what each line reads there
+    names: { value: with the plan, plan: today }
+    items:                                          # each point at its true distance, one of them at the limit
+      - { at: 10, value: 12, plan: 22 }
+
 `names: { value: Spent, plan: Budget }` renames the two figures (`running` too).
 """
 import os, sys
@@ -35,10 +49,27 @@ from pen import CAP, FOOT, Pen, Refused, decimals, number
 def takes(spec):
     """whether a chart is read against something"""
     items = spec.get("items") if isinstance(spec.get("items"), list) else []
-    return "diagram" not in spec and (spec.get("limit") is not None or any(isinstance(i, dict) and (i.get("plan") is not None or i.get("running") is not None) for i in items))
+    return "diagram" not in spec and (spec.get("limit") is not None or any(isinstance(i, dict) and any(i.get(k) is not None for k in ("plan", "running", "expected", "at")) for i in items))
+
+
+def curved(spec): return any(isinstance(i, dict) and i.get("at") is not None for i in spec["items"]) or isinstance(spec.get("limit"), dict) and spec["limit"].get("at") is not None
 
 
 def validate(spec):
+    if isinstance(spec.get("items"), list) and curved(spec): return curve_check(spec)
+    items = spec.get("items") or []; ahead = [isinstance(i, dict) and i.get("expected") is not None for i in items]
+    if any(ahead):
+        k = ahead.index(True); e = []
+        if spec.get("type") != "line": e.append("`expected` on bars → use `type: line`, where a broken line shows what has not happened")
+        for n, i in enumerate(items, 1):
+            if ahead[n - 1] and i.get("value") is not None: e.append(f"items[{n}] ({i.get('label')}) has a value and an expected one → keep `value` if it happened, `expected` if not")
+            elif ahead[n - 1] and not number(i["expected"]): e.append(f"items[{n}] ({i.get('label')}): `expected: {i['expected']}` is not a number → write it without its unit")
+        if not all(ahead[k:]): e.append(f"items[{k + 1 + ahead[k:].index(False)}] happened after what is expected → put the expected values last")
+        if k < 2: e.append("fewer than 2 values that happened → a line needs what happened before what is expected")
+        if not str(spec.get("assumes") or "").strip() or count(spec["assumes"]) > 5: e.append("expected values rest on something → say it in 1 to 5 words: `assumes: at this pace`")
+        if e: return e
+        spec = dict(spec, items=[{**{q: v for q, v in i.items() if q != "expected"}, "value": i["expected"]} if a else i for i, a in zip(items, ahead)])
+    elif spec.get("assumes") is not None: return ["`assumes` without an expected value → give the last items `expected` in place of `value`, or leave it out"]
     e = charts.validate(spec)
     if e: return e
     items, limit = spec["items"], spec.get("limit"); plans = [i.get("plan") is not None for i in items]
@@ -69,9 +100,72 @@ def validate(spec):
     return e
 
 
+def curve_check(spec):
+    e = []; items, limit, x = spec["items"], spec.get("limit"), spec.get("x"); two = any(isinstance(i, dict) and i.get("plan") is not None for i in items)
+    if spec.get("type") != "line": return ["points on a scale of figures (`at`) → use `type: line`"]
+    if not 3 <= len(items) <= 24: e.append(f"{len(items)} points, expected 3 to 24 → " + ("keep the ones that shape the line" if len(items) > 24 else "add points, or state the figures in the text"))
+    for n, i in enumerate(items, 1):
+        if not isinstance(i, dict) or not all(number(i.get(k)) for k in ["at", "value"] + ["plan"] * two): return e + [f"items[{n}] needs {'`at`, `value` and `plan`' if two else '`at` and `value`'} as numbers → write `- {{ at: 10, value: 12{', plan: 22' if two else ''} }}`"]
+    if any(b["at"] <= a["at"] for a, b in zip(items, items[1:])): e.append("the points are not in order → sort them by `at`, each one once")
+    if not isinstance(x, dict) or not str(x.get("label") or "").strip() or count(x["label"]) > 5: e.append("the scale has no name → write `x: { label: Loss in a year, unit: million }`, 5 words at most")
+    if not isinstance(limit, dict) or not number(limit.get("at")) or not number(limit.get("value")) or not str(limit.get("label") or "").strip(): return e + ["a line on a scale of figures is read at its limit → write `limit: { at: 25, value: 5, label: we accept }`"]
+    if count(limit["label"]) > 4: e.append("`limit.label` has more than 4 words → shorten it; the point, the value and its unit are printed with it")
+    if limit["at"] not in [i["at"] for i in items]: e.append(f"no point stands at the limit, {limit['at']:g} → give the values there: Griffe reads them and never works them out")
+    elif limit["at"] in (items[0]["at"], items[-1]["at"]): e.append("the limit stands at the end of the scale → add a point beyond it, or use bars")
+    said = spec.get("names") if isinstance(spec.get("names"), dict) else {}
+    if any(not str(said.get(k) or "").strip() or count(said[k]) > 4 for k in ["value"] + ["plan"] * two): e.append("each line is named where it is read → write `names: { value: with the plan" + (", plan: today" if two else "") + " }`, 4 words at most each")
+    if min(v for i in items for v in (i["value"], i.get("plan") or 0)) < 0 or limit["value"] < 0: e.append("a value below zero on a line read at its limit → use a line without `at`")
+    if spec.get("series") is not None: e.append("`series` is not printed here → say it in `x.label`, or in the caption")
+    if any(i.get(k) is not None for i in items for k in ("label", "expected", "running", "highlight")): e.append("a point on a scale takes `at`, `value` and `plan` alone → leave the others out")
+    return e
+
+
+def curve(spec, p):
+    """one or two lines on a scale of figures, read at the point where a limit holds: a rule there, a tick at the limit, and what each line reads"""
+    items, limit, z = spec["items"], spec["limit"], p.z; unit = spec.get("unit", ""); w = 1.0 if p.slide else 0.6; R = 0.28 * z; lead = 1.2 * z; gap = R + 0.45 * z; xu = spec["x"].get("unit") or ""
+    here = next(i for i in items if i["at"] == limit["at"]); a, b = items[0]["at"], items[-1]["at"]; two = items[0].get("plan") is not None; hi = max(max(i["value"], i.get("plan") or 0) for i in items); hi = max(hi, limit["value"])
+    foot = 2.0 * z + FOOT * z; top = 0.3 * z; tall = min(p.room - top - foot, p.W * (1 if p.slide else 0.55 if p.fmt != "pocket" else 0.8)); base = top + tall
+    if tall < 9 * z: raise Refused(f"the lines have {tall / 2.835:.0f} mm on {p.fmt} → give the chart a page of its own, or leave out the source line if there is one")
+    X = lambda v: (v - a) / (b - a) * p.W; Y = lambda v: base - v / hi * tall; x = X(limit["at"]); runs = [[(X(i["at"]), Y(i[k])) for i in items] for k in ["value"] + ["plan"] * two]
+    def high(run, q):
+        (x1, y1), (x2, y2) = next(((s, t) for s, t in zip(run, run[1:]) if s[0] <= q <= t[0]), run[-2:]); return y1 + (y2 - y1) * (q - x1) / (x2 - x1)
+    boxes = []
+    def free(x1, x2, y1, y2):   # clear of the lines, of the words already set, and of the page's edges
+        pad = 0.3 * z
+        if x1 < 0 or x2 > p.W or y1 < 0 or y2 > base - 0.25 * z: return False
+        if any(x1 < u2 + pad and x2 > u1 - pad and y1 < v2 + air and y2 > v1 - air for u1, u2, v1, v2, air in boxes): return False
+        return all(max(ys) < y1 - pad or min(ys) > y2 + pad for run in runs for ys in [[high(run, min(max(x1 - pad + (x2 - x1 + 2 * pad) * k / 40, 0), p.W)) for k in range(41)]])
+    put = []
+    def place(ls, strong, c, spots, what):
+        wd = max(p.width(l, strong=strong) for l in ls); deep = (len(ls) - 1) * lead
+        for side, first in spots(deep):
+            x1 = x + gap if side > 0 else x - gap - wd
+            if free(x1, x1 + wd, first - CAP * z, first + deep):
+                boxes.append((x1, x1 + wd, first - CAP * z, first + deep, 1.05 * z)); put.append((x + gap if side > 0 else x - gap, first, ls, c, strong, "start" if side > 0 else "end")); return first
+        raise Refused(f"“{' '.join(ls)}” has no room beside the limit on {p.fmt} → shorten {what}, or leave out the highest points, so that the lines open by the limit")
+    tick = Y(limit["value"]); boxes.append((x - 0.5 * z, x + 0.5 * z, tick, tick, 0.3 * z))
+    for k, c, strong in [("value", p.accent_text, True)] + [("plan", p.fg, False)] * two:
+        y = Y(here[k]); place([f"{p.value(here[k], unit)} {spec['names'][k]}"], strong, c, lambda deep, y=y: [(s, y + 0.36 * z + v * z) for k in range(21) for v in (-k / 10, k / 10) for s in (1, -1)], f"`names.{k}`")
+    up = min([tick] + [Y(here[k]) for k in ["value"] + ["plan"] * two])   # over all that is read on the rule, its own tick included
+    head = place([f"{p.value(limit['at'], xu)},", f"{limit['label']} {p.value(limit['value'], unit)}"], True, p.fg, lambda deep: [(s, up - deep - v * z / 4) for v in range(5, 80) for s in (1, -1)], "`limit.label`")
+    p.line(0, base, p.W, base, w, p.muted); p.line(x, base, x, head - CAP * z, w)
+    if two: p.out.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="{}" stroke-linejoin="round"/>'.format(" ".join(f"{u:.2f},{v:.2f}" for u, v in runs[1]), p.muted, 1.5 * w))
+    p.out.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="{}" stroke-linejoin="round"/>'.format(" ".join(f"{u:.2f},{v:.2f}" for u, v in runs[0]), p.fg, 2.5 * w))
+    p.line(x - 0.5 * z, tick, x + 0.5 * z, tick, 2.5 * w)
+    if two: p.dot(x, Y(here["plan"]), R)
+    p.dot(x, Y(here["value"]), R, p.accent)
+    for tx, ty, ls, c, strong, side in put:
+        for j, l in enumerate(ls): p.text(tx, ty + j * lead, l, c, side, strong=strong)
+    fy = base + foot - FOOT * z; l, r = f"{spec['x']['label']}: {p.value(a, '' if xu and not near(xu) else xu)}", p.value(b, xu)
+    if p.width(l) + p.width(r) + z > p.W: raise Refused(f"the names under the scale touch on {p.fmt} → shorten `x.label`")
+    p.text(0, fy, l, p.muted); p.text(p.W, fy, r, p.muted, "end")
+    return p.svg(fy + FOOT * z)
+
+
 def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
     if fmt == "s169" and slot != "full": raise Refused("a chart with a limit or a plan beside other content on a slide → give it a `figure` page of its own")
     p = Pen(brand, fmt, slot, room, lang)
+    if curved(spec): return curve(spec, p)
     if spec["type"] == "line": return line(spec, p)
     if spec["type"] == "column" and spec.get("limit"):
         drawn = columns(spec, p)
@@ -184,9 +278,10 @@ def columns(spec, p):
 
 def line(spec, p, joined=False):
     items, limit, z = spec["items"], spec.get("limit"), p.z; unit = spec.get("unit", ""); n = len(items); lead = 1.2 * z; w = 1.0 if p.slide else 0.6
-    act = [i["value"] for i in items]; plan = [i["plan"] for i in items] if items[0].get("plan") is not None else None; said = spec.get("names") or {}
+    now = next((k for k, i in enumerate(items) if i.get("expected") is not None), n) - 1   # the last point that happened
+    act = [i["value"] if k <= now else i["expected"] for k, i in enumerate(items)]; plan = [i["plan"] for i in items] if items[0].get("plan") is not None else None; said = spec.get("names") or {}
     every = unit if near(unit) else ""; val = lambda v: p.value(v, every); last = p.value(act[-1], unit if every or not limit else "")   # a unit in words is said once: by the limit, else at the end of the line
-    ends = [([last] + ([str(said["value"]).lower()] if said.get("value") else []), p.accent_text, True)]
+    ends = [([last] + ([str(spec["assumes"])] if now < n - 1 else [str(said["value"]).lower()] if said.get("value") else []), p.accent_text, True)]
     if joined:   # broken before the last word and its figure: “We stop / at 55%”
         first, _, final = str(limit['label']).rpartition(" "); ends.append(([x for x in (first, f"{final} {p.value(limit['value'], unit)}") if x], p.fg, True))
     if plan: ends.append(([val(plan[-1]), str(said.get("plan") or p.w["planned"]).lower()], p.muted, False))
@@ -209,16 +304,26 @@ def line(spec, p, joined=False):
     for j, l in enumerate(title): p.text(0, CAP * z + 0.3 + j * lead, l, strong=True)
     draw = lambda vs, c, wide: p.out.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="{}" stroke-linejoin="round"/>'.format(" ".join(f"{X(k):.2f},{Y(v):.2f}" for k, v in enumerate(vs)), c, wide))
     if zero: p.line(x0, base, right, base, 0.6 * w, p.muted)
+    boxes = []   # the words set on the lines: none of them on another
+    at = lambda vs, x: Y(vs[min(n - 2, int((x - x0) / (right - x0) * (n - 1)))] + (lambda q, k: (vs[k + 1] - vs[k]) * (q - k))((x - x0) / (right - x0) * (n - 1), min(n - 2, int((x - x0) / (right - x0) * (n - 1)))))
+    def free(a, b, c, d): return all(not c < at(vs, a + (b - a) * q / 24) < d for vs in (act, plan or act) for q in range(25)) and not any(a < f and b > e and c < h and d > g for e, f, g, h in boxes)
     if joined: p.line(x0, Y(limit["value"]), right, Y(limit["value"]), w)
     elif limit:   # the limit says its words on itself, where no line passes: from its start, else back from its end
-        t = f"{limit['label']} {p.value(limit['value'], unit)}"; wd = p.width(t, strong=True); y = Y(limit["value"]); at = lambda vs, x: Y(vs[min(n - 2, int((x - x0) / (right - x0) * (n - 1)))] + (lambda q, k: (vs[k + 1] - vs[k]) * (q - k))((x - x0) / (right - x0) * (n - 1), min(n - 2, int((x - x0) / (right - x0) * (n - 1)))))
-        def free(a, b, c, d): return all(not c < at(vs, a + (b - a) * q / 24) < d for vs in (act, plan or act) for q in range(25))
+        t = f"{limit['label']} {p.value(limit['value'], unit)}"; wd = p.width(t, strong=True); y = Y(limit["value"])
         spots = [(a, f) for a in (x0, right - wd - R, (x0 + right - wd) / 2) for f in (y - 0.45 * z, y + (0.45 + CAP) * z) if f - CAP * z >= top - 1.4 * z - 0.01 and f + 0.3 * z < base]
         spot = next((q for q in spots if free(q[0], q[0] + wd, q[1] - (CAP + 0.35) * z, q[1] + 0.35 * z)), None)
         if not spot or wd > right - x0: return line(spec, Pen(p.brand, p.fmt, p.slot, p.given, p.lang), True)   # no room on the rule: its words stand with the ends of the lines
-        p.line(x0, y, right, y, w); p.text(*spot, t, strong=True)
+        p.line(x0, y, right, y, w); p.text(*spot, t, strong=True); boxes.append((spot[0], spot[0] + wd, spot[1] - CAP * z, spot[1]))
     if plan: draw(plan, p.muted, w)
-    draw(act, p.fg, 2.5 * w); p.dot(x0, Y(act[0]), 0.7 * R); p.dot(right, Y(act[-1]), R, p.accent)
+    draw(act[:now + 1], p.fg, 2.5 * w); p.dot(x0, Y(act[0]), 0.7 * R)
+    if now < n - 1:   # what is expected: broken, from the last point that happened, whose figure stands by it
+        p.broken([(X(k), Y(act[k])) for k in range(now, n)], 2.5 * w, p.accent); p.dot(X(now), Y(act[now]), 0.85 * R)
+        t = " ".join(x for x in (val(act[now]), str(said.get("value") or "").lower()) if x); wd = p.width(t, strong=True); xn, yn = X(now), Y(act[now]); rule = Y(limit["value"]) if limit else None
+        spots = [(a, f) for v in (0.65, 1.0, 1.4, 1.9, 2.5) for f in (yn - v * z, yn + (v + CAP) * z) for a in (xn - wd / 2, xn - wd, xn) if f - CAP * z > 0 and f < base - 0.3 * z and a >= x0 and a + wd <= right and not (rule is not None and f - (CAP + 0.3) * z < rule < f + 0.3 * z)]
+        spot = next((q for q in spots if free(q[0] - 0.2 * z, q[0] + wd + 0.2 * z, q[1] - (CAP + 0.3) * z, q[1] + 0.3 * z)), None)
+        if not spot: raise Refused(f"“{t}” has no room by the last point that happened on {p.fmt} → give the chart a page of its own, or leave out the plan")
+        p.text(*spot, t, strong=True)
+    p.dot(right, Y(act[-1]), R, p.accent)
     p.text(x0 - 0.7 * R - 0.35 * z, Y(act[0]) + 0.36 * z, val(act[0]), p.muted, "end")
     # the figure of the line stands on its dot; the other words keep clear of it, each on its own side
     tx = right + R + 0.6 * z; at = [act[-1]] + ([limit["value"]] if joined else []) + ([plan[-1]] if plan else []); deep = lambda ls: (len(ls) - 1) * lead
@@ -233,5 +338,6 @@ def line(spec, p, joined=False):
     for y, (ls, c, s) in put:
         for j, l in enumerate(ls): p.text(tx, y + j * lead, l, c, strong=s)
     fy = base + foot - FOOT * z
+    if now < n - 1 and X(now) - p.width(items[now]["label"]) / 2 > max(p.width(items[0]["label"]), x0 + p.width(items[0]["label"]) / 2) + z and X(now) + p.width(items[now]["label"]) / 2 + z < right - p.width(items[-1]["label"]) / 2: p.text(X(now), fy, items[now]["label"], p.muted, "middle")
     p.text(max(0, x0 - p.width(items[0]["label"]) / 2), fy, items[0]["label"], p.muted); p.text(right, fy, items[-1]["label"], p.muted, "middle")
     return p.svg(fy + FOOT * z)

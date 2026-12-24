@@ -110,7 +110,7 @@ def main():
                 try: spec = yaml.safe_load(body)
                 except yaml.YAMLError as e: fails.append(f"{where}: YAML does not parse: {e}"); continue
                 if isinstance(spec, dict) and "diagram" in spec: errs = diagrams.validate(spec)
-                elif isinstance(spec, dict) and spec.get("type") in ("bar", "column", "line"): errs = charts.validate(spec)
+                elif isinstance(spec, dict) and spec.get("type") in ("bar", "column", "line"): errs = (diagrams.measured(spec) or charts).validate(spec)
                 else: errs = []
                 fails += [f"{where}: {e}" for e in errs]
     # the generated reference is current

@@ -18,7 +18,8 @@ if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_risk import BRAND, FRONT, OPEN, PARA, draw
 import pymupdf, yaml
-import build, diagrams, document
+import build, diagrams, document, scale
+from pen import Refused
 
 ALL, PAPER = "a4 letter pocket s169", "a4 letter pocket"
 def it(label, value, plan=None, **k): return dict(label=label, value=value, **({} if plan is None else {"plan": plan}), **k)
@@ -41,6 +42,10 @@ MEET = {"diagram": "span", "from": "2030-06", "to": "2034-12", "due": "applies",
     {"label": "Quiet Kettle Act", "from": "2030-06", "to": "2031-05", "done": 75, "due": "2031-06-01"}, {"label": "Stove Door Rule", "from": "2031-09", "to": "2032-04", "due": "2032-01-01"},
     {"label": "Clear Enamel Order", "from": "2030-10", "to": "2032-02", "done": 30, "due": "2032-06-01"}, {"label": "Repair Label", "from": "2031-06", "to": "2032-03", "due": "2032-09-01", "slip": "2033-09-01"},
     {"label": "Spare Parts Decree", "from": "2032-01", "to": "2032-12", "due": "2033-07-01", "slip": "2034-07-01"}, {"label": "Returned Boxes Levy", "from": "2033-03", "to": "2033-11", "due": "2034-01-01"}]}
+CASH = {"type": "line", "unit": "M€", "assumes": "at this pace", "limit": {"value": 2.5, "label": "Floor"}, "items": [dict(label=l, plan=q, **{"value" if k < 7 else "expected": v}) for k, (l, v, q) in enumerate(zip(
+    ("Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025", "Q1 2026", "Q2 2026", "Q3 2026", "Q4 2026", "Q1 2027"), (6, 5.5, 4.9, 4.2, 3.6, 3.2, 2.9, 2.6, 2.3), (6, 5.4, 4.9, 4.5, 4.2, 4.1, 4.2, 4.5, 4.9)))]}
+LOSS = {"type": "line", "unit": "%", "x": {"label": "Loss in a year", "unit": "million"}, "limit": {"at": 25, "value": 5, "label": "we accept"}, "names": {"value": "with the plan", "plan": "today"},
+    "items": [{"at": a, "value": v, "plan": q} for a, v, q in ((15, 11.2, 26.8), (20, 5.7, 15.1), (25, 3.2, 8.8), (30, 1.9, 5.3), (40, 0.7, 2.2))]}
 SPAN = {"diagram": "span", "from": "2027-01", "to": "2028-12", "today": "2027-06-12",
         "lanes": [lane("Contracts", job("Renew", "2027-01", "2027-05", "done"), job("Second source", "2027-09", "2028-04", "not ready", gate="signed", owner="Legal")), lane("Audits", job("Three sites", "2027-07", "2028-01", "ready", gate="report")),
                   lane("Systems", job("Supplier portal", "2027-08", "2028-08", "not ready", gate="live")), lane("People", job("Training", "2028-01", "2028-06", "not ready"))]}
@@ -71,6 +76,15 @@ SPECS = {   # name: (spec, the formats that must draw it on a page of its own)
     "line, plan and limit": (LINE, ALL),
     "line, limit alone": (plain(LINE), ALL),
     "line, plan alone": ({k: v for k, v in LINE.items() if k != "limit"}, ALL),
+    "line, expected": (CASH, ALL),
+    "line, expected, no plan": (plain(CASH), ALL),
+    "line, expected, no limit": ({k: v for k, v in CASH.items() if k != "limit"}, ALL),
+    "line, expected, rising": (of(LINE, assumes="with two more sites", items=LINE["items"][:5] + [dict({k: v for k, v in i.items() if k != "value"}, expected=i["value"]) for i in LINE["items"][5:]]), ALL),
+    "line, expected, one step": (of(CASH, items=CASH["items"][:8]), ALL),
+    "line, limit at a point": (LOSS, ALL),
+    "line, limit at a point, from high": (of(LOSS, items=[{"at": 10, "value": 24, "plan": 38}] + LOSS["items"]), PAPER),
+    "line, limit at a point, one line": (of(LOSS, names={"value": "today"}, items=[{k: v for k, v in i.items() if k != "plan"} for i in LOSS["items"]]), ALL),
+    "line, limit at a point, rising": (of(LOSS, x={"label": "Hours of outage", "unit": "hours"}, limit={"at": 24, "value": 30, "label": "we can lose"}, items=[{"at": a, "value": v, "plan": q} for a, v, q in ((0, 0, 0), (4, 2, 5), (12, 9, 18), (24, 22, 41), (48, 38, 70), (72, 45, 88))]), ALL),
     "line, three points": (of(LINE, items=LINE["items"][:3]), ALL),
     "line, from zero": (of(LINE, items=[it(m, v, q) for m, v, q in zip(MONTHS, (0, 8, 14, 25, 31, 40, 48, 60), (0, 7, 14, 21, 28, 35, 42, 49))]), ALL),
     "line, all ends together": (of(LINE, items=[dict(i, plan=i["value"] + 1) for i in LINE["items"]], limit={"value": 53, "label": "We stop at"}), ALL),
@@ -140,6 +154,16 @@ def wrong():
     yield "an accent on nothing", of(v, rows=[row("Harbour", ["good", None, "good", "good"], highlight="Training")] + r[1:]), "names no level to show"
     yield "two accents", of(v, rows=[r[0], dict(r[1], highlight="Policy")]), "more than one highlighted"
     m, t = MEASURE, SPAN
+    c, l = CASH["items"], LOSS["items"]
+    yield "expected without what it rests on", {k: v for k, v in CASH.items() if k != "assumes"}, "say it in 1 to 5 words"
+    yield "expected before what happened", of(CASH, items=c[:3] + c[7:] + c[3:5]), "put the expected values last"
+    yield "expected on bars", of(CASH, type="bar"), "`expected` on bars"
+    yield "a value and an expected one", of(CASH, items=c[:-1] + [dict(c[-1], value=2)]), "has a value and an expected one"
+    yield "assumes nothing", of(LINE, assumes="at this pace"), "`assumes` without an expected value"
+    yield "a limit where no point stands", of(LOSS, limit=dict(LOSS["limit"], at=22)), "no point stands at the limit"
+    yield "points out of order", of(LOSS, items=l[::-1]), "not in order"
+    yield "lines without names", {k: v for k, v in LOSS.items() if k != "names"}, "each line is named where it is read"
+    yield "a scale without its name", {k: v for k, v in LOSS.items() if k != "x"}, "the scale has no name"
     d = MEET["lanes"]; wants = lambda **k: of(MEET, lanes=[dict(d[0], **k)] + d[1:])
     yield "a day to meet that is a month", wants(due="2031-06"), "write the whole date"
     yield "a day to meet off the scale", wants(due="2036-01-01"), "outside the scale"
@@ -220,5 +244,19 @@ def main(specs, wrong, shown):
     return 1 if fails else 0
 
 
+def on_its_rule():
+    """a limit at one point: its tick crosses its rule, wherever the lines pass (W1 to W9 see two marks, not that they belong together)"""
+    fails, n = [], 0
+    for name in [k for k in SPECS if "limit at a point" in k]:
+        for fmt in ("a4", "letter", "pocket", "s169"):
+            try: svg = diagrams.render(SPECS[name][0], "neutral", fmt, "full", room=scale.room(fmt))
+            except Refused: continue   # (judged above)
+            ls = [[float(v) for v in re.findall(r'(?:x1|y1|x2|y2)="([-\d.]+)"', l)] for l in re.findall(r"<line [^>]*>", svg)]; n += 1
+            rule = next(l for l in ls if l[0] == l[2]); tick = min((l for l in ls if l[1] == l[3]), key=lambda l: l[2] - l[0])
+            if not min(rule[1], rule[3]) < tick[1] < max(rule[1], rule[3]): fails.append(f"{name}, {fmt}: the limit's tick is off its rule")
+    if not n: fails.append("no limit at a point was drawn: this check saw nothing")
+    print("\n".join(fails) if fails else f"ok: {n} limits at a point, each tick on its rule"); return bool(fails)
+
+
 if __name__ == "__main__":
-    sys.exit(main(SPECS, wrong, PAGES))
+    sys.exit(main(SPECS, wrong, PAGES) or on_its_rule())

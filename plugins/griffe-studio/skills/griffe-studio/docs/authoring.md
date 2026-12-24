@@ -232,6 +232,28 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   ```
 
   ```yaml
+  type: line         # what is expected, after what happened: a broken line. Griffe never extends a line itself
+  unit: M€
+  assumes: at this pace      # what the expected values rest on, printed at the end of the line
+  items:
+    - { label: Q1 2026, value: 3.6 }
+    - { label: Q3 2026, value: 2.9 }
+    - { label: Q1 2027, expected: 2.3 }
+  ```
+
+  ```yaml
+  type: line         # a limit that holds at one point: `at` places each point at its true distance
+  unit: "%"
+  x: { label: Loss in a year, unit: million }
+  limit: { at: 25, value: 5, label: we accept }    # one of the points stands at the limit
+  names: { value: with the plan, plan: today }     # each line is named where it is read
+  items:
+    - { at: 10, value: 12, plan: 22 }
+    - { at: 25, value: 3.2, plan: 8.8 }
+    - { at: 40, value: 0.8, plan: 2.4 }
+  ```
+
+  ```yaml
   type: bar          # each bar and the total so far; `type: column` is drawn as bars too
   unit: days
   items:             # Griffe checks that each `running` is the sum so far; 2 decimals at most, printed as given
@@ -396,6 +418,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
       highlight: true
       calls:
         - { role: Board, within: 2 hours, by: phone }
+    - { role: Families’ line, if: someone is hurt, or: Duty nurse }   # called on a condition: a broken line. `or`: who stands in
     - { role: Safety officer }   # no `within`: “delay not set” is printed, never a guess
                              # the role you start from “calls first”, unless another has `first: true`
   ```
