@@ -570,9 +570,14 @@ def scale_data(fmt):
             "head_lines": 2 if fmt == "s169" else scale.head_lines(fmt)}
 
 
-def read_back(main, inputs):
-    """what the pages said about themselves, from one query of the same compile: content taller than its place (`over`),
-    texts that cannot set clean in their column (`copy`), every place a short text is set in (`slots`), and the first
+def adrift(v, sc):
+    """is a margin note anywhere but whole on its call's page, in the margin's first column?"""
+    return v["at"] != v["page"] or abs(v["x"] - sc["margin"]) > 0.5 or v["x"] + v["w"] > sc["width"] or v["y"] < 0 or v["y"] + v["h"] > sc["height"]
+
+
+def read_back(main, inputs, sc):
+    """what the pages said about themselves, from one query of the same compile: content taller than its place and margin
+    notes drawn off their page (`over`), texts that cannot set clean in their column (`copy`), every place a short text is set in (`slots`), and the first
     PDF page of each page of the data (`starts`)"""
     import typst
     marks = json.loads(typst.query(main, "metadata", **inputs))
@@ -581,6 +586,7 @@ def read_back(main, inputs):
         lab, v = m.get("label"), m.get("value")
         if lab == "<overflow>": over.append(f"page {v['page']}: content is {v['over']} mm taller than its place")
         elif lab == "<copy>": copy.append(f"page {v['page']}: “{v['text']}”: {v['why']}")
+        elif lab == "<note>" and adrift(v, sc): over.append(f"page {v['page']}: note {v['mark']} is not whole in the margin → shorten the notes on this page, or move the note's call to another sentence")
         elif lab == "<slot>": slots.append(v)
         elif lab == "<dp>": dp = v
         elif lab == "<at>" and dp is not None and dp not in starts: starts[dp] = v
@@ -600,7 +606,7 @@ def lay_out(data, base, fonts_dir, t0=None):
     inputs = dict(root=_root[0], font_paths=[fonts_dir] + ([drawn] if drawn else []), ignore_system_fonts=True, sys_inputs={"data": rooted(base + ".json")})
     typst.compile(MAIN, output=base + ".pdf", pdf_standards=["ua-1"], **inputs)   # tagged for assistive technology: Typst refuses the compile when a rule of PDF/UA-1 is not met
     t2 = time.time()
-    r = dict(fmt=fmt, pdf=base + ".pdf", data_s=t1 - t0, typst_s=t2 - t1, kinds=[p["kind"] for p in data["pages"]], **read_back(MAIN, inputs))
+    r = dict(fmt=fmt, pdf=base + ".pdf", data_s=t1 - t0, typst_s=t2 - t1, kinds=[p["kind"] for p in data["pages"]], **read_back(MAIN, inputs, data["scale"]))
     r["audit"] = audit.audit(base + ".pdf")[0]; r["measured"] = list(measure.measure(base + ".pdf"))
     return r
 

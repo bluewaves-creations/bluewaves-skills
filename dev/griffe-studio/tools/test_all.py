@@ -26,6 +26,7 @@ SUITES = [
     ("paths, calls, owners and causes, in every place", PY + ["tools/test_paths.py"], False),
     ("stairs, strata, ranges and profiles, in every place", PY + ["tools/test_moves.py"], False),
     ("one text: plain words, and what differs", PY + ["tools/test_text.py"], False),
+    ("margin notes, each beside its call", PY + ["tools/test_notes.py"], False),
     ("a book of 200 pages", PY + ["tools/test_book.py"], False),
     ("the tools see planted faults", PY + ["tools/test_faults.py"], False),
     ("tables and ready-made drawings, built", PY + ["tools/test_documents.py"], False),

@@ -221,22 +221,27 @@
 #let note-foot = state("note-foot", (page: 0, y: 0pt))   // where the last margin note ends: its page, and how far down
 #let note(body) = if paper {
   counter("note").step()
-  context {
+  super(context counter("note").display("a"))
+  sym.wj   // the anchor stays on its call's line: parted from it, it opened the next line and the note left the page
+  // the anchor asks where it stands itself, so the note is placed from the point it is drawn at
+  box(width: 0pt, height: 0pt, context {
     let mark = counter("note").display("a")
     let pos = here().position()
     let it = block(width: span(3) - gut, ty("caption", fill: c.muted, mark + h(0.5em) + body))
     let y0 = pos.y - cap("caption")
-    let h = measure(it).height
+    let (width: w, height: h) = measure(it)
     let last = note-foot.get()
     let floor = if last.page == pos.page { last.y + pitch("caption") } else { 0pt }      // under the note before it
     // on its call's baseline; lower when the note before it is still running; higher when it would pass the foot,
     // though never into the note before it. When both cannot hold, the page says so
     let y = calc.max(calc.min(calc.max(y0, floor), H - m-bot - h), floor)
-    super(mark)
-    box(width: 0pt, height: 0pt, place(top + left, dx: col(0) - pos.x, dy: -cap("caption") + y - y0, it))
+    place(top + left, dx: col(0) - pos.x, dy: -cap("caption") + y - y0, {
+      place(top + left, context [#metadata((page: pos.page, mark: mark, at: here().position().page, x: here().position().x.mm(), y: here().position().y.mm(), w: w.mm(), h: h.mm())) <note>])   // where it was drawn, for the build to check
+      it
+    })
     if y + h > H - m-bot + 0.5pt [#metadata((page: pos.page, text: "note " + mark, why: "the notes on this page are taller than the room beside their calls: shorten one, or move its call")) <copy>]
     note-foot.update((page: pos.page, y: y + h))
-  }
+  })
 } else { footnote(body) }
 #let runs(rs) = for r in rs {
   if "note" in r { note(runs(r.note)) } else if r.strong { text(weight: strong, r.s) } else if r.em { if F.text.italic { emph(r.s) } else { text(weight: strong, r.s) } } else { r.s }

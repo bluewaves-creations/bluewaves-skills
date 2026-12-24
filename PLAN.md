@@ -189,5 +189,7 @@ C95 closes a drawing: a batch is done when its drawings pass every place, the ha
 - [x] 14.1 moving-a-report.md and long-books.md; contents that run over pages. Done: test_book.py green.
 
 ## Gaps
-- (none open: the two fusion-converter gaps deferred at finish are closed, ADR.md 2026-12-02:
+- Pocket, 2026-12-24: with four or more footnotes on a page, the engine (Typst) may set the last one at the
+  foot of the page before its call's. Seen once in 104 dense fixture notes, whole and legible; older than 27.2.1.
+- (the two fusion-converter gaps deferred at finish are closed, ADR.md 2026-12-02:
   converter.py reshaped, 979cab2; the librarian's trigger set, dev/fusion/fusion-librarian/evals)
