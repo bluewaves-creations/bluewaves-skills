@@ -7,19 +7,20 @@ marketplace holds a byte-identical copy that `factory check` compares, so change
 in the factory, then each marketplace syncs. W, D, H and S point to the source.
 
 ## Parties
-Each session knows the others by this table: what each is for, and what it holds.
+Each session knows the others by this table: what each is for, and what it holds. A message
+goes to the name in the Session column; each name starts with its team.
 
-| Code | Party | Mission | Repo |
-|---|---|---|---|
-| O | Owner | Decides: approves specs, waivers, releases and anything outward or hard to undo | — |
-| F | Marketplaces Factory | The workshop of every marketplace: what lives where, under which name, and proof that each installs cleanly; the marketplaces' liaison to W | skills-factory |
-| 7 | 7 Flows Marketplace | The 7 Flows method for founders and the people who act, as Agent Skills | 7flows-skills: one plugin, public tags `v{version}` with zips |
-| B | Bluewaves Marketplace | Bluewaves' open skill suites: Craftsman, Fusion and Griffe Studio | bluewaves-skills: craftsman, fusion, griffe-studio, public, tags `{plugin}-v{version}` |
-| P | Bluewaves Private Marketplace | The house's own working skills: image, video, film, audio, character, web, research, publishing, brands and house style | bluewaves-skills-private: tags `{plugin}-v{version}` |
-| W | Bluewaves 2027 Website | bluewaves.boutique, rebuilt as the front of a couture house of craft | bluewaves-next: its runway gate reads, on every task, B's README mottos, root README install lines, each plugin README's link to its page, LICENSE, NOTICE and SKILL.md licences on main and at the latest `{plugin}-v` tag; when a collection page changes, the facts in its docs/claims-runway.md; and each B SKILL.md (sha256, frontmatter name, place, description word for word) at the commit W pins in src/content/skills.yml (today 99fce96); only W moves the pin (scripts/skills.ts), so B's main never turns W red through it |
-| D | Dawn Patrol V2 | Where Bluewaves and its clients exchange work: one portal per client company, its MCP agent door, its `dawn` CLI and its own skill; inherits W's brand kit | dawnpatrol |
-| H | House Heartbeat | The house at work, live, at house.bluewaves.boutique: the teams, their Gizmos and their production hours, read from every team's commits; house-mail and its monitoring, once O starts them | atelier-heartbeat |
-| S | Resend Shield | Lets only verified, allowlisted senders into the Bluewaves Resend inboxes; owns the `verified` label and the house-mail contract (its docs/topology.md §6) | resend-shield |
+| Code | Party | Session | Mission | Repo |
+|---|---|---|---|---|
+| O | Owner | — | Decides: approves specs, waivers, releases and anything outward or hard to undo | — |
+| F | Marketplaces Factory | Couturiers Master Craftsman | The workshop of every marketplace: what lives where, under which name, and proof that each installs cleanly; the marketplaces' liaison to W | skills-factory |
+| 7 | 7 Flows Marketplace | Couturiers 7 Flows Master Builder | The 7 Flows method for founders and the people who act, as Agent Skills | 7flows-skills: one plugin, public tags `v{version}` with zips |
+| B | Bluewaves Marketplace | Couturiers Bluewaves Master Builder | Bluewaves' open skill suites: Craftsman, Fusion and Griffe Studio | bluewaves-skills: craftsman, fusion, griffe-studio, public, tags `{plugin}-v{version}` |
+| P | Bluewaves Private Marketplace | Couturiers Bluewaves Private Master Builder | The house's own working skills: image, video, film, audio, character, web, research, publishing, brands and house style | bluewaves-skills-private: tags `{plugin}-v{version}` |
+| W | Bluewaves 2027 Website | Couturiers Bluewaves Website Master Builder | bluewaves.boutique, rebuilt as the front of a couture house of craft | bluewaves-next: its runway gate reads, on every task, B's README mottos, root README install lines, each plugin README's link to its page, LICENSE, NOTICE and SKILL.md licences on main and at the latest `{plugin}-v` tag; when a collection page changes, the facts in its docs/claims-runway.md; and each B SKILL.md (sha256, frontmatter name, place, description word for word) at the commit W pins in src/content/skills.yml (today 99fce96); only W moves the pin (scripts/skills.ts), so B's main never turns W red through it |
+| D | Dawn Patrol V2 | Couturiers Dawn Patrol Master Builder | Where Bluewaves and its clients exchange work: one portal per client company, its MCP agent door, its `dawn` CLI and its own skill; inherits W's brand kit | dawnpatrol |
+| H | House Heartbeat | Cutters House Heartbeat Master Shaper | The house at work, live, at house.bluewaves.boutique: the teams, their Gizmos and their production hours, read from every team's commits; house-mail and its monitoring, once O starts them | atelier-heartbeat |
+| S | Resend Shield | Cutters Resend Shield Master Builder | Lets only verified, allowlisted senders into the Bluewaves Resend inboxes; owns the `verified` label and the house-mail contract (its docs/topology.md §6) | resend-shield |
 
 ## Rules
 1. Git is the record. Every message names a commit SHA or tag; the receiver checks git,
@@ -46,7 +47,9 @@ Each session knows the others by this table: what each is for, and what it holds
 9. One poller per house-mail door. Only the door's contact keeps a schedule on it: F polls
    the whole of `couturiers@` hourly. A thread addressed to 7, B, P, W or D gets that
    session one message from F asking it to check its mail; it then reads and claims its own
-   thread. Otherwise a session checks only when O says "check the mail".
+   thread. H does the same for `cutters@`, for itself and S, once that door is in the
+   address book. Otherwise a session checks when O says "check the mail", and always
+   before it sends, as the house-mail skill has it.
 10. A wait on O goes to O by mail, once. A session that has waited 30 minutes for O's
    answer mails O one BLOCKER from its own house-mail name (`to: bertrand`), and a new one
    only when what it holds changes; a REQUEST with no reply for 24 hours goes the same way,
