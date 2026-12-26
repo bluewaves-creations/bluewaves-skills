@@ -38,6 +38,7 @@ def blanks(spec, cells):
 
 
 class Pen:
+    close = False   # a phone's second try: the small size, where the body size found no room (core/diagrams.py)
     def __init__(self, brand, fmt, slot, room, lang):
         b = brands.load(brand); t = b.tokens; self.family = charts.brand_tokens(brand)[1]
         self.m, self.mb = charts.Metrics(b.file("text")), charts.Metrics(b.file("text", "strong"))
@@ -50,8 +51,8 @@ class Pen:
         self.sizes = scale.FORMATS[fmt]["scale"]
         # a drawing with a page to itself is set larger than one in running text; a slide has one size
         page = slot == "full"; s = self.sizes
-        self.z = s["body"] if page and fmt in ("a4", "letter") else s["small"]
-        self.zs = s["small"] if page else s["caption"]
+        self.z = s["body"] if page and not self.slide and not (Pen.close and fmt == "pocket") else s["small"]
+        self.zs = s["small"] if page or fmt == "pocket" else s["caption"]   # a phone reads nothing in a drawing under the small size
 
     def show(self, v): return words.figure(v, self.lang, group=False)
     def value(self, v, unit=""): return charts.fmt_value(v, unit, self.lang)

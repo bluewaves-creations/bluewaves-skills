@@ -27,7 +27,7 @@ import html, math, os, re, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
 from words import count
 import scale, charts, levels, limits, parts, paths, plots, ranges, risk, span, stair, strata
-from pen import Refused
+from pen import Pen, Refused
 
 MM = 72 / 25.4
 
@@ -90,7 +90,14 @@ def render(spec, brand="neutral", fmt="a4", width="full", height=None, room=None
     is drawn again one size step down, then two (labels at body size, notes at small), so it never runs into the foot
     margin or pushes the page's content overleaf"""
     if measured(spec):
-        draw = lambda q: measured(q).render(q, brand, fmt, width, room or height, lang)
+        def draw(q):
+            """on a phone at the body size, then at the small one, under which nothing is read there"""
+            why = None
+            for Pen.close in (False, True) if fmt == "pocket" and width == "full" else (False,):
+                try: return measured(q).render(q, brand, fmt, width, room or height, lang)
+                except Refused as x: why = x
+                finally: Pen.close = False
+            raise why
         try: return draw(spec)
         except Refused as x: raise Refused(proven(spec, str(x), draw)) from None
     for step in (0, 1, 2):   # a name too long at one size may hold at the next
@@ -114,8 +121,9 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
     # body size, a flow stacked down the field, a larger ring, a taller tree. In running text it keeps the small sizes.
     page = fmt in ("a4", "letter", "pocket") and width == "full"
     if page: small, cap = s["lead"], s["body"]   # a figure page, a phone's too: labels at lead size, notes at body size
-    if _step == 2: small, cap = s["small"], s["caption"]   # the last step: the size of a running-text drawing
+    if _step == 2: small, cap = s["small"], s["small" if fmt == "pocket" else "caption"]   # the last step: the size of a running-text drawing
     elif page and fmt == "pocket" and _step: small, cap = s["body"], s["small"]   # a tree of six branches stacks down a phone page: one step smaller (so does any drawing taller than the page)
+    lead = 1.35 if cap == small else 1.45   # a note at its label's size steps as the label does
     field = (room or charts.FIELD.get(fmt, 0)) * MM   # the room the page gives the drawing (core/scale.py field)
     fg, muted, accent, rule = t["color-graphite"], t["color-muted-on-paper"], t["accent"], t["line"]   # (the lines: the ink, unless the brand draws them in a colour of its own)
     if fmt == "s169": muted = fg   # a projector halves the grey's contrast in a lit room: what the audience reads is set in graphite
@@ -157,7 +165,7 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
             lw_ = cw - max(small, gut_)   # a column's measure: its pitch less the gutter after it (on paper, less a label's size)
             label_lines = [named(st["label"], lw_) for st in steps]
             note_lines = [lines(st.get("note", ""), lw_, cap) if st.get("note") else [] for st in steps]
-            H += max(len(l) for l in label_lines) * small * 1.35 + max((len(l) for l in note_lines), default=0) * cap * 1.45 + 4
+            H += max(len(l) for l in label_lines) * small * 1.35 + max((len(l) for l in note_lines), default=0) * cap * lead + 4
             out.append(f'<line x1="{r:.2f}" y1="{y_rule:.2f}" x2="{(n - 1) * cw + r:.2f}" y2="{y_rule:.2f}" stroke="{rule}" stroke-width="1"/>')   # from the first dot to the last: no line, no arrow tip past the last step
             for k, st in enumerate(steps):
                 x = k * cw; hi = st.get("highlight")
@@ -166,26 +174,26 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
                 for ln in label_lines[k]:
                     text(x, y, ln, small, fg, weight=500); y += small * 1.35
                 for ln in note_lines[k]:
-                    text(x, y + cap * 0.1, ln, cap, muted); y += cap * 1.45
+                    text(x, y + cap * 0.1, ln, cap, muted); y += cap * lead
         else:
             r = small * 0.32; x_rule = r; y = 0; row = []
             tw = min(W - small * 2, charts.slot_width(fmt, "column") * MM) if page else W - small * 2   # a page keeps a reading measure
             for k, st in enumerate(steps):
                 ls = named(st["label"], tw); ns = lines(st.get("note", ""), tw, cap) if st.get("note") else []
                 row.append((st, ls, ns))
-            H = sum(len(ls) * small * 1.35 + len(ns) * cap * 1.45 + small * 1.3 for _, ls, ns in row)
+            H = sum(len(ls) * small * 1.35 + len(ns) * cap * lead + small * 1.3 for _, ls, ns in row)
             extra = max(0.0, (min(field, n * 34 * MM) - H) / max(n - 1, 1)) if page else 0   # on a page the steps share the field
             H += extra * (n - 1)
             ys = []
             for k, (st, ls, ns) in enumerate(row):
-                ys.append(y); y += len(ls) * small * 1.35 + len(ns) * cap * 1.45 + small * 1.3 + (extra if k < n - 1 else 0)
+                ys.append(y); y += len(ls) * small * 1.35 + len(ns) * cap * lead + small * 1.3 + (extra if k < n - 1 else 0)
             out.append(f'<line x1="{x_rule:.2f}" y1="{small * 0.7:.2f}" x2="{x_rule:.2f}" y2="{ys[-1] + small * 0.7:.2f}" stroke="{rule}" stroke-width="1"/>')   # from the first step to the last, no further
             for (st, ls, ns), y0 in zip(row, ys):
                 hi = st.get("highlight")
                 out.append(f'<circle cx="{x_rule:.2f}" cy="{y0 + small * 0.7:.2f}" r="{r:.2f}" fill="{accent if hi else fg}"/>')
                 y = y0 + small
                 for ln in ls: text(small * 1.4, y, ln, small, fg, weight=500); y += small * 1.35
-                for ln in ns: text(small * 1.4, y, ln, cap, muted); y += cap * 1.45
+                for ln in ns: text(small * 1.4, y, ln, cap, muted); y += cap * lead
     elif kind == "cycle":
         steps = spec["steps"]; n = len(steps)
         voice = charts.brands.load(brand).faces["heading"]; serif, sw = voice["family"], voice["weight"]   # the centre speaks in the display voice
@@ -210,13 +218,13 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
             # stacked, the loop takes no title of its own: the page heading names it (a ring keeps its centre label)
             r = small * 0.32; xr = small * 2.4; xt = xr + small * 1.1; dots = []   # room for the return line's top leg to show before its head (6 pt and more)
             rows = [(st, named(st["label"], W - xt), lines(st["note"], W - xt, cap) if st.get("note") else []) for st in steps]
-            natural = sum(small + len(ls) * small * 1.35 + len(ns) * cap * 1.45 + small * 0.9 for _, ls, ns in rows)   # each row as drawn below: its first baseline, its lines, its gap
+            natural = sum(small + len(ls) * small * 1.35 + len(ns) * cap * lead + small * 0.9 for _, ls, ns in rows)   # each row as drawn below: its first baseline, its lines, its gap
             extra = max(0.0, (min(field - y - small * 0.6 - 2, n * 30 * MM) - natural) / max(n - 1, 1)) if page else 0   # on a page the loop shares the field, its return line included
             for k, (st, ls, ns) in enumerate(rows):
                 dots.append((y + small * 0.7, st.get("highlight")))
                 yy = y + small
                 for ln in ls: text(xt, yy, ln, small, fg, weight=500); yy += small * 1.35
-                for ln in ns: text(xt, yy, ln, cap, muted); yy += cap * 1.45
+                for ln in ns: text(xt, yy, ln, cap, muted); yy += cap * lead
                 y = yy + small * 0.9 + (extra if k < n - 1 else 0)
             y0, y1 = dots[0][0], dots[-1][0]; xl = r
             out.append(f'<line x1="{xr:.2f}" y1="{y0:.2f}" x2="{xr:.2f}" y2="{y1:.2f}" stroke="{rule}" stroke-width="1"/>')
@@ -349,7 +357,7 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
                 leaves = [lines(l, cw - max(small, scale.geometry(fmt)["gutter"] * MM), cap) for l in b.get("leaves") or []]
                 sep = cap * 0.5 if any(len(l) > 1 for ls_ in [leaves] for l in ls_) else 0   # wrapped leaves stay distinct
                 for ls_ in leaves:
-                    for ln in ls_: text(x, y, ln, cap, muted); y += cap * (1.3 if fmt == "s169" else 1.45)
+                    for ln in ls_: text(x, y, ln, cap, muted); y += cap * (1.3 if fmt == "s169" else lead)
                     y += sep
                 H = max(H, y - sep)
             H += 4
@@ -359,7 +367,7 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
             out.append(f'<circle cx="{rr:.2f}" cy="{y - small * 0.33:.2f}" r="{rr:.2f}" fill="{fg}"/>')
             top = y - small * 0.33; y += small * 1.6; last_y = top
             rows = [(b, named(b["label"], W - ind - small), [lines(l, W - ind - small, cap) for l in b.get("leaves") or []]) for b in br]
-            natural = sum(small * 0.6 + len(ls) * small * 1.35 + sum(len(l) * cap * 1.45 for l in lv) + small * 0.8 for _, ls, lv in rows)
+            natural = sum(small * 0.6 + len(ls) * small * 1.35 + sum(len(l) * cap * lead for l in lv) + small * 0.8 for _, ls, lv in rows)
             extra = max(0.0, min(field - y - natural, n * 10 * MM) / n) if page else 0   # on a page the branches share the field, the root's gap included
             y += extra
             for k, (b, ls, leaves) in enumerate(rows):
@@ -370,7 +378,7 @@ def _render(spec, brand="neutral", fmt="a4", width="full", height=None, _step=0,
                 for ln in ls: text(ind + small * 0.4, y, ln, small, fg, weight=500); y += small * 1.35
                 sep = cap * 0.5 if any(len(l) > 1 for l in leaves) else 0
                 for ls_ in leaves:
-                    for ln in ls_: text(ind + small * 0.4, y, ln, cap, muted); y += cap * 1.45
+                    for ln in ls_: text(ind + small * 0.4, y, ln, cap, muted); y += cap * lead
                     y += sep
                 y += small * 0.8 + (extra if k < n - 1 else 0)
             out.append(f'<line x1="{rr:.2f}" y1="{top:.2f}" x2="{rr:.2f}" y2="{last_y:.2f}" stroke="{rule}" stroke-width="1"/>')

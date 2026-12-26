@@ -65,7 +65,7 @@ def label_sizes(fmt, slot):
     """(label, note) sizes for a drawing in its slot. A drawing that has a paper page to itself (a figure page, slot
     `full`) steps up one size so it fills its page; in running text, pairs and exhibits it keeps the small sizes"""
     s = scale.FORMATS[fmt]["scale"]
-    return (s["body"], s["small"]) if fmt in ("a4", "letter", "pocket") and slot == "full" else (s["small"], s["caption"])
+    return (s["body"], s["small"]) if fmt in ("a4", "letter", "pocket") and slot == "full" else (s["small"], s["small" if fmt == "pocket" else "caption"])
 
 
 def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None, lang="en"):
@@ -114,14 +114,14 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
             by = y0 + small * 0.25
             out.append(f'<rect x="{x0:.2f}" y="{by:.2f}" width="{bw:.2f}" height="{bar_h:.2f}" fill="{t["bar"] if hi else bar_grey}"/>')
             text(x0 + bw + 5, y0 + small, fmt_value(it["value"], unit, lang), vs, fg, weight=500 if hi else 400, extra=' font-variant-numeric="tabular-nums"')
-            y0 += pitch + small * (0.44 if fmt == "s169" else 0.6)   # slides: one row per line of the running text beside it (20 pt labels on its 34.8 pt pitch)
+            y0 += pitch + small * (0.44 if fmt == "s169" else 0.95 if fmt == "pocket" else 0.6)   # slides: one row per line of the running text beside it (20 pt labels on its 34.8 pt pitch)
         H = y0 + 2 - (small * 0.165 if fmt == "s169" and width == "exhibit" else 0)   # a slide exhibit: its caption on the next line of the text pitch
     elif kind == "bar":
         # value size chosen so its box clears the label row above the bar; long labels wrap above their bar
         vs = s["body"] if fmt == "s169" else lead; bar_h = unit_pt * (0.9 if page or room else 0.45 if fmt == "s169" else 0.55)
         vw = max(m.width(fmt_value(i["value"], unit, lang), vs) for i in items) + 6
         rows = [wrap(str(it["label"]), W - vw, small, m) for it in items]
-        gap_ = small * (2.0 if page else 1.2)
+        gap_ = small * ((2.4 if page else 2.3) if fmt == "pocket" else 2.0 if page else 1.2)
         if page and width == "full":   # a figure page: the bars share the field, as the vertical flow does
             natural = sum(small * 1.7 + (len(ls) - 1) * small * 1.3 + bar_h + gap_ for ls in rows)
             target = min((FIELD[fmt] - 20) * MM, len(items) * (30 if fmt == "pocket" else 32) * MM)
@@ -166,7 +166,7 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
         out.append(f'<line x1="0" y1="{base:.2f}" x2="{W:.2f}" y2="{base:.2f}" stroke="{fg}" stroke-width="{1 if fmt == "s169" else 0.5}"/>')
     elif kind == "line":
         # on slides the series label and the axis need the rest of the slide; a line with a slide to itself takes the field
-        n = len(items); ph = min(W * ((0.85 if width == "half" else 0.9 if fmt == "pocket" else 0.7) if page else 0.22 if fmt == "pocket" and width == "half" else 0.36), (44 if fmt == "s169" and width == "full" else plot_cap * (0.8 if fmt == "s169" else 1)) * MM); top = lead * 1.8 + (len(wrap(str(spec["series"]["label"]), W, small, m)) - 1) * small * 1.3 if spec.get("series") else lead * 1.8; lw = m.width(fmt_value(items[-1]["value"], unit, lang), lead) + 14
+        n = len(items); ph = min(W * ((0.85 if width == "half" else 0.9 if fmt == "pocket" else 0.7) if page else 0.3 if fmt == "pocket" and width == "half" else 0.44 if fmt == "pocket" else 0.36), (44 if fmt == "s169" and width == "full" else plot_cap * (0.8 if fmt == "s169" else 1)) * MM); top = lead * 1.8 + (len(wrap(str(spec["series"]["label"]), W, small, m)) - 1) * small * 1.3 if spec.get("series") else lead * 1.8; lw = m.width(fmt_value(items[-1]["value"], unit, lang), lead) + 14
         if width == "half" or fit:   # one of a pair: no title of its own (its caption names it, as its partner's does), and the same head room as a column chart, so the line's peak stands level with the tallest column
             spec = dict(spec); spec.pop("series", None); top = (s["body"] if fmt == "s169" else lead) * 1.6
         if height: ph = max(ph, min(height * MM - top - small * 1.75 - 6, W * 0.4))   # a slide that gives the line its field: the rise must read

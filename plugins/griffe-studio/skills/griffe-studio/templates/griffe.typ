@@ -326,9 +326,9 @@
 #let head-cols = if paper { 8 } else if pocket { 4 } else { 10 }
 #let head(lab, title, ox: 0mm, oy: 0mm) = {
   [#metadata(title) <head>]
-  if lab != "" { place(top + left, dx: col(0) - ox, dy: m-top - oy, label(lab)) }
+  if lab != "" { place(top + left, dx: col(0) - ox, dy: m-top - oy, label(context one-line(lab, span(head-cols)))) }
   // the head holds so many heading lines (the validator holds every title to it); a title that takes more says so
-  if title != "" { place(top + left, dx: col(0) - ox, dy: (if lab != "" { title-y } else { m-top }) - oy,
+  if title != "" { place(top + left, dx: col(0) - ox, dy: title-y - oy,   // with a label or without: a title never moves
     fits(room: cap("heading", serif: true) + (S.head_lines - 1) * pitch("heading"), hd("heading", title, width: span(head-cols)))) }
 }
 
@@ -654,7 +654,7 @@
     })
   }
   let parts = p.parts.enumerate().map(((i, (name, text))) => part(name, text, accent: i == 2))
-  listing(p, lab: p.label + if p.client != "" { " · " + p.client }, gap: u, parts + if p.pic != none { (exhibit,) } else { () }, {
+  listing(p, lab: (p.label, p.client).filter(x => x != "").join(" · ", default: ""), gap: u, parts + if p.pic != none { (exhibit,) } else { () }, {
     if slide and p.pic != none {
       at(0, hang, fits(block(width: span(5), for x in parts { x; v(0.75 * u) })))
       at(6, hang, fits(block(width: span(5), exhibit)))
@@ -746,12 +746,16 @@
 })
 
 #let back(p) = design(folio: not slide, name: false, {
-  at(0, if slide { m-top } else { hang }, hd("heading", p.closing, width: span(if paper { 6 } else if pocket { 4 } else { 8 })))
-  place(bottom + left, dx: col(0), dy: -m-bot - if slide { 0mm } else { 2 * u }, block(width: span(if pocket { 4 } else { 6 }), {
+  let closing = hd("heading", p.closing, width: span(if paper { 6 } else if pocket { 4 } else { 8 }))
+  let contact = block(width: span(if pocket { 4 } else { 6 }), {
     if p.logo != none { logo(p.logo); v(2 * u) }
     for (i, l) in p.contact.enumerate() { if i > 0 { v(pitch("small") - cap("small")) }; tx("small", l, weight: if i == 0 { strong } else { auto }) }
     if p.legal != "" and not slide { v(1.5 * u); tx("caption", p.legal, fill: c.muted) }
-  }))
+  })
+  let foot = m-bot + if slide { 0mm } else { 2 * u }
+  // a phone's closing words start at the top margin when a long address leaves them no room under the hang line
+  context at(0, if slide or pocket and hang + measure(block(width: span(4), closing)).height + 2 * u + measure(contact).height > H - foot { m-top } else { hang }, closing)
+  place(bottom + left, dx: col(0), dy: -foot, contact)
 })
 
 // a slide's point: its text on the left, its exhibit on the right; without an exhibit the text takes eight columns
@@ -932,7 +936,7 @@
 #let title-page(p) = if paper { design(lab: p.label, title: p.title, at(0, hang, fits(block(width: span(8), title-rows(p))))) } else { design({
   let n = 4
   let page-of(role) = (true, block(width: span(n), {
-    label(p.label)
+    if p.label != "" { label(p.label) } else { v(cap("caption")) }
     v(u / 2 + pitch("caption") - cap("caption"))
     hd(role, p.title, width: span(n))
     v(2 * u)

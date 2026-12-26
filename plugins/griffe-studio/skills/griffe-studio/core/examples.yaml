@@ -232,7 +232,7 @@ profiles:
         image: assets/portrait.jpg
         alt: Portrait of Tomás Reis, half smiling, in a light linen shirt
       - name: Léa
-        role: Master Builder
+        role: Master Shaper
         bio: Designs the working rituals and coaches the teams.
         image: assets/portrait.jpg
         alt: Portrait of Léa in a black knit, against grey

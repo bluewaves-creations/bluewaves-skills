@@ -24,6 +24,7 @@ PAGES = yaml.safe_load(open(os.path.join(CORE, "pages.yaml"), encoding="utf-8"))
 # the pages whose title stands in a head that ends on the hang line (the others compose themselves, or carry no title)
 HEADED = {"actions", "appendix", "case", "exercise", "figure", "investment", "list", "matrix", "numbers", "options", "profiles", "steps", "summary",
           "table", "text", "timeline"}
+LABELLED = HEADED | {"contents", "title"}   # the pages with a small line over their title
 COMMON = PAGES.pop("_common")
 TEMPLATES = yaml.safe_load(open(os.path.join(CORE, "templates.yaml"), encoding="utf-8"))
 FORMATS = {"a4": "portrait", "letter": "portrait", "pocket": "portrait", "s169": "landscape"}
@@ -736,6 +737,8 @@ def check(path):
     check_mapping(front, FRONT, "", ctx, issues, 2, "front matter", keys=fk)
     if front.get("griffe") not in (None, SYNTAX):
         issues.append(Issue(fk.get("griffe", 2), "front matter", f"syntax version {front.get('griffe')} is not supported by this Griffe (version {SYNTAX})"))
+    if isinstance(front.get("lang"), str) and not re.fullmatch(r"[a-z]{2,3}(-[A-Z]{2})?", front["lang"]):
+        issues.append(Issue(fk.get("lang", 2), "front matter", f"`lang: {front['lang']}` is not a language tag", "a language, or a language and a country: en, fr, pt-PT"))
     tname = front.get("template"); tpl = TEMPLATES.get(tname)
     if not tpl: return issues
     fmts = front.get("formats") if isinstance(front.get("formats"), list) else []
@@ -794,6 +797,15 @@ def check(path):
                                 "remove the contents block; a document of three sections or more takes one"))
         elif isinstance(it, Block) and it.type == "contents" and "s169" in ctx.get("formats", []) and (known or not brand) and balance.contents_over([build.plain(str(x.data.get("title", ""))) for x in items if isinstance(x, Block) and x.type == "divider"], brand or "neutral"):
             issues.append(Issue(it.line, it.type, f"the titles of {sections} sections pass the foot of the contents slide", "join sections (eight fit, ten with short titles), or remove the contents block"))
+    # a label stands on one line over a title: a page without a head has no place for one, and one too long would run on
+    for it in items:
+        label = it.data.get("label") if isinstance(it, Block) and it.type in PAGES and isinstance(it.data, dict) else None
+        if not isinstance(label, str) or not label.strip(): continue
+        at = it.keys.get("label", it.line)
+        if it.type not in LABELLED: issues.append(Issue(at, it.type, f"`{it.type}` has no title at its head, so no place for a `label`", "remove the label")); continue
+        for f in fmts if known or not brand else ():
+            wide = balance.label_over(build.plain(label), f, brand or "neutral") if f in FORMATS else None
+            if wide: issues.append(Issue(at, it.type, f"`label` is wider than the page's head on {f}", f"shorten it to about {wide} letters")); break
     # a page head holds a label and as many heading lines as its height allows on each format (core/scale.py,
     # head_lines): a longer title pushes the page's content off the hang line, so it is shortened here, before any build
     if orient == "portrait" and (known or not brand):   # (an unknown brand is reported above)

@@ -46,7 +46,7 @@ SPECS = {
     "strata, ten over eight": (of(STRATA, periods=list(range(2020, 2028)), themes=[theme(f"Theme {k}", *[1 + (j * (n + 1) // 5) % 4 for j in range(8)]) for n, k in enumerate("ABCDEFGHIJ")]), PAPER),
     "strata, six on a slide": (of(STRATA, themes=STRATA["themes"] + [theme("Energy", 4, 4, 3, None, None)]), ALL),
     "strata, first seen early and late": (of(STRATA, themes=[theme("Supply", None, 1, 2, 3, 4), theme("Climate", None, None, None, 1, 3), theme("Cyber", 4, 3, 1, None, None), theme("People", 3, 2, 1, 1, None)]), ALL),
-    "strata, long words": (of(STRATA, levels=["barely there", "often heard", "very strong", "above all"], themes=[theme("Supply of critical materials", 1, 2, 3, 4, 4), theme("People and their skills", None, 1, 2, 2, 3, highlight=True)]), ALL),
+    "strata, long words": (of(STRATA, levels=["barely there", "often heard", "very strong", "above all"], themes=[theme("Supply of critical materials", 1, 2, 3, 4, 4), theme("People and their skills", None, 1, 2, 2, 3, highlight=True)]), "a4 letter s169"),
     "range": (RANGE, ALL),
     "range, no limit": ({k: v for k, v in RANGE.items() if k != "limit"}, ALL),
     "range, narrow first": (of(RANGE, rows=[far("Flood", 14, 16, 19), far("Recall", 8, 18, 36, highlight=True)]), ALL),

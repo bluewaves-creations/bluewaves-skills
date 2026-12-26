@@ -549,3 +549,20 @@ of a map is larger, so that it holds in grey; a column of scores with one word i
 - **A map's red score turns to ink where the accent cannot be read on its grey** (jury: no accent
   on that map). Contrast comes first; the name's weight says it.
 - **Work on a Span keeps its words over its stroke**, as released in 27.2.0.
+
+## 2026-12-26 — griffe-studio 27.4.0, a phone's sizes and the author's label [C122] [C123]
+
+- **A drawing on Pocket is set at 12 pt, then at 10.5, then refused.** Rejected: one size only,
+  which refused drawings a layout could still hold. Before refusing, a phone also moves words:
+  Measure's figure over its bar, a limit's name under its figure, Drift's words under their dot.
+  What still cannot be read is refused: Levels past three criteria, Measure past three parts,
+  long lists of calls. Some dense phone drawings that 27.3.0 built are refused by this.
+- **The fixtures' baseline was set again by hand**, since a larger type in the same width breaks
+  more lines: copy notes 501 → 577, one more dense matrix refused, one more place in ten that
+  cannot set clean on Pocket. The slide count moved by one only because the words it tries come
+  from the samples, two of which were reworded. No slide layout changed.
+- **A page's section is its `divider`**, never a `##`: running text already names its topic.
+- **The tools read titles from the build's own list**, not from the label over them. With labels
+  optional, a page without one was no longer measured for its hang line or its fill.
+- **A document in `pt-PT` did not build at all**: the typesetter takes a language and a region
+  apart. Found by the label's test, which builds in the three languages; fixed with it.

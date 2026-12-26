@@ -223,10 +223,10 @@ The studies the owner approved are the reference (kept outside the repo). A batc
 drawings pass every place, brand, the harness and the jury (C125), its guide in the same commit.
 
 ### Batch 19 — the page (C122, C123, C124)
-- [ ] 19.1 Pocket's sizes, and every drawing on Pocket at them (C122). Files: S/core/scale.py, pen.py,
+- [x] 19.1 Pocket's sizes, and every drawing on Pocket at them (C122). Files: S/core/scale.py, pen.py,
       charts.py, diagrams.py, levels.py, the fixtures. Done: test_all.py green at the new sizes.
-- [ ] 19.2 The author's label, the section's name, or none; its two remarks; the guide's examples (C123).
-- [ ] 19.3 Master Shaper in the examples and tests (C124).
+- [x] 19.2 The author's label, the section's name, or none; its two remarks; the guide's examples (C123).
+- [x] 19.3 Master Shaper in the examples and tests (C124).
 ### Batch 20 — the risk map (C115, C116)
 - [ ] 20.1 Names on the slide's map; scores in the cells where they do not fit. Done: test_risk.py green.
 ### Batch 21 — what is missing, what is red (C117, C118, C119, C120, C121)

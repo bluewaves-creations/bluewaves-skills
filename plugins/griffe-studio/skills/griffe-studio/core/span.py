@@ -123,7 +123,8 @@ def due(spec, p):
             if tx + wd > p.W: tx = x1 - gap - wd   # no room after it: before it
             tx = next((X(q[0]) for q in names if 0 < abs(X(q[0]) - tx) < 0.2 * z and X(q[0]) + wd <= p.W), tx)   # on a year's line, or clearly off it
             if over and 0 < tx < 0.6 * z: tx = 0   # the same of the names' line
-            row = dict(l=l, x1=x1, x2=x2, d=d, s=s, says="", tx=tx, wd=0, late=late(l)); rows.append(row)
+            up = over and p.fmt == "pocket" and tx < 0 and p.width(l["label"], strong=late(l)) + 0.9 * z + wd <= p.W; tx = p.W - wd if up else tx   # a phone: at the end of the name's line
+            row = dict(l=l, x1=x1, x2=x2, d=d, s=s, says="", tx=tx, wd=0, late=late(l), up=up); rows.append(row)
             if not says: continue
             # how late is said on each; what the day is called, and how far it may move, once: on the first row that has the room
             key = (says, len(rows) if late(l) else 0); once.setdefault(key, None)
@@ -154,8 +155,8 @@ def due(spec, p):
         for u, v in zip(stops, stops[1:]): p.line(u, y, v, y, w1 * 1.5 if v <= upto + 0.01 else heavy, p.accent if r["late"] and u >= xd - 0.01 else p.fg)
         if xd: p.line(xd, y - tick, xd, y + tick, 2 * w1)
         if r["s"]: xs = X(r["s"]); p.broken([(xd + w1, y), (xs, y)], w1); p.line(xs, y - tick, xs, y + tick, w1)
-        if r["says"]: p.text(r["tx"], base, r["says"], p.accent_text if r["late"] else p.muted, strong=r["late"])
-        if at and (r["says"] and r["tx"] - 0.4 * z < at < r["tx"] + r["wd"] + 0.4 * z or xd and abs(xd - at) < 0.3 * z): cuts.append((y - 0.75 * z, y + 0.75 * z))
+        if r["says"]: p.text(r["tx"], base - drop * r["up"], r["says"], p.accent_text if r["late"] else p.muted, strong=r["late"])
+        if at and (r["says"] and r["tx"] - 0.4 * z < at < r["tx"] + r["wd"] + 0.4 * z or xd and abs(xd - at) < 0.3 * z): cuts.append((y - drop * r["up"] - 0.75 * z, y - drop * r["up"] + 0.75 * z))
         if over and at and at < p.width(r["l"]["label"], strong=r["late"]) + 0.4 * z: cuts.append((base - drop - 1.1 * z, base - drop + 0.4 * z))
     end = first + gaps * step + drop + 0.5 * z
     if now:   # today is the accent, unless work runs late: then it is ink, and the accent is what is late
@@ -191,7 +192,7 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
         many = sum(len(l["work"]) for l in lanes)
         if len(lanes) > 6 or many > 10: raise Refused(f"{len(lanes)} lanes and {many} pieces of work on a slide → keep 6 lanes and 10 pieces; the rest belongs in a report")
     p = Pen(brand, fmt, slot, room, lang); state = {"done": p.w["done"], "ready": p.w["ready"], "not ready": p.w["unready"]}; why = None
-    for z, place, whole in [(z, q, t) for z in dict.fromkeys([p.z] if p.slide else [p.z, p.zs, p.sizes["caption"]]) for q in ("beside", "under") for t in ((True, False) if now else (False,))]:
+    for z, place, whole in [(z, q, t) for z in dict.fromkeys([p.z] if p.slide else [p.z, p.zs, p.sizes["small" if fmt == "pocket" else "caption"]]) for q in ("beside", "under") for t in ((True, False) if now else (False,))]:
         # every gate has the same place in a drawing: beside its end, else under it. Words slide to leave today's
         # line `whole`; when they cannot, today is a mark on the scale and every word stands at the start of its stroke
         p.z = z; x0 = p.column(max(p.width(l["label"]) for l in lanes), 2 if p.slide else 1); wide = p.W - x0

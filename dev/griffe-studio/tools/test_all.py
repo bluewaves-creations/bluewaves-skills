@@ -28,6 +28,7 @@ SUITES = [
     ("names measured, and refusals whose advice works", PY + ["tools/test_names.py"], False),
     ("an opening prints what its author wrote, true messages", PY + ["tools/test_openings.py"], False),
     ("one text: plain words, and what differs", PY + ["tools/test_text.py"], False),
+    ("a page's label, and the build's remarks", PY + ["tools/test_remarks.py"], False),
     ("margin notes, each beside its call", PY + ["tools/test_notes.py"], False),
     ("a book of 200 pages", PY + ["tools/test_book.py"], False),
     ("the tools see planted faults", PY + ["tools/test_faults.py"], False),

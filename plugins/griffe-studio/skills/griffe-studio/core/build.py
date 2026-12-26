@@ -28,7 +28,7 @@ from markdown_it import MarkdownIt
 from mdit_py_plugins.footnote import footnote_plugin
 from PIL import Image
 
-import balance, brand as brands, charts, diagrams, document, metrics, scale, words as W
+import balance, brand as brands, charts, diagrams, document, metrics, remarks, scale, words as W
 import risk, signs
 
 MD = MarkdownIt("commonmark", {"typographer": True}).enable(["replacements", "smartquotes", "table"]).use(footnote_plugin)
@@ -314,6 +314,7 @@ class Pictures:
         room = room or scale.field(self.fmt) * (0.5 if slot == "exhibit" and self.fmt != "s169" else 1)   # on paper an exhibit stands under its text
         k = min(charts.slot_width(self.fmt, slot) / w, room / h)
         if printed: k = min(k, 1)
+        if printed and slot == "full" and self.fmt == "pocket" and k < 1 and w <= charts.slot_width(self.fmt, slot) and h <= scale.room(self.fmt, True): k = 1   # a phone gives each of a pair its own page before it shrinks one: its type stays at its size
         dst = os.path.join(self.out, "assets", f"{base}-ready.svg"); shutil.copyfile(src, dst)
         import pymupdf
         own = pymupdf.open(dst)[0].rect.width * 25.4 / 72   # ink_top measures at the size the reader gives the file
@@ -366,9 +367,7 @@ KINDS = {k: None for k in ("cover title contents first divider feature back text
                           "case profiles actions figure image matrix table list exercise").split()}
 
 # the label over each page's head: its key in the words table (core/words.py)
-LABELS = dict(appendix="appendix", title="about", summary="summary", numbers="figures", steps="method", timeline="timeline", options="options",
-              investment="fees_label", case="case", profiles="people", actions="plan_label", text="text", contents="contents", figure="exhibit",
-              matrix="matrix", table="table", list="list", exercise="exercise")
+NAMED = dict(appendix="appendix", actions="next")   # the two pages that say what they are; a brief, a letter, a memo and a handout say their kind
 
 
 def pages(front, items, pics, fmt):
@@ -380,7 +379,7 @@ def pages(front, items, pics, fmt):
     is_drawing = lambda rel: rel.lower().endswith((".yaml", ".yml", ".svg"))
     sections = [{"n": f"{i + 1:02d}", "title": tie(x.data["title"]), "lead": tie(x.data.get("lead", ""))}
                 for i, x in enumerate(x for x in items if not isinstance(x, document.Flow) and x.type == "divider")]
-    out, dividers, thin = [], 0, False
+    out, dividers, thin, section = [], 0, False, ""
     for it in items:
         if isinstance(it, document.Flow):
             blocks = flow(it.text, pics.draw)
@@ -390,7 +389,10 @@ def pages(front, items, pics, fmt):
         d, k = it.data or {}, it.type; thin = bool(d.get("thin"))
         if k not in KINDS or (KINDS[k] is not None and d.get("variant") and d["variant"] not in KINDS[k]):
             raise SystemExit(f"the Typst build has no page for `{k}`" + (f" ({d['variant']})" if d.get("variant") else "") + " yet")
-        p = {"kind": k, "thin": thin, "label": t.get(LABELS.get(k, ""), ""), "title": tie(d["title"]) if d.get("title") else ""}
+        p = {"kind": k, "thin": thin, "label": "", "title": tie(d["title"]) if d.get("title") else ""}
+        if k == "divider": section = plain(d["title"])
+        # the small line over a title: its author's words, else what the page must say of itself, else its section's name, once
+        elif k in document.LABELLED: p["label"] = plain(d["label"]) if d.get("label") else t[NAMED[k]] if k in NAMED else section if k in document.HEADED and section != plain(d.get("title", "")) else ""
         if k == "contents":
             p.update(title=t["in_this"].get(front.get("template"), t["in_this_any"]), sections=sections)
         elif k == "first":
@@ -549,7 +551,8 @@ def structure(pgs, fmt=None):
         if isinstance(v, dict) and "map" in v: maps.append(v["map"])
         for x in v.values() if isinstance(v, dict) else v if isinstance(v, list) else (): charted(x)
     charted(pgs)
-    return {"blocks": blocks, "heads": heads, "subs": subs, "maps": maps, "names": names}
+    flowing = {p["blocks"][0]["text"] for p in pgs if p["kind"] == "flow" and p["blocks"] and p["blocks"][0]["t"] == "h"}
+    return {"blocks": blocks, "heads": heads, "fixed": [h for h in heads if h not in flowing], "subs": subs, "maps": maps, "names": names}
 
 
 def brand_data(name):
@@ -654,6 +657,8 @@ def build(path, formats=None, out=None, quiet=False, check=True, strict=False):
     os.makedirs(out, exist_ok=True)
     brand = brands.load(front["brand"]).cfg; set_root(out, brands.load(front["brand"]).dir)
     bdata, fonts_dir = brand_data(front["brand"])
+    said_ = remarks.of(front, items, os.path.dirname(path))
+    if said_ and not quiet: print("\n".join(f"   · remark: {w}" for w in said_))
     results = []
     for fmt in formats or front["formats"]:
         t0 = time.time()
@@ -674,7 +679,7 @@ def build(path, formats=None, out=None, quiet=False, check=True, strict=False):
         r["thin"] = [f"page {pg}: {msg}" for pg, msg, ok in said if not ok]; r["accepted"] = [pg for pg, _, ok in said if ok]
         # a brief says how far it runs on, and on paper, past the pages it may take, what to do
         most = document.TEMPLATES[front["template"]].get("flow", {}).get("max_pages"); r["carried"] = carried(r["pdf"], data["scale"]) if most else 0
-        results.append(r)
+        r["remarks"] = said_; results.append(r)
         if not quiet:
             import pymupdf
             ok = not r["stops"] and not (strict and r["notes"])
@@ -697,6 +702,8 @@ The PDFs are written to build/ beside the document. Each format prints one line,
   ✗  the build stops here: the page cannot hold its content, a drawing or a photograph failed its gate, or the
      audit found a fault. Each line names the page and what to change (the copy, the template, the picture).
   ·  copy: a short text that sets with a short line. The PDF is written; reword the text to make it clean.
+  ·  remark: a label that says what the title says, or only what kind of page it is, by its line in the document.
+     Allowed; read it once more.
   ·  thin: a page that uses little of its field, or carries only the end of the text before it. Allowed; accept one for
      good with `thin: <why>` on its block, or on the block the text follows.
 A document the validator refuses is not built: each issue is printed with its line and its fix.

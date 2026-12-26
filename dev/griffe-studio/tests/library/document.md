@@ -24,7 +24,7 @@ variant: type
 ```
 
 ```griffe title
-distribution: Board members and the leadership team
+distribution: Board and leadership
 ```
 
 ```griffe contents
@@ -34,7 +34,7 @@ distribution: Board members and the leadership team
 title: What we found
 items:
   - Decisions stall wherever ownership is shared and nobody holds the final word.
-  - Teams that write their reasoning down before they meet decide in less than half the time.
+  - Reasons written down before the meeting more than halve the time to a decision.
   - Most rework traces back to a decision that was never recorded.
   - Field staff already know where the friction is, but the reports never reach them.
 ```
@@ -318,7 +318,7 @@ people:
     image: assets/tomas.jpg
     alt: Portrait of Tomás Reis, short dark hair, light linen shirt, calm half smile
   - name: Léa
-    role: Master Builder
+    role: Master Shaper
     bio: Designs the rituals and coaches the teams through the pilot.
     image: assets/lea.jpg
     alt: Portrait of Léa, short dark bob, black knit, quiet smile
@@ -328,8 +328,8 @@ people:
 title: Who you will work with
 people:
   - { name: Tomás Reis, role: Founder, bio: Leads the engagement and reports to the board. }
-  - { name: Léa, role: Master Builder, bio: Designs the rituals and coaches the teams. }
-  - { name: Bernardo, role: Master Builder, bio: Builds the decision log and the measurement. }
+  - { name: Léa, role: Master Shaper, bio: Designs the rituals and coaches the teams. }
+  - { name: Bernardo, role: Master Shaper, bio: Builds the decision log and the measurement. }
   - { name: Maria Santos, role: Sponsor at Northwind, bio: "Chief executive; owns the decision to roll out." }
 ```
 
@@ -407,7 +407,7 @@ cc: [Site leads]
 subject: New one-page note template
 ```
 
-From Monday, every decision meeting starts from a one-page note, circulated by its owner a day ahead. The template is attached; it takes about twenty minutes to fill in.
+From Monday, every decision meeting starts from a one-page note, circulated by its owner a day ahead. The template is attached.
 
 ```griffe first
 variant: handout

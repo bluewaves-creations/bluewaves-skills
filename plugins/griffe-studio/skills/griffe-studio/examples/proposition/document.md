@@ -5,7 +5,7 @@ brand: neutral
 formats: [a4, letter, pocket]
 lang: en
 title: Decisions that close
-subtitle: A proposal to install the single-owner practice across Northwind's four sites
+subtitle: Single-owner decisions across Northwind's four sites
 client: Northwind Cooperative
 date: 2026-11-20
 version: 1.0
@@ -138,7 +138,7 @@ people:
     image: assets/tomas.jpg
     alt: Portrait of Tomás Reis, short dark hair, light linen shirt, calm half smile
   - name: Léa
-    role: Master Builder
+    role: Master Shaper
     bio: Designs the rituals and coaches the teams through the pilot.
     image: assets/lea.jpg
     alt: Portrait of Léa, short dark bob, black knit, quiet smile

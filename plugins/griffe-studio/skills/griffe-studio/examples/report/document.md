@@ -20,7 +20,7 @@ alt: A quiet harbour at dawn, boats moored in still water
 ```
 
 ```griffe title
-distribution: Board members and the leadership team
+distribution: Board and leadership
 ```
 
 ```griffe summary

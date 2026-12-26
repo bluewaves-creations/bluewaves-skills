@@ -330,7 +330,8 @@ def audit(path, survey=False):
                 errs.append(("S1", f"page {pno}: an edge starts {r.x0 - mx0:.1f} pt inside the left margin")); break
 
     # P3 — the hang line: every page head sets its heading's first line on the same baseline through the document
-    s_ = scale.FORMATS[fmt]["scale"]; heads = {}
+    s_ = scale.FORMATS[fmt]["scale"]; heads = {}; j = path[:-4] + ".structure.json"
+    bare = lambda t: re.sub(r"\W", "", t.lower()); titles = [bare(t) for t in json.load(open(j, encoding="utf-8")).get("heads", [])] if os.path.isfile(j) else []
     accents = [P[r] for r in ("accent", "accent-text", "accent-on-dark") if r in P]
     bars = [P[r] for r in ("accent", "accent-fill", "rule-accent") if r in P]   # the bar over a cover or masthead label
     for pno, page in enumerate(doc, 1):
@@ -351,6 +352,9 @@ def audit(path, survey=False):
             if is_label(sp) and not (k and is_label(spans[k - 1])) and abs(nxt["size"] - s_["heading"]) < .1 \
                and 0 < nxt["origin"][1] - sp["origin"][1] < s_["heading"] * 2.5 and nxt["origin"][1] < page.rect.height / 3:
                 heads[pno] = round(nxt["origin"][1], 1); break
+        if pno not in heads:   # a title without a label over it: the build says which texts are titles
+            top = next((sp for sp in spans if abs(sp["size"] - s_["heading"]) < .1), None)
+            if top and top["origin"][1] < page.rect.height / 3 and any(t.startswith(bare(top["text"])) for t in titles): heads[pno] = round(top["origin"][1], 1)
     if len(heads) >= 3:
         mode = Counter(heads.values()).most_common(1)[0][0]
         for pno, y in heads.items():

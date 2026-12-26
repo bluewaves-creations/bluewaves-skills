@@ -42,10 +42,10 @@ Most clients ask for PDF, few print, and many read on phones.
 | Format | Read on | Body text |
 |---|---|---|
 | A4, Letter | Desktop, tablet, print | 10 pt |
-| Pocket | Phone | 11 pt |
-| 16:9 | Screen, phone sideways | 20 pt minimum |
+| Pocket | Phone | 12 pt |
+| 16:9 | Screen, phone sideways | 24 pt, nothing under 20 pt |
 
-- On a 393 pt-wide iPhone, A4 fitted to the screen shows 10 pt text at about 6.6 pt; Pocket shows 11 pt text at about 15 pt.
+- On a 393 pt-wide iPhone, A4 fitted to the screen shows 10 pt text at about 6.6 pt; Pocket shows 12 pt text at about 16.6 pt.
 - A4 and Letter are still built so a phone reader can zoom once and only scroll down: one reading column, nothing essential in the margin column.
 - Every format ships with PDF bookmarks, a clickable contents page, and tagging as PDF/UA-1 (structure tree, document language).
 
@@ -224,19 +224,19 @@ Two weights per family per page, as the brand kit requires: Newsreader 400 with 
 
 ## Print type scale
 
-One scale per format, from the brand kit's six roles and line heights. The spacing unit is one line of body text. The "On device" column gives the size in screen points when the page is fitted to the device it is usually read on. The generator is `core/scale.py`.
+One scale per format, from the brand kit's six roles and line heights. The spacing unit is one line of body text (24 pt on slides, where small text and body are set closer: 1.4 and 1.45). The "On device" column gives the size in screen points when the page is fitted to the device it is usually read on. The generator is `core/scale.py`.
 
 | Role | Line height | A4 and Letter | Pocket | 16:9 |
 |---|---|---|---|---|
-| Caption | 1.5 | 7 pt | 7.5 pt | 13 pt |
-| Small | 1.6 | 8 pt | 9 pt | 15 pt |
-| Body | 1.6 | 10 pt | 11 pt | 20 pt |
-| Lead | 1.45 | 13.5 pt | 13 pt | 26 pt |
+| Caption | 1.5 | 7 pt | 9 pt | 20 pt |
+| Small | 1.6 | 8 pt | 10.5 pt | 20 pt |
+| Body | 1.6 | 10 pt | 12 pt | 24 pt |
+| Lead | 1.45 | 13.5 pt | 14 pt | 30 pt |
 | Heading | 1.1 | 28 pt | 19 pt | 40 pt |
 | Display | 1.04 | 60 pt | 30 pt | 80 pt |
-| Unit (one body line) | | 16 pt | 17.6 pt | 32 pt |
-| Grid | | 12 columns, 16 mm margins, 4 mm gutter | 4 columns, 8 mm margins, 4 mm gutter | 12 columns, 20 mm margins, 6 mm gutter |
-| Body on device | | 13.8 pt (iPad), 13.4 pt for Letter | 15.3 pt (iPhone) | 14.6 pt (phone sideways) |
+| Unit | | 16 pt | 19.2 pt | 24 pt |
+| Grid | | 12 columns, 16 mm margins, 4 mm gutter | 4 columns, 8 mm margins, 4 mm gutter | 12 columns, 20 mm margins, 7.5 mm gutter |
+| Body on device | | 13.8 pt (iPad), 13.4 pt for Letter | 16.6 pt (iPhone) | 17.5 pt (phone sideways) |
 
 - Body text has a floor of 13.5 pt on screen, with 0.6 pt of tolerance so that Letter (13.4 pt) passes. Captions have a floor of 9 pt.
 - Overflow never shrinks type: content that does not fit moves to the page its rule names.

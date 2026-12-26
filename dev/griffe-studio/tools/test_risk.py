@@ -59,11 +59,12 @@ SPECS = {   # name: (spec, the formats that must draw it on a page of its own)
     "drift, short moves": (dict(DRIFT, risks=[move("Cyber", 11, 12, 10), move("Permits", 7, 8, 6), move("Flood", 5, 4, 3)]), "a4 letter s169"),
     "drift, long names": (dict(DRIFT, risks=[dict(r, label=f"{r['label']} at suppliers") for r in MOVES]), "a4 letter s169"),
     "ledger, two areas": (dict(LEDGER, areas=AREAS[:2], risks=RANKS[:4]), "a4 letter pocket s169"),
-    "ledger, ten": (dict(LEDGER, risks=RANKS, total={"Watch": 6}), "a4 letter pocket s169"),
+    "ledger, ten": (dict(LEDGER, risks=RANKS, total={"Watch": 6}), "a4 letter s169"),
+    "ledger, six": (dict(LEDGER, risks=[r for a in AREAS[:3] for r in [q for q in RANKS if q["area"] == a][:2]], total={"Watch": 6}), "a4 letter pocket s169"),
     "ledger, twelve": (dict(LEDGER, areas=AREAS, risks=RANKS + [rank("Archive", 2, "Accept", owner="Systems"), rank("Fleet", 2, "Accept", owner="Sites")]), "a4 letter"),
-    "ledger, one not assessed": (dict(LEDGER, risks=[dict(r, control=r.get("control", "good")) if r["label"] != "Port strike" else r for r in RANKS]), "a4 letter pocket s169"),
+    "ledger, one not assessed": (dict(LEDGER, risks=[dict(r, control=r.get("control", "good")) if r["label"] != "Port strike" else r for r in RANKS]), "a4 letter s169"),
     "ledger, bare": (dict(LEDGER, risks=[{k: v for k, v in r.items() if k in ("label", "score", "area")} for r in RANKS]), "a4 letter pocket s169"),
-    "ledger, long names": (dict(LEDGER, risks=[dict(r, label=f"{r['label']} at suppliers") for r in RANKS]), "a4 letter pocket"),
+    "ledger, long names": (dict(LEDGER, risks=[dict(r, label=f"{r['label']} at suppliers") for r in RANKS]), "a4 letter"),
 }
 
 

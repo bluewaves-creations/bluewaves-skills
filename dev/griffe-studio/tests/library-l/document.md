@@ -273,7 +273,7 @@ people:
     image: assets/tomas.jpg
     alt: Portrait of Tomás Reis, short dark hair, light linen shirt, calm half smile
   - name: Léa
-    role: Master Builder
+    role: Master Shaper
     bio: Designs the rituals and coaches the pilot teams.
     image: assets/lea.jpg
     alt: Portrait of Léa, short dark bob, black knit, quiet smile
@@ -283,8 +283,8 @@ people:
 title: Who you will work with
 people:
   - { name: Tomás Reis, role: Founder, bio: Leads the engagement. }
-  - { name: Léa, role: Master Builder, bio: Designs the rituals. }
-  - { name: Bernardo, role: Master Builder, bio: Builds the log. }
+  - { name: Léa, role: Master Shaper, bio: Designs the rituals. }
+  - { name: Bernardo, role: Master Shaper, bio: Builds the log. }
   - { name: Maria Santos, role: Sponsor, bio: Owns the rollout. }
   - { name: João Pires, role: Field lead, bio: Runs the pilot site. }
   - { name: Ana Costa, role: Depot lead, bio: Runs the second site. }

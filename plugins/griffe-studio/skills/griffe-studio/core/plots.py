@@ -124,7 +124,7 @@ def curve(spec, p):
     """one or two lines on a scale of figures, read at the point where a limit holds: a rule there, a tick at the limit, and what each line reads"""
     items, limit, z = spec["items"], spec["limit"], p.z; unit = spec.get("unit", ""); w = 1.0 if p.slide else 0.6; R = 0.28 * z; lead = 1.2 * z; gap = R + 0.45 * z; xu = spec["x"].get("unit") or ""
     here = next(i for i in items if i["at"] == limit["at"]); a, b = items[0]["at"], items[-1]["at"]; two = items[0].get("plan") is not None; hi = max(max(i["value"], i.get("plan") or 0) for i in items); hi = max(hi, limit["value"])
-    foot = 2.0 * z + FOOT * z; top = 0.3 * z; tall = min(p.room - top - foot, p.W * (1 if p.slide else 0.55 if p.fmt != "pocket" else 0.8)); base = top + tall
+    foot = 2.0 * z + FOOT * z; top = 0.3 * z; tall = min(p.room - top - foot, p.W * (1 if p.slide else 0.55 if p.fmt != "pocket" else 1.15)); base = top + tall
     if tall < 9 * z: raise Refused(f"the lines have {tall / 2.835:.0f} mm on {p.fmt} → give the chart a page of its own, or leave out the source line if there is one")
     X = lambda v: (v - a) / (b - a) * p.W; Y = lambda v: base - v / hi * tall; x = X(limit["at"]); runs = [[(X(i["at"]), Y(i[k])) for i in items] for k in ["value"] + ["plan"] * two]
     def high(run, q):
@@ -145,7 +145,12 @@ def curve(spec, p):
         raise Refused(f"“{' '.join(ls)}” has no room beside the limit on {p.fmt} → shorten {what}, or leave out the highest points, so that the lines open by the limit")
     tick = Y(limit["value"]); boxes.append((x - 0.5 * z, x + 0.5 * z, tick, tick, 0.3 * z))
     for k, c, strong in [("value", p.accent_text, True)] + [("plan", p.fg, False)] * two:
-        y = Y(here[k]); place([f"{p.value(here[k], unit)} {spec['names'][k]}"], strong, c, lambda deep, y=y: [(s, y + 0.36 * z + v * z) for k in range(21) for v in (-k / 10, k / 10) for s in (1, -1)], f"`names.{k}`")
+        y = Y(here[k]); said = f"{p.value(here[k], unit)} {spec['names'][k]}", (p.value(here[k], unit), str(spec["names"][k])); at = lambda deep, y=y: [(s, y + 0.36 * z - deep / 2 + v * z) for k in range(21) for v in (-k / 10, k / 10) for s in (1, -1)]
+        try: place([said[0]], strong, c, at, f"`names.{k}`")
+        except Refused:
+            if p.fmt != "pocket": raise
+            try: place(list(said[1]), strong, c, at, f"`names.{k}`")   # a phone sets the name under its figure
+            except Refused: place([said[0]], strong, c, at, f"`names.{k}`")
     up = min([tick] + [Y(here[k]) for k in ["value"] + ["plan"] * two])   # over all that is read on the rule, its own tick included
     head = place([f"{p.value(limit['at'], xu)},", f"{limit['label']} {p.value(limit['value'], unit)}"], True, p.fg, lambda deep: [(s, up - deep - v * z / 4) for v in range(5, 80) for s in (1, -1)], "`limit.label`")
     p.line(0, base, p.W, base, w, p.muted); p.line(x, base, x, head - CAP * z, w)
@@ -208,7 +213,9 @@ def bars(spec, p):
     tight = max((lines - 1) * lead + 1.6 * z, 1.6 * z); step = min((p.room - top - foot - FOOT * z) / max(1, n - 1), (2.4 if p.slide else 2.7) * z + (lines - 1) * lead)
     if more:   # the names of the figures stand one row over the first
         row = min(step, (p.room - (CAP + 0.36) * z - foot - FOOT * z) / n)
-        if row >= 1.56 * z + high(said[0]): step = row; top = p.head(*heads.values(), unit[:1].upper()) - 0.36 * z + step
+        over = p.head(*heads.values(), unit[:1].upper()) - 0.36 * z
+        if row >= 1.56 * z + high(said[0]): step = row; top = over + step
+        elif 0.88 * step < top - over < step: top = over + 0.88 * step   # the names step like the rows, or clearly not
     if n > 1 and step < tight: raise Refused(f"{n} bars are too tight on {p.fmt} → keep {max(2, int((p.room - top - foot - FOOT * z) / tight) + 1)}, or shorten the labels that take two lines")
     Y = lambda k: top + k * step; end = Y(n - 1) + foot; w = 1.0 if p.slide else 0.6
     for k, (i, ls) in enumerate(zip(items, said)):

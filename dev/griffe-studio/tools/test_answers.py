@@ -41,6 +41,9 @@ def job(label, start, end, state, **k): return dict(label=label, **{"from": star
 def lane(label, *work): return dict(label=label, work=list(work))
 MEASURE = {"diagram": "measure", "parts": ["Quality", "Delivery", "Cost", "Ethics"], "most": 10,
            "rows": [score("Field", 5, 8, 6, 3), score("Harbour", 9, 6, 4, 2), score("Depot", 4, 3, 9, 1, highlight="Cost"), score("North", 6, 4, 2, 2), score("South", 3, 5, 1, 4), score("Office", 2, 2, 3, None)]}
+def cut(r, key): return dict(r, **({key: r[key][:3]} if r.get(key) else {}), **({"total": sum(x for x in r[key][:3] if x)} if key == "values" else {}))
+THREE = dict(LEVELS, criteria=LEVELS["criteria"][:3], rows=[cut(r, "levels") for r in LEVELS["rows"]])
+SCORES = dict(MEASURE, parts=["Works", "Time", "Cost"], rows=[{k: v for k, v in cut(r, "values").items() if k != "highlight"} for r in MEASURE["rows"]])
 PORTS = {"diagram": "measure", "parts": ["Critical", "Watch", "Low", "Not scored"], "absent": "Not scored", "rows": [score("Tarnsey", 9, 12, 14, 2, highlight="Critical"), score("Skarnwick", 3, 11, 19, 1), score("Brannoch Head", 2, 8, 16, 4),
     score("Vennermouth", 1, 6, 15, 0), score("Little Fennet, Skerries", 1, 3, 5, 12), score("Corriesound", 0, 5, 13, 1)]}
 MEET = {"diagram": "span", "from": "2030-06", "to": "2034-12", "due": "applies", "lanes": [
@@ -95,17 +98,20 @@ SPECS = {   # name: (spec, the formats that must draw it on a page of its own)
     "line, all ends together": (of(LINE, items=[dict(i, plan=i["value"] + 1) for i in LINE["items"]], limit={"value": 53, "label": "We stop at"}), ALL),
     "line, named, with its series": (of(LINE, series={"label": "Share of the yearly budget spent"}, names={"value": "spent", "plan": "budget"}), ALL),
     "line, two years of months": (of(LINE, items=[it(f"M{k}", 30 + k * 0.9, 30 + k) for k in range(1, 25)]), PAPER),
-    "levels": (LEVELS, ALL),
+    "levels": (LEVELS, "a4 letter s169"),
+    "levels, three criteria": (THREE, ALL),   # as many as a phone reads at its small size
     "levels, least": (of(LEVELS, levels=["no", "partly", "yes"], criteria=["Policy", "Training"], rows=[row("Harbour", ["yes", "no"]), row("Depot", ["partly", "yes"])]), ALL),
     "levels, one criterion": (of(LEVELS, criteria=["Policy"], rows=[row("Harbour", ["good"]), row("Depot", ["partial"]), row("Field", ["none"], highlight="Policy")]), ALL),
     "levels, two kinds of blank": (BLANKS, "a4 letter"),
     "levels, two kinds of blank, four": (of(BLANKS, criteria=["Ice", "Fog", "Night", "Swell"], rows=[dict(q, levels=q["levels"][:4]) for q in BLANKS["rows"]]), ALL),
-    "levels, eight rows": (of(LEVELS, rows=LEVELS["rows"] + MORE[:2]), ALL),
+    "levels, eight rows": (of(LEVELS, rows=LEVELS["rows"] + MORE[:2]), "a4 letter s169"),
+    "levels, eight rows of three": (of(THREE, rows=[cut(r, "levels") for r in LEVELS["rows"] + MORE[:2]]), ALL),
     "levels, twelve by six": (of(LEVELS, criteria=LEVELS["criteria"] + ["Audit", "Backup"], rows=[dict(r, **({"levels": r["levels"] + ["good", "none"]} if r.get("levels") else {})) for r in LEVELS["rows"] + MORE]), "a4 letter"),
-    "measure": (MEASURE, ALL),
+    "measure": (MEASURE, "a4 letter s169"),
+    "measure, three parts": (SCORES, ALL),
     "measure, six by four": (PORTS, "a4 letter s169"),
     "measure, six by four, of forty": (of(MEASURE, rows=[dict(q, label=l) for q, l in zip(MEASURE["rows"], ("Tarnsey", "Skarnwick", "Brannoch Head", "Vennermouth", "Little Fennet", "Corriesound"))]), "a4 letter s169"),
-    "measure, two kinds of blank": (of(MEASURE, most=None, never="no quay there, so no delivery", unseen="to score", rows=[dict(score("Field", 5, 8, 6, 3)), dict(label="Harbour", values=[9, "–", 4, 2], total=15), score("Depot", 4, 3, None, 1), score("Office", 2, 2, 3, 6)]), PAPER),
+    "measure, two kinds of blank": (of(MEASURE, most=None, never="no quay there, so no delivery", unseen="to score", rows=[dict(score("Field", 5, 8, 6, 3)), dict(label="Harbour", values=[9, "–", 4, 2], total=15), score("Depot", 4, 3, None, 1), score("Office", 2, 2, 3, 6)]), "a4 letter"),
     "measure, two by two": (of(MEASURE, parts=["Quality", "Cost"], most=None, rows=[score("Field", 5, 6), score("Harbour", 9, 4)]), ALL),
     "measure, twelve rows": (of(MEASURE, rows=MEASURE["rows"] + [score(x, 3, 4, 5, k) for k, x in enumerate(("Quay", "Mill", "Tower", "Garage", "Annex", "Archive"))]), "a4 letter"),
     "measure, large numbers": (of(MEASURE, most=None, parts=["Wages", "Rent", "Energy"], rows=[score("Harbour", 1250, 480, 310), score("Depot", 980, 720, 205), score("Field", 610, None, 90)]), ALL),
@@ -125,14 +131,14 @@ SPECS = {   # name: (spec, the formats that must draw it on a page of its own)
     "span, five years": (of(SPAN, to="2031-12"), "a4 letter"),
     "span, at the edge": (of(SPAN, lanes=[lane("Systems", job("Supplier portal", "2028-09", "2028-12", "not ready", gate="live", owner="IT")), lane("People", job("Training", "2028-11", "2028-12", "not ready"))]), ALL),
     "line, past its limit": (of(LINE, limit={"value": 45, "label": "We stop at"}), ALL),
-    "measure, ordinary names": (of(MEASURE, rows=[dict(r, label=f"{r['label']} depot") for r in MEASURE["rows"][:3]] + [dict(MEASURE["rows"][5], label="Entrepôt du port")]), ALL),
+    "measure, ordinary names": (of(MEASURE, rows=[dict(r, label=f"{r['label']} depot") for r in MEASURE["rows"][:3]] + [dict(MEASURE["rows"][5], label="Entrepôt du port")]), "a4 letter s169"),
     "measure, accents": (of(MEASURE, parts=["Éthique", "Coût", "État"], rows=[score("Port", 5, 8, 2.5), score("Dépôt", 4, 3, 0)]), ALL),
     "span, one lane, two pieces, no today": ({k: v for k, v in of(SPAN, lanes=[lane("Contracts", job("Renew", "2027-01", "2027-05", "done"), job("Sign", "2027-09", "2028-04", "not ready"))]).items() if k != "today"}, ALL),
     "span, ten years": (of(SPAN, to="2036-12", lanes=[lane("Sites", job("Works", "2028-01", "2033-05", "not ready"))]), ALL),
     "span, from mid-month": (of(SPAN, **{"from": "2027-01-15", "to": "2027-06"}, today="2027-03-10", lanes=[lane("Sites", job("Works", "2027-02-01", "2027-05", "ready"))]), ALL),
     "span, two days of work": (of(SPAN, lanes=[lane("Contracts", job("Sign", "2027-06-11", "2027-06-13", "not ready")), lane("Audits", job("Survey", "2027-09-01", "2027-09-02", "ready"))]), ALL),
     "span, overlaps in a lane": (of(SPAN, lanes=[lane("Systems", job("Portal", "2027-02", "2027-10", "not ready", gate="live"), job("Data", "2027-04", "2027-12", "ready"), job("Training", "2027-07", "2028-03", "not ready", gate="signed"))]), ALL),
-    "span, five lanes of two": (of(SPAN, lanes=[lane(x, job("Survey", "2027-01", "2027-04", "done", gate="report"), job("Works", "2027-09", "2028-05", "not ready", gate="open")) for x in ("Quay", "Mill", "Tower", "Garage", "Annex")]), ALL),
+    "span, five lanes of two": (of(SPAN, lanes=[lane(x, job("Survey", "2027-01", "2027-04", "done", gate="report"), job("Works", "2027-09", "2028-05", "not ready", gate="open")) for x in ("Quay", "Mill", "Tower", "Garage", "Annex")]), "a4 letter s169"),
     "levels, long words": (of(LEVELS, levels=["not started", "under way", "in place", "checked twice"], rows=[row("Suppliers of raw materials", ["in place", "not started", "under way", "checked twice"]), row("Depot", ["in place", None, "in place", "in place"])]), "a4 letter"),
 }
 
@@ -216,7 +222,7 @@ def check(fails, specs, wrong):
     return n
 
 
-PAGES = {"limit": "Two sites pass our limit", "limit, columns": "Two sites pass our limit", "plan": "Audits run three days over plan", "line, plan and limit": "Costs are close to our limit", "levels": "Two controls are missing", "measure": "Depot is best on cost", "span": "Three pieces of work are not ready", "running total": "Two sites make most delays"}
+PAGES = {"limit": "Two sites pass our limit", "limit, columns": "Two sites pass our limit", "plan": "Audits run three days over plan", "line, plan and limit": "Costs are close to our limit", "levels, three criteria": "Two controls are missing", "measure, three parts": "Depot is best on cost", "span": "Three pieces of work are not ready", "running total": "Two sites make most delays"}
 
 
 def pages(fails, specs, shown, sheets=None):

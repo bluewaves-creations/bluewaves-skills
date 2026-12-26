@@ -327,6 +327,14 @@ def table_need(head, rows, numeric, fmt, brand="neutral", page=False):
     return sum(need) + between * (len(head) - 1), (cols * g["col"] * scale.MM + (cols - 1) * gut), [x for _, x in sorted(longest, reverse=True)]
 
 
+def label_over(text, fmt, brand="neutral"):
+    """None when a page's label stands on one line over its title, else about how many letters would"""
+    import scale, brand as brands
+    b = brands.load(brand); g = scale.geometry(fmt); size = scale.FORMATS[fmt]["scale"]["caption"]; cols = {"pocket": g["cols"], "s169": 10}.get(fmt, 8)
+    wide = metrics.font(b.file("text")).width(text.upper(), size, b.tracking("tracking-label") * size); most = (cols * g["col"] + (cols - 1) * g["gutter"]) * scale.MM - 1
+    return None if wide <= most else int(len(text) * most / wide * 0.95)
+
+
 def heading_lines(text, fmt, brand="neutral"):
     """how many lines a page heading sets in on a format, before any layout: the brand's display face at the format's
     heading size, kerned and tracked, on the head's measure, with the ties the build gives display text (build.tie)"""

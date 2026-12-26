@@ -88,6 +88,16 @@ A complete example for each template lives in `examples/`.
 
 - **Write only what the material says.** Never invent a fact, figure, date, name or source to fill a field. Optional fields stay empty when the material has nothing for them.
 - **Required editorial text may be written:** titles, takeaways and leads summarise the material in your own words, without adding claims.
+- **Give a page a `label` when it helps the reader arrive.** It is the small line over the title, at most 7 words: what they will find, when it holds, or for whom. Without one, the page says its section's name; a page before the first section says nothing. The title never moves.
+
+  | Says something | Says nothing |
+  |---|---|
+  | Before the August rush | Risk overview |
+  | What the bank will see in March | Cash breaks its floor (the title says it already) |
+  | Tonight, before departure | Key insights |
+  | Every risk, and who holds it | Exhibit |
+
+  The build remarks on a label of the second kind, and never stops for it.
 - **When content breaks a limit, restructure; do not distort.** Follow the fix the validator names: split, move to the named page, or shorten wording without losing the meaning.
 
 ## Folder
@@ -587,7 +597,7 @@ document.md:65  options  `items[1].values` has 2 values for 3 criteria
     → give one value per criterion, in the same order
 ```
 
-There are no warnings. If something is worth saying it is an error, so the agent never has to decide whether to act on a message.
+The check has no warnings. If something is worth saying before the build it is an error, so the agent never has to decide whether to act on a message.
 
 After layout, the build prints one line a format, then what it found on the pages:
 
@@ -596,6 +606,7 @@ my-report/build/document-pocket.pdf [pocket]: 18 pages
    ✗ page 9: content is 6.2 mm taller than its place
    · copy: page 15: “Read the files, meet everyone involved.”: no clean break in this column: a line stays short
    · thin: page 12: the page uses 16% of its field
+   · remark: line 58: the label “Risk overview” names a kind of page → say what the reader finds on this one, or leave it out
 ```
 
 | Mark | Means | Do |
@@ -603,6 +614,7 @@ my-report/build/document-pocket.pdf [pocket]: 18 pages
 | `✗` | The build stops: a page cannot hold its content, a drawing or a photograph failed, or the audit found a fault | Change what the line names, build again |
 | `· copy` | A short text sets with a short line | Reword it by a word or two, build again |
 | `· thin` | A page uses little of its field, or carries only the end of the text before it | Allowed; add or cut copy if it reads badly |
+| `· remark` | Words that seem not to do their work, by their line in the document | Allowed; read them once more, and change them if the remark is right |
 
 Four things can be changed when content does not fit, in this order: **the copy** (shorten, split, reword), **the page kind** (the validator and the reference name the page that holds more), **the template** (a brief that grows becomes a report), **the picture** (crop or remake it for its frame). Type is never shrunk and a page is never edited to fit one document.
 

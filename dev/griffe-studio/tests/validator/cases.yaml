@@ -272,7 +272,7 @@
     title: The team
     people:
       - { name: Tomás Reis, role: Founder, image: assets/portrait.jpg, alt: Portrait of Tomás Reis }
-      - { name: Léa, role: Master Builder }
+      - { name: Léa, role: Master Shaper }
     ```
   message: ""
   fix: ""
@@ -628,9 +628,9 @@
   doc: |
     ```griffe table
     title: Every supplier and its terms
-    columns: [Supplier, Responsibilities, Subcontracting, Certification, Telecommunications, Infrastructure, Administration, Confidentiality]
+    columns: [Supplier, Responsibilities, Subcontracting, Certification, Communications, Infrastructure, Administration, Confidentiality]
     rows:
-      - [Port services, Interdepartmental, Telecommunications, Recertification, Infrastructure, Decommissioning, Administration, Confidentiality]
+      - [Port services, Interdepartmental, Communications, Recertification, Infrastructure, Decommissioning, Administration, Confidentiality]
     ```
   message: would run into each other on a4
   fix: "`records: true`"
@@ -642,9 +642,9 @@
     ```griffe table
     title: Every supplier and its terms
     records: true
-    columns: [Supplier, Responsibilities, Subcontracting, Certification, Telecommunications, Infrastructure, Administration, Confidentiality]
+    columns: [Supplier, Responsibilities, Subcontracting, Certification, Communications, Infrastructure, Administration, Confidentiality]
     rows:
-      - [Port services, Interdepartmental, Telecommunications, Recertification, Infrastructure, Decommissioning, Administration, Confidentiality]
+      - [Port services, Interdepartmental, Communications, Recertification, Infrastructure, Decommissioning, Administration, Confidentiality]
     ```
 
 - name: a word wider than its place in a record
@@ -854,3 +854,53 @@
   front: { template: brief, client: Northwind, confidentiality: Confidential }
   doc: "```griffe first\nvariant: brief\nlead: One owner for each decision.\n```\n\nThe text.\n"
   ok: true
+
+- name: a label of the author's own
+  ok: true
+  doc: |
+    ```griffe list
+    label: Every risk, and who holds it
+    title: What could stop us
+    items:
+      - { title: Late boats, text: The harbour master holds it. }
+      - { title: Lost notes, text: The office holds it. }
+    ```
+
+- name: a label on a page without a head
+  doc: |
+    ```griffe statement
+    variant: thesis
+    label: Before the August rush
+    text: One decision, one owner.
+    ```
+  message: "`statement` has no title at its head, so no place for a `label`"
+
+- name: a label of too many words
+  doc: |
+    ```griffe list
+    label: What every one of our sites holds before the August rush
+    title: What could stop us
+    items:
+      - { title: Late boats, text: The harbour master holds it. }
+      - { title: Lost notes, text: The office holds it. }
+    ```
+  message: "`label`"
+
+- name: a label too wide for a phone
+  front: { formats: [a4, pocket] }
+  doc: |
+    ```griffe list
+    label: Responsibilities before international harbour certification
+    title: What could stop us
+    items:
+      - { title: Late boats, text: The harbour master holds it. }
+      - { title: Lost notes, text: The office holds it. }
+    ```
+  message: "`label` is wider than the page's head on pocket"
+
+- name: a language by its name
+  front: { lang: Portuguese }
+  doc: |
+    Text.
+  message: "`lang: Portuguese` is not a language tag"
+  fix: "en, fr, pt-PT"

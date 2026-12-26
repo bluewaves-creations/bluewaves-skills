@@ -152,7 +152,7 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
     forms = [across] if first.slide else [down] if fmt == "pocket" else [across, down]
     for form in forms:
         for z in dict.fromkeys([first.z] if first.slide else [first.z, first.zs]):
-            for air in (1.15, 1.35, 1.6, 1.9, 2.3, 1.0):   # as it likes to stand, then opened until its words leave it air, then tight
+            for air in (1.15, 1.35, 1.6, 1.9, 2.3) + (2.8, 3.4) * (fmt == "pocket") + (1.0,):   # as it likes to stand, then opened until its words leave it air, then tight
                 p = Pen(brand, fmt, slot, room, lang); p.z = z
                 try: return form(spec, p, air)
                 except Refused as x: why = why or x

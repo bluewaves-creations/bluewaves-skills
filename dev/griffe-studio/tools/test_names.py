@@ -35,7 +35,7 @@ def cases():
     yield "drift", first(dict(DRIFT, risks=MOVES[:4]), "risks", 1, "label")
     yield "ledger", first(dict(LEDGER, areas=LEDGER["areas"][:2], risks=RANKS[:4]), "risks", 1, "label")
     two = {"diagram": "owners", "names": [{"name": "Holding"}, {"name": "Services", "owner": "Holding", "share": 100}, {"name": "Transport", "owner": "Holding", "share": 60}]}
-    for name, spec, path in (("levels", answers.LEVELS, ("rows", 0, "label")), ("measure", answers.MEASURE, ("rows", 0, "label")), ("span lane", answers.SPAN, ("lanes", 0, "label")),
+    for name, spec, path in (("levels", answers.THREE, ("rows", 0, "label")), ("measure", answers.SCORES, ("rows", 0, "label")), ("span lane", answers.SPAN, ("lanes", 0, "label")),
                              ("range", moves.RANGE, ("rows", 0, "label")), ("profile", moves.PROFILE, ("rows", 0, "label")), ("strata", moves.STRATA, ("themes", 0, "label")), ("stair", moves.STAIR, ("steps", 0, "label")), ("signs", moves.SIGNS, ("rows", 0, "label")),
                              ("calls", paths.CALLS, ("calls", 0, "role")), ("owners", two, ("names", 1, "name")), ("causes", paths.CAUSES, ("from", 0, "cause"))):
         yield name, first(spec, *path)
@@ -55,7 +55,7 @@ def one(name):
                 try: diagrams.render(spec, BRAND, fmt, slot, room=room); return None
                 except diagrams.Refused as e: return str(e)
             said = draw(FIVE)
-            if said and (slot == "full" and fmt != "s169" or "letters" not in said): fails.append(f"{where}: “{FIVE}” is refused: {said}")
+            if said and (slot == "full" and fmt in ("a4", "letter") or "letters" not in said): fails.append(f"{where}: “{FIVE}” is refused: {said}")
             said = draw(LONG)
             if said is None: continue   # (its place takes even this)
             refused += 1; most = re.search(r"to about (\d+) letters", said)

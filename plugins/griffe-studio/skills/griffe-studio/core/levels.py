@@ -53,7 +53,7 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
     none = str(spec.get("unseen") or p.w["none"]); empty = str(spec.get("empty") or none); never = f"– {spec['never']}" if spec.get("never") else ""   # what is not known has a voice of its own: it is neither the weakest level nor a good one
     known = lambda r: any(x is not None for x in r.get("levels") or []); hot = next((r for r in rows if r.get("highlight") is not None), {}); gaps = any(known(r) and None in r["levels"] for r in rows)
     # the largest size its place holds; where no size holds the words of a blank, its open dot stands alone and is explained once under the table
-    for alone, z in [(a, z) for a in ((False, True) if gaps else (False,)) for z in dict.fromkeys([p.z] if p.slide else [p.z, p.zs, p.sizes["caption"]])]:
+    for alone, z in [(a, z) for a in ((False, True) if gaps else (False,)) for z in dict.fromkeys([p.z] if p.slide else [p.z, p.zs, p.sizes["small" if p.fmt == "pocket" else "caption"]])]:
         p.z = z; name = max(p.width(r["label"], strong=r is hot) for r in rows); x0 = name + 1.4 * z if p.fmt == "pocket" else p.column(name, 3 if p.slide else 1)
         if x0 > p.W * 0.45: why = p.longest([(r["label"], r is hot) for r in rows], p.W * 0.45 - 0.9 * z); continue
         held = [(x, True) for x in lv] + [(c, True) for c in cr]; wide = max([p.width(t, strong=s) for t, s in held] + [p.dotted + p.width(none)] * (gaps and not alone)); notes = [("○", none)] * alone + [("–", str(spec.get("never")))] * bool(never); gap = 0.8 * z

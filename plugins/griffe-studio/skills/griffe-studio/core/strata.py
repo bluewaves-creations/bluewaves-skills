@@ -74,6 +74,8 @@ def draw(spec, p, air):
         if seen[-1] < n - 1: after[k] = p.w["gone"] if stay else None
         if seen[-1] < n - 1 and not after[k]: notes[k].append(p.w["seenlast"].format(ps[seen[-1]]))
     x0, right, X = place(notes)
+    for k, j in enumerate(ends):   # the notes may push the rows aside: what no longer holds at its row's end goes under the name too
+        if after[k] and X(j) + 0.5 * z + p.width(after[k]) > p.W: after[k] = None; notes[k].append(p.w["seenlast"].format(ps[j])); x0, right, X = place(notes)
     if right - x0 < 9 * z or x0 > p.W * 0.5: raise Refused(p.longest([(t["label"], hot(t)) for t in ts], most, lines=1.8) + ", or shorten the words of `levels`")
     head = p.head(*ps); axis = head + 0.55 * z; step = max(2.6 * z * air, max((len(s) + len(q) - 1) * 1.2 for s, q in zip(said, notes)) * z + 1.7 * z); top = axis + 0.55 * z + step * 0.62
     low = top + (len(ts) - 1) * step + max(0.41, 0.36 + (len(said[-1]) + len(notes[-1]) - 1) * 0.6 + FOOT) * z

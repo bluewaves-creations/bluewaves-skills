@@ -105,7 +105,7 @@ people:
     image: assets/tomas.jpg
     alt: Portrait of Tomás Reis, short dark hair, light linen shirt, calm half smile
   - name: Léa
-    role: Master Builder, Bluewaves
+    role: Master Shaper, Bluewaves
     bio: Ran the pilot at Field and Depot and coached the first owners.
     image: assets/lea.jpg
     alt: Portrait of Léa, short dark bob, black knit, quiet smile

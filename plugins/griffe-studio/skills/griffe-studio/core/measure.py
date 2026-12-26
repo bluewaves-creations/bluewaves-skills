@@ -79,12 +79,14 @@ def paragraphs(pdf_path):
     d = json.load(open(j, encoding="utf-8"))
     out_names[pdf_path] = {strip(t) for t in d.get("names", [])}
     out_heads[pdf_path] = {strip(t) for t in d.get("heads", [])}
+    out_fixed[pdf_path] = {strip(t) for t in d.get("fixed", [])}
     out_subs[pdf_path] = {strip(t) for t in d.get("heads", []) + d.get("subs", [])}
     return [(strip(t), bool(r), int(sec)) for t, r, sec in d["blocks"] if strip(t)]
 
 
 out_names = {}   # {pdf: the names of tables' rows}, read with the paragraphs
 out_heads = {}   # {pdf: headings the build stood on the hang line}, read with the paragraphs
+out_fixed = {}   # {pdf: the titles of its fixed pages, with a label over them or without}, read with the paragraphs
 out_subs = {}    # {pdf: every heading of the document}, read with the paragraphs
 
 
@@ -175,6 +177,10 @@ def measure(path):
         spans = [s for _, _, sp in lines for s in sp]
         label = next((s for s in spans if abs(s["size"] - sc["caption"]) < .1 and "".join(c["c"] for c in s["chars"]).strip().isupper() and s["origin"][1] < page_h / 3), None)
         head = next((s for s in spans if abs(s["size"] - sc["heading"]) < .1 and label and 0 < s["origin"][1] - label["origin"][1] < sc["heading"] * 2.5), None)
+        if not head:   # a title without a label over it: the build says which texts are titles
+            said = lambda sp: strip("".join(c["c"] for s in sp for c in s["chars"]))
+            top = next((sp for _, _, sp in lines if abs(sp[0]["size"] - sc["heading"]) < .1), None)
+            if top and top[0]["origin"][1] < page_h / 3 and said(top) and any(h.startswith(said(top)) for h in out_fixed.get(path, ())): head = top[0]
         imgs = [pymupdf.Rect(i["bbox"]) for i in page.get_image_info()]
         full_bleed = any(r.get_area() > page.rect.get_area() / 3 for r in imgs)
         # Q1 — hang: on a fixed page (a label, then a heading) the first ink below the heading's last line

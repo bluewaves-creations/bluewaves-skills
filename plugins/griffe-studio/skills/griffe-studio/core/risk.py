@@ -209,7 +209,7 @@ def terrain(spec, p):
     for r in spec["risks"]: held.setdefault((3 - ys.index(str(r["y"])), xs.index(str(r["x"]))), []).append(r)
     if not p.slide:
         s = p.sizes
-        for z, zl in dict.fromkeys([(p.z, s["small"] if p.z > s["small"] else s["caption"]), (s["small"], s["caption"])]):
+        for z, zl in dict.fromkeys([(p.z, p.zs), (s["small"], s["small" if p.fmt == "pocket" else "caption"])]):
             if inside(p, z, zl, xs, ys, areas, grid, held, tone, axes(spec, p.w)): return p.svg(p.tall)
     return beside(p, xs, ys, areas, grid, held, tone, axes(spec, p.w))
 
@@ -273,7 +273,7 @@ def inside(p, z, zl, xs, ys, areas, grid, held, tone, named):
 def beside(p, xs, ys, areas, grid, held, tone, named):
     """a dot a risk on the map, and the list: each name whole on its line, ranked by score and then as the map is read, a score once a
     cell and an area once"""
-    z = p.z if p.slide or p.slot != "full" else p.sizes["small"] if p.fmt == "pocket" else p.z; zl = p.zs; phone = p.fmt == "pocket"
+    z = p.z; zl = p.zs; phone = p.fmt == "pocket"
     for r in (r for rs in held.values() for r in rs):
         if str(r["label"]).strip() == "": raise Refused("a risk without a name → give it one")
     order = sorted(held, key=lambda c: (-grid[c[0]][c[1]][0], c)); n = sum(map(len, held.values()))
@@ -366,7 +366,7 @@ def drift(spec, p):
         if word:
             order = (1, -1) if a is None or a <= b else (-1, 1)
             x = beside(k, X(b), R, ", ".join(word), order)
-            if x is None and step >= 2.4 * z:   # under its own dot, never beside the other end of the move
+            if x is None and step >= 2.3 * z:   # under its own dot, never beside the other end of the move
                 wd = p.width(", ".join(word)); below.append((k, min(max(X(b) + R - wd, 0), p.W - wd), wd, ", ".join(word))); continue
             if x is None: raise Refused(f"no room beside “{r['label']}” for “{', '.join(word)}” on {p.fmt} → give the drawing a page of its own, or shorten the names")
             said.append((k, x, ", ".join(word)))
@@ -388,7 +388,16 @@ def drift(spec, p):
                 v = r[key]; away = 1 if v == max(a, b) else -1
                 x = beside(k, X(v), R, word, (away,))
                 if x is not None: said.append((k, x, word)); break
-            else: raise Refused(f"no room to name “{word}” on {p.fmt} → put first the risk that moved the furthest, or shorten the names")
+            else:   # under its own dot, clear of the other words there
+                wd = p.width(word)
+                for k, r in enumerate(risks if step >= 2.3 * z else ()):
+                    if r.get("before") in (None, r["now"]): continue
+                    x = min(max(X(r[key]) + (R - wd if r[key] == max(r["before"], r["now"]) else -R), 0), p.W - wd)
+                    if all(q != k or x + wd + 0.6 * z <= a or x >= a + b + 0.6 * z for q, a, b, _ in below): below.append((k, x, wd, word)); break
+                else:
+                    r = risks[0]   # or over the first row's dot, where nothing else stands
+                    if not over and r.get("before") not in (None, r["now"]): over = [(min(max(X(r[key]) + (R - wd if r[key] == max(r["before"], r["now"]) else -R), x0), p.W - wd), word, key == "now" and bool(r.get("highlight")))]; continue
+                    raise Refused(f"no room to name “{word}” on {p.fmt} → put first the risk that moved the furthest, or shorten the names")
     if any(r.get("target") is not None and r["target"] != r["now"] for r in risks):
         for k, r in enumerate(risks):
             if r.get("target") in (None, r["now"]): continue
@@ -458,7 +467,7 @@ def ledger(spec, p, air=1.0):
     bands = [areas[k:k + cols] for k in range(0, n, cols)]; two = any(second(r) for r in spec["risks"])
     # one area under the other: who owns a risk stands on its line, in a column of its own, when both fit
     ends = max(map(first, spec["risks"])); beside = False; middle = (p.W + p.gutter) / 2
-    for z2 in dict.fromkeys((z2, p.sizes["caption"])) if two and cols == 1 else ():   # a phone may need its smaller size for it
+    for z2 in dict.fromkeys((z2, p.sizes["small" if p.fmt == "pocket" else "caption"])) if two and cols == 1 else ():   # a phone may need its smaller size for it
         widest = max(map(second, spec["risks"])); side = middle if ends + 0.8 * z <= middle <= cw - widest else min(ends + 1.4 * z, cw - widest)
         beside = side >= ends + 0.8 * z
         if beside: break
@@ -472,6 +481,7 @@ def ledger(spec, p, air=1.0):
     gaps = sum(t - 1 for t in tall); loose = ((3.5 if p.slide else 3.1) * z if two else 2.2 * z) * air
     step = min(loose, (p.room - fixed) / gaps) if gaps else loose
     if not two and 0 < step - 1.95 * z < 0.13 * z: step = 1.95 * z   # an area's name and its rows step alike, or clearly not
+    drop = step if not two and 0 < 1.95 * z - step < 0.13 * z else 1.95 * z
     if step < entry + 0.7 * z: raise Refused(f"{max(tall)} risks in one column are too tight on {p.fmt} → keep {max(1, int((p.room - fixed) / len(bands) / (entry + 0.7 * z)) + 1)} a column, or leave out the source line if there is one")
     y0 = 0
     for b, t in zip(bands, tall):
@@ -481,12 +491,12 @@ def ledger(spec, p, air=1.0):
             p.text(x, y0 + 1.5 * z, a, strong=True)
             if a in total and total[a] > len(held[a]): p.text(x + p.width(a, strong=True) + gap, y0 + 1.5 * z, w["part"].format(len(held[a]), total[a]), p.muted)
             for i, r in enumerate(held[a]):
-                y = y0 + 3.45 * z + i * step; hot = bool(r.get("highlight"))
+                y = y0 + 1.5 * z + drop + i * step; hot = bool(r.get("highlight"))
                 p.text(x, y, p.show(r["score"]), p.accent_text if hot else p.fg, strong=hot); p.text(x + num, y, r["label"], strong=hot)
                 if change(r): p.text(x + num + p.width(r["label"], strong=hot) + gap, y, change(r), p.muted)
                 at, y = (side, y) if beside else (x + num, y + line)
                 if owner(r): p.text(at, y, owner(r), p.muted, size=z2); at += p.width(owner(r), z2) + gap
                 if weak(r): p.text(at, y, weak(r), size=z2)   # the control to act on is not a part of the owner's name
-        end = y0 + 3.45 * z + (t - 1) * step + (line if two else 0); y0 = end + between
+        end = y0 + 1.5 * z + drop + (t - 1) * step + (line if two else 0); y0 = end + between
     if few: end += 0 if foot else under; p.text(0, end, rest, p.muted, size=z2)
     return p.svg(end + 0.3 * z)

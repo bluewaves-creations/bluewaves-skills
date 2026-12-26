@@ -3,7 +3,8 @@
 
 #set document(title: D.title, author: D.authors, date: datetime(year: int(D.date.slice(0, 4)), month: int(D.date.slice(5, 7)), day: int(D.date.slice(8, 10))))
 // no mark hangs past the measure at a line's end: the type area's right edge is an edge (ragged text has no use for it)
-#set text(lang: D.lang, hyphenate: false, overhang: false, top-edge: F.text.cap * 1em, bottom-edge: "baseline", fill: c.fg, font: F.text.family, weight: F.text.weight)
+#let tongue = D.lang.split("-")   // pt-PT: a language, and where it is spoken
+#set text(lang: tongue.at(0), region: tongue.at(1, default: none), hyphenate: false, overhang: false, top-edge: F.text.cap * 1em, bottom-edge: "baseline", fill: c.fg, font: F.text.family, weight: F.text.weight)
 #set par(justify: false)
 // every gap on a page is written where it is used, in reading lines: no default spacing anywhere
 #set block(spacing: 0pt)

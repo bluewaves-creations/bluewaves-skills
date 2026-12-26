@@ -19,7 +19,7 @@ FORMATS = {
     "letter": dict(size=(215.9, 279.4), cols=12, margin=16, gutter=4,
                    scale=dict(caption=7,  small=8,  body=10, lead=13.5, heading=28, display=60)),
     "pocket": dict(size=(100, 180),   cols=4,  margin=8,  gutter=4,
-                   scale=dict(caption=7.5, small=9, body=11, lead=13, heading=19, display=30)),
+                   scale=dict(caption=9, small=10.5, body=12, lead=14, heading=19, display=30)),
     "s169":   dict(size=(960 * 25.4 / 72, 190.5), cols=12, margin=20, gutter=7.5,
                    scale=dict(caption=20, small=20, body=24, lead=30, heading=40, display=80)),   # read across a room: nothing the audience reads below 20 pt, labels and sources included
 }
@@ -41,7 +41,7 @@ MIN_SCREEN_PT = {"body": 13.5, "caption": 9}   # smallest acceptable rendered si
 MM = 72 / 25.4
 MARGIN_TOP = {"a4": 20, "letter": 20, "pocket": 13, "s169": 20}
 MARGIN_BOTTOM = {"a4": 20, "letter": 20, "pocket": 14, "s169": 20}
-HEAD = {"a4": 64, "letter": 64, "pocket": 30, "s169": 42}          # height of a page head (mm), a label and two heading lines on Pocket
+HEAD = {"a4": 64, "letter": 64, "pocket": 32, "s169": 42}          # height of a page head (mm), a label and two heading lines on Pocket
 HANG = {f: MARGIN_TOP[f] + HEAD[f] for f in MARGIN_TOP}               # the hang line, from the page's top edge: every page under a head starts its first ink here
 HEAD_PAD = {"a4": 0, "letter": 0, "pocket": 14, "s169": 0}
 
@@ -104,7 +104,7 @@ SLIDE_LINE = 24.0   # the spacing unit on slides: a 15 pt line (15 x 1.6), so ro
 ROLES = {
     "a4":     {"numeral": 42, "statement": 42, "section": 120, "display-s": 60, "serif": 11},
     "letter": {"numeral": 42, "statement": 42, "section": 120, "display-s": 60, "serif": 11},
-    "pocket": {"numeral": 30, "statement": 26, "section": 48, "display-s": 30, "serif": 12},
+    "pocket": {"numeral": 30, "statement": 26, "section": 48, "display-s": 30, "serif": 13},
     "s169":   {"numeral": 60, "statement": 60, "section": 128, "display-s": 60},
 }
 

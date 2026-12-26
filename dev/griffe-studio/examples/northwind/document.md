@@ -21,7 +21,7 @@ alt: The Harbour site at dawn, boats moored in still water
 ```
 
 ```griffe title
-distribution: Board members and the leadership team
+distribution: Board and leadership
 ```
 
 ```griffe contents
@@ -31,7 +31,7 @@ distribution: Board members and the leadership team
 title: What we found
 items:
   - Decisions stall wherever ownership is shared. Nobody holds the final word, so the decision waits for the next meeting.
-  - Teams that write their reasoning down before they meet decide in less than half the time.
+  - Reasons written down before the meeting more than halve the time to a decision.
   - Most of the friction is already known to field staff, but the reports never reach them.
   - The Harbour site is the outlier. It adopted a decision log in 2024 on its own initiative.
   - Leadership underestimates the problem. 70% of leaders call decisions clear, against 28% of staff.
@@ -52,9 +52,9 @@ Where two managers share a decision, both wait for the other. A shared decision 
 
 The pattern repeats at every level. A regional manager waits for the site lead to confirm; the site lead waits for the regional manager to decide. Each believes the other holds the call, and the decision sits in the space between them. Nobody is negligent. The structure never says who decides, so everyone defers politely, and the meeting ends with an action to discuss it again.
 
-The decision log makes the cost visible. Decisions with one named owner close in less than half the time, and they are reopened less often. The difference is not seniority or skill: the same managers close faster when the invitation names one of them.
-
 ![Median days to close a decision, by ownership type](assets/closing-time.yaml "Source: Northwind decision log, Jan 2025–Sep 2026")
+
+The decision log makes the cost visible. Decisions with one named owner close in less than half the time, and fewer are reopened.
 
 [^1]: The decision log and an audit of 312 meetings, Jan 2025–Sep 2026.
 
@@ -85,7 +85,7 @@ attribution:
 
 ```griffe divider
 variant: solid
-title: Writing the reasoning first
+title: Reasons in writing first
 lead: At Harbour, 78% of meetings end with a decision. Elsewhere, 41%.
 ```
 

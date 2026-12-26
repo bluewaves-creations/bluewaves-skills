@@ -20,6 +20,7 @@
 # `flow: true` means markdown written after the block flows on and after this page.
 
 _common:                      # fields every block accepts
+  label: { type: text, words: 7, help: "the small line over the title, on a page that has a head: what the reader finds here, or when or for whom it holds; without one the page says its section's name" }
   id:   { type: string, help: "anchor for cross-references: [see the timeline](#plan)" }
   thin: { type: text, words: 20, help: "why this page, or the text that follows it, may stay thin: the build no longer says it is" }
 

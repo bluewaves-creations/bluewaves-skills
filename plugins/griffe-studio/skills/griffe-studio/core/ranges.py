@@ -109,7 +109,8 @@ def draw(spec, p, air):
         else:
             t = ", ".join(p.w[k] for k in ("low", "likely", "high")); wd = p.width(t); ends = [(min(X(r["low"]), X(r["likely"]) - R) - 0.6 * z - wd, max(X(r["high"]), X(r["likely"]) + R) + 0.6 * z) for r in rows]
             beside = next(([(k, a, t)] for k, (l, h) in enumerate(ends) for a in (h, l) if x0 - 0.4 * z <= a and a + wd <= p.W), None)
-            if not beside: raise Refused(f"no line leaves room to name low, likely and high on {p.fmt} → widen `scale`, or shorten the names")
+            if not beside and p.fmt == "pocket" and x0 + wd <= p.W: over = [(p.W - wd, t, False)]; beside = []   # a phone names them over its first row
+            if beside is None: raise Refused(f"no line leaves room to name low, likely and high on {p.fmt} → widen `scale`, or shorten the names")
     head = p.head() + 0.95 * z + 0.36 * z if kind == "range" else 0.36 * z + 0.3 + 0.28 * z + (len(said[0]) - 1) * lead / 2
     more = (1.9 if never or tens else 0) * z + (1.5 * z if tens and lim else 0) + 1.35 * z * (len(notes) - 1); step = min((p.room - head - more - (0.36 + FOOT) * z) / (n + 0.3), ((2.1 if p.slide else 2.6 if p.fmt == "pocket" else 2.2) * air + 1.0 * deep) * z)
     if step < (1.4 + 1.15 * deep) * z and deep and step >= 1.4 * z: raise Refused(p.longest([(r["label"], hot(r)) for r in rows], p.W * (0.36 if p.fmt == "pocket" else 0.32)))
@@ -150,6 +151,8 @@ def draw(spec, p, air):
         a, b = X(lo) + p.width(val(lo)) / 2 + 0.7 * z, X(hi) - p.width(val(hi)) / 2 - 0.7 * z - wd   # between the two ends of the scale, as long as the words still stand under their rule
         if not tens and a <= b and a <= X(lim["value"]) <= b + wd: x = min(max(x, a), b)
         mid = (x, x + wd)
+        near = sorted(t for t in put if 0 < abs(t - x) < 0.45 * z)   # on a line its figures share, or clearly off it
+        if len(near) > 1 and near[len(near) // 2] + wd <= p.W: x = near[len(near) // 2]; mid = (x, x + wd)
         if wd > p.W - x0: raise Refused(f"“{t}” is wider than the scale on {p.fmt} → shorten `limit.label` to about {p.letters(t, p.W - x0)} letters, its value included")
         p.text(x, fy, t, strong=True)
     for m in marks: p.line(X(m), my - (CAP + 0.7) * z, X(m), my - (CAP + 0.35) * z, w, p.muted); p.text(X(m) - p.width(val(m)) / 2, my, val(m), p.muted)
