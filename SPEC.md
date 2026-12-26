@@ -305,5 +305,44 @@ Stair; the few that outweigh the many.
 
 Non-goals: those of C74 to C95; a legend, a second accent, stacked bars, a scatter.
 
+## Griffe Studio 27.4.0 — a page is read in seconds, and by its own reader
+
+Status: C115–C125 frozen 2026-12-26 on the owner's "Approved", given to the studies and this text.
+
+Story: a reader opens a page and sees in seconds which risk is where, what is missing, and why
+this page is theirs. From a room's review of the 26 samples on all three sizes, 24 to 26 December 2026.
+
+- [ ] C115. **The names stand on the map, on a slide too.** Where each cell's names fit in two lines, the
+      slide's map takes the page's width, with its levels named along both axes, each area named in one of
+      its free cells, and no list. Every cell keeps one size (C109). (Amends C96: "the names beside the map".)
+- [ ] C116. **Where names do not fit, the score leads to them.** The map keeps its dots and its list, and
+      each cell that holds a risk prints its score, on slide and Pocket. Where two such cells share a
+      score, the list adds one word of place: "Board, likely". (Amends C109: "the map prints no score".)
+- [ ] C117. **What was left out is said.** A drawing or a table may say how many there are in all. The line
+      under it then opens with "10 of 50 shown". Griffe counts what is drawn; a total lower than that is refused.
+- [ ] C118. **A report that never came.** On a level over time, a date without a level breaks the line there,
+      with an open dot and "no report", or the author's words. Never joined across, never dropped in silence.
+- [ ] C119. **Dates at their true distance.** A level over time takes the day and hour of each report and sets
+      them at their true distance; a report that changes nothing is a tick. Without times, all steps are equal, as now.
+- [ ] C120. **One message may be red in more than one place.** On Levels, several cells may carry the accent
+      when they hold the same level in one row or one column. Anything else is refused. (Amends C82 to C89's single highlight, for Levels.)
+- [ ] C121. **The title and the red speak of the same thing.** The build remarks, and never stops, when the
+      title names another row than the red one, or counts more than is red. Tried on the samples, with its false alarms counted.
+- [ ] C122. **Text for a phone.** On Pocket the body is 12 points, a drawing's names 12, and nothing in a
+      drawing is under 10.5; labels, sources and folios are 9. A drawing that cannot hold this says what to shorten.
+      A table of levels holds three criteria there.
+- [ ] C123. **A label of the page's own.** Every page may carry a label its author writes, seven words at most.
+      Without one it takes its section's name; without a section, no label, and the title does not move. "Exhibit",
+      "Table", "Method" and the like are gone in the three languages. Kept: "Next steps", "Appendix",
+      "Recommended", a form's "Your answer", and the kind of a brief, letter, memo or handout. The build remarks on
+      a label that repeats the title or names the kind of page. The guide shows good and poor labels side by side.
+- [ ] C124. **A Master Shaper is a person.** The examples, the guide's pages and the tests say "Master Shaper"
+      where they gave a person the role "Master Builder". (R-2026-12-26-6.)
+- [ ] C125. **Every place, the harness, the jury, the samples.** C108 holds for all of the above.
+
+Later, as studies: the mill plan (what waits for what), the cold night, purchases beside the supplier map,
+an order on Calls, each step's share of the start on Stair, the few that outweigh the many.
+Non-goals: numbers in the dots, a legend, a second accent colour.
+
 ## Deferred — open questions
 - (none)

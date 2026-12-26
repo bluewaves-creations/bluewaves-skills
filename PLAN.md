@@ -215,6 +215,27 @@ every place, brand, the harness and the jury (C108), its guide in the same commi
 - [x] 18.3 The guide.
 - [x] 18.4 The 26 samples redrawn, the whole QA.
 
+## Griffe is read in seconds (C115–C125)
+
+Goal: which risk is where, what is missing, and why this page is the reader's, seen at once.
+Architecture: type sizes stay in S/core/scale.py; each drawing still picks its layout for its place.
+The studies the owner approved are the reference (kept outside the repo). A batch closes when its
+drawings pass every place, brand, the harness and the jury (C125), its guide in the same commit.
+
+### Batch 19 — the page (C122, C123, C124)
+- [ ] 19.1 Pocket's sizes, and every drawing on Pocket at them (C122). Files: S/core/scale.py, pen.py,
+      charts.py, diagrams.py, levels.py, the fixtures. Done: test_all.py green at the new sizes.
+- [ ] 19.2 The author's label, the section's name, or none; its two remarks; the guide's examples (C123).
+- [ ] 19.3 Master Shaper in the examples and tests (C124).
+### Batch 20 — the risk map (C115, C116)
+- [ ] 20.1 Names on the slide's map; scores in the cells where they do not fit. Done: test_risk.py green.
+### Batch 21 — what is missing, what is red (C117, C118, C119, C120, C121)
+- [ ] 21.1 "10 of 50 shown" on every drawing and table.
+- [ ] 21.2 A level over time: true distance, a report that never came.
+- [ ] 21.3 Several red cells for one message; the remark on title and red.
+### Batch 22 — every place, the jury, the samples, 27.4.0 (C125)
+- [ ] 22.1 The 26 samples again, the jury, the whole QA, the release.
+
 ## Gaps
 - Pocket, 2026-12-24: with four or more footnotes on a page, the engine (Typst) may set the last one at the
   foot of the page before its call's. Seen once in 104 dense fixture notes, whole and legible; older than 27.2.1.
