@@ -228,13 +228,13 @@ drawings pass every place, brand, the harness and the jury (C125), its guide in 
 - [x] 19.2 The author's label, the section's name, or none; its two remarks; the guide's examples (C123).
 - [x] 19.3 Master Shaper in the examples and tests (C124).
 ### Batch 20 — the risk map (C115, C116)
-- [ ] 20.1 Names on the slide's map; scores in the cells where they do not fit. Done: test_risk.py green.
+- [x] 20.1 Names on the slide's map; scores in the cells where they do not fit. Done: test_risk.py green.
 ### Batch 21 — what is missing, what is red (C117, C118, C119, C120, C121)
-- [ ] 21.1 "10 of 50 shown" on every drawing and table.
-- [ ] 21.2 A level over time: true distance, a report that never came.
-- [ ] 21.3 Several red cells for one message; the remark on title and red.
+- [x] 21.1 "10 of 50 shown" on every drawing and table.
+- [x] 21.2 A level over time: true distance, a report that never came.
+- [x] 21.3 Several red cells for one message; the remark on title and red.
 ### Batch 22 — every place, the jury, the samples, 27.4.0 (C125)
-- [ ] 22.1 The 26 samples again, the jury, the whole QA, the release.
+- [x] 22.1 The 26 samples again, the jury, the whole QA, the release.
 
 ## Gaps
 - Pocket, 2026-12-24: with four or more footnotes on a page, the engine (Typst) may set the last one at the

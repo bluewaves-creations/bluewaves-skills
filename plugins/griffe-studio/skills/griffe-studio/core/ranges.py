@@ -114,7 +114,7 @@ def draw(spec, p, air):
     head = p.head() + 0.95 * z + 0.36 * z if kind == "range" else 0.36 * z + 0.3 + 0.28 * z + (len(said[0]) - 1) * lead / 2
     more = (1.9 if never or tens else 0) * z + (1.5 * z if tens and lim else 0) + 1.35 * z * (len(notes) - 1); step = min((p.room - head - more - (0.36 + FOOT) * z) / (n + 0.3), ((2.1 if p.slide else 2.6 if p.fmt == "pocket" else 2.2) * air + 1.0 * deep) * z)
     if step < (1.4 + 1.15 * deep) * z and deep and step >= 1.4 * z: raise Refused(p.longest([(r["label"], hot(r)) for r in rows], p.W * (0.36 if p.fmt == "pocket" else 0.32)))
-    if step < (1.4 + 1.15 * deep) * z: raise Refused(f"{n} rows are too tight on {p.fmt} → keep {max(2, int((p.room - head - more) / (1.4 * z) - 1.3))}, or leave out the source line if there is one")
+    if step < (1.4 + 1.15 * deep) * z: raise Refused(f"{n} rows are too tight on {p.fmt} → keep {max(2, int((p.room - head - more) / (1.4 * z) - 1.3))}, or leave out the line under it if there is one")
     Y = lambda k: head + k * step; fy = Y(n - 1) + 0.36 * z + 1.3 * step; cuts = []; put = []
     for k, r in enumerate(rows):   # what the limit's rule breaks round: a dot on it, a word across it
         if r not in scored:   # words alone: on a scale an open dot would read as a score

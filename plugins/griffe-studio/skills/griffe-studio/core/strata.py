@@ -80,7 +80,7 @@ def draw(spec, p, air):
     head = p.head(*ps); axis = head + 0.55 * z; step = max(2.6 * z * air, max((len(s) + len(q) - 1) * 1.2 for s, q in zip(said, notes)) * z + 1.7 * z); top = axis + 0.55 * z + step * 0.62
     low = top + (len(ts) - 1) * step + max(0.41, 0.36 + (len(said[-1]) + len(notes[-1]) - 1) * 0.6 + FOOT) * z
     if low > p.room and max(map(len, said)) > 1: raise Refused(p.longest([(t["label"], hot(t)) for t in ts], most))   # names on one line first: fewer themes only when that is not enough
-    if low > p.room: raise Refused(f"{len(ts)} themes are too tight on {p.fmt} → keep {max(2, int(len(ts) * p.room / low))}, or leave out the source line if there is one")
+    if low > p.room: raise Refused(f"{len(ts)} themes are too tight on {p.fmt} → keep {max(2, int(len(ts) * p.room / low))}, or leave out the line under it if there is one")
     p.line(x0, axis, right, axis, w); taken = []
     for k in [0, n - 1] + list(range(1, n - 1)):   # every tick, and the names that fit: the first and the last always
         wd = p.width(ps[k]); x = x0 if k == 0 else right - wd if k == n - 1 else X(k) - wd / 2; p.line(X(k), axis, X(k), axis + 0.3 * z, w)

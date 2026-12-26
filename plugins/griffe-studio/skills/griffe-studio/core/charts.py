@@ -102,7 +102,7 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
     if kind == "bar" and compact:
         # many bars: labels in a column on the left, each bar on its label's line, so the chart stays compact
         vs = lead if fmt in ("a4", "letter") else s["body"] if fmt == "s169" and width == "exhibit" else small; bar_h = small * 0.9   # the value on its mark keeps one size per role: lead on paper, as in every bar chart; beside a slide's text the size of every chart there (24 pt), however many bars (a pair of five bars or more keeps its rows at reading size, to fit the field)
-        vw = max(m.width(fmt_value(i["value"], unit, lang), vs) for i in items) + 6
+        vw = max((mb if i.get("highlight") else m).width(fmt_value(i["value"], unit, lang), vs) for i in items) + 6
         lab_w = min(max(mb.width(str(i["label"]), small) for i in items) + small, W * (0.6 if fmt == "s169" else 0.5))   # one line per label when it can
         x0 = lab_w + small * 0.6; y0 = max(0.0, vs - small)   # room above the first row for a value larger than its label
         for it in items:
@@ -119,7 +119,7 @@ def chart(spec, brand="neutral", fmt="a4", width="column", height=None, fit=None
     elif kind == "bar":
         # value size chosen so its box clears the label row above the bar; long labels wrap above their bar
         vs = s["body"] if fmt == "s169" else lead; bar_h = unit_pt * (0.9 if page or room else 0.45 if fmt == "s169" else 0.55)
-        vw = max(m.width(fmt_value(i["value"], unit, lang), vs) for i in items) + 6
+        vw = max((mb if i.get("highlight") else m).width(fmt_value(i["value"], unit, lang), vs) for i in items) + 6
         rows = [wrap(str(it["label"]), W - vw, small, m) for it in items]
         gap_ = small * ((2.4 if page else 2.3) if fmt == "pocket" else 2.0 if page else 1.2)
         if page and width == "full":   # a figure page: the bars share the field, as the vertical flow does

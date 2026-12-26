@@ -183,7 +183,7 @@ def pages(fails, sheets=None):
         d = os.path.join(tmp, "a-deck"); path = os.path.join(d, "document.md"); n += 1
         open(path, "w", encoding="utf-8").write(FRONT.format(t="deck", f="s169", b=BRAND) + figure("terrain", source=True))
         said = [i for i in document.check(path) if "terrain.yaml" in i.msg]
-        if len(said) != 1 or "its place holds 8" not in said[0].msg or "source line" not in (said[0].fix or "") or said[0].line != 15: fails.append(f"a map over a source line on a slide: {[i.dict() for i in said] or 'nothing said'}")
+        if len(said) != 1 or "its place holds 8" not in said[0].msg or "the line under it" not in (said[0].fix or "") or said[0].line != 15: fails.append(f"a map over a source line on a slide: {[i.dict() for i in said] or 'nothing said'}")
         # the charcoal is the map's alone: the same tone in a ready-made drawing is refused, on a page without a map
         d = doc("tones", "report", "a4", figure("terrain")); tone = brands.load(BRAND).tones()[1]; n += 1
         open(os.path.join(d, "assets", "own.svg"), "w", encoding="utf-8").write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><rect width="200" height="100" fill="{tone}"/></svg>')
@@ -191,6 +191,22 @@ def pages(fails, sheets=None):
         stops = [s for r in build.build(path, quiet=True, check=False) for s in r["stops"]]
         if not stops or not all(s.startswith("C2 page 2") and tone in s for s in stops): fails.append(f"a map's tone in a ready-made drawing: {stops or 'nothing said'}")
     return n
+
+
+def map_reads(fails):
+    """on a slide the names stand on the map, or each cell that holds a risk prints the score the list ranks it by"""
+    texts = lambda spec, fmt: re.findall(r"<text[^>]*>([^<]+)</text>", diagrams.render(spec, BRAND, fmt, "full", room=scale.room(fmt)))
+    said = texts(SPECS["terrain, ten"][0], "s169")
+    for w in [r["label"] for r in TEN] + MAP["x"] + MAP["y"] + AREAS:
+        if said.count(w) != 1: fails.append(f"ten names on a slide's map: “{w}” is said {said.count(w)} times")
+    if any(t.isdigit() for t in said): fails.append(f"ten names on a slide's map: a score with no list to lead to: {said}")
+    grid = {(x, y): MAP["cells"][3 - j][i].split()[0] for i, x in enumerate(MAP["x"]) for j, y in enumerate(MAP["y"])}
+    for fmt in ("s169", "pocket"):
+        said = texts(SPECS["terrain, ten in full"][0], fmt); want = sorted(grid[c] for c in {(r["x"], r["y"]) for r in FULL})
+        if sorted(t for t in said if t.isdigit()) != sorted(want * 2): fails.append(f"ten long names, {fmt}: the scores say {sorted(t for t in said if t.isdigit())}, wanted each of {want} on the map and in the list")
+        if not {"likely", "frequent"} <= {w for t in said for w in re.findall(r"[a-z]+", t)}: fails.append(f"ten long names, {fmt}: two cells of 12, and the list does not tell them apart")
+    renamed = texts(SPECS["terrain, axes renamed"][0], "s169")
+    if not {"Frequency", "Harm"} <= set(renamed): fails.append("axes renamed by the author, and a slide's map does not say so")
 
 
 def silence(fails):
@@ -203,7 +219,7 @@ def silence(fails):
 def main():
     fails = []; a = sys.argv[1:]; sheets = a[a.index("--sheets") + 1] if "--sheets" in a else None
     if sheets: os.makedirs(sheets, exist_ok=True)
-    wrongs = check(fails); contract(fails); silence(fails)
+    wrongs = check(fails); contract(fails); silence(fails); map_reads(fails)
     with ProcessPoolExecutor(4) as pool:   # the drawings beside the pages, so the whole takes seconds
         parts = pool.map(draw, SPECS, *zip(*SPECS.values())); docs = pages(fails, sheets); parts = list(parts)
     drawn, refused = (sum(p[k] for p in parts) for k in (0, 1)); fails += [f for p in parts for f in p[2]]

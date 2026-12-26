@@ -100,6 +100,8 @@ SPECS = {   # name: (spec, the formats that must draw it on a page of its own)
     "line, two years of months": (of(LINE, items=[it(f"M{k}", 30 + k * 0.9, 30 + k) for k in range(1, 25)]), PAPER),
     "levels": (LEVELS, "a4 letter s169"),
     "levels, three criteria": (THREE, ALL),   # as many as a phone reads at its small size
+    "levels, two red in a row": (of(THREE, rows=[row("Harbour", ["none", "partial", "none"], highlight=["Policy", "Testing"])] + THREE["rows"][1:]), ALL),
+    "levels, two red in a column": (of(THREE, rows=[row("Harbour", ["good", "none", "partial"], highlight="Training"), row("Depot", ["partial", "none", "good"], highlight="Training"), row("Field", ["good", "good", "partial"])]), ALL),
     "levels, least": (of(LEVELS, levels=["no", "partly", "yes"], criteria=["Policy", "Training"], rows=[row("Harbour", ["yes", "no"]), row("Depot", ["partly", "yes"])]), ALL),
     "levels, one criterion": (of(LEVELS, criteria=["Policy"], rows=[row("Harbour", ["good"]), row("Depot", ["partial"]), row("Field", ["none"], highlight="Policy")]), ALL),
     "levels, two kinds of blank": (BLANKS, "a4 letter"),
@@ -171,7 +173,8 @@ def wrong():
     yield "a reason without its dash", of(v, never="no evening boat"), "there is none"
     yield "a part that is not one", of(MEASURE, absent="Speed"), "is not one of the parts"
     yield "an accent on nothing", of(v, rows=[row("Harbour", ["good", None, "good", "good"], highlight="Training")] + r[1:]), "names no level to show"
-    yield "two accents", of(v, rows=[r[0], dict(r[1], highlight="Policy")]), "more than one highlighted"
+    yield "two accents of two levels", of(v, rows=[r[0], dict(r[1], highlight="Policy")]), "hold different levels, none and proven"
+    yield "two accents, two rows, two columns", of(v, rows=[r[0], dict(r[1], highlight="Testing")]), "several rows and several columns"
     m, t = MEASURE, SPAN
     c, l = CASH["items"], LOSS["items"]
     yield "expected without what it rests on", {k: v for k, v in CASH.items() if k != "assumes"}, "say it in 1 to 5 words"

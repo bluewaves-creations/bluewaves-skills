@@ -376,7 +376,7 @@ def held(spec, ctx, where, page):
     """a measured drawing (core/pen.py) is drawn here in each format of the document, in the place it will have: what one
     of them cannot hold to the standard is said now, never at the build"""
     import diagrams, scale
-    said = []; source = bool((ctx.get("block") or {}).get("source")); pair = where.startswith("figures[")
+    said = []; source = bool((ctx.get("block") or {}).get("source") or spec.get("of")); pair = where.startswith("figures[")
     for f in ctx.get("formats", []):
         slot = ("half" if pair and f == "s169" else "full") if page == "figure" else "exhibit" if where.startswith("exhibit") else "column"
         room = scale.room(f, source, pair) if page == "figure" else None
@@ -406,6 +406,7 @@ def check_image(v, where, ctx, issues, line, page):
         else:
             errs = (diagrams.measured(spec) or charts).validate(spec)
             n_items = len(spec.get("items") or [])
+        errs = errs + diagrams.of(spec)
         if "diagram" in spec and page == "figure" and ctx.get("orientation") == "landscape":
             # a slide's figure area is about 100 mm tall: the largest diagrams that fit it, labels at 20 pt
             kind = spec.get("diagram"); st = spec.get("steps") or []; br = spec.get("branches") or []
@@ -442,7 +443,7 @@ def check_image(v, where, ctx, issues, line, page):
             for f in ctx.get("formats", []):
                 if f not in charts.FIELD: continue
                 try:
-                    room = scale.field(f, bool((ctx.get("block") or {}).get("source")))
+                    room = scale.field(f, bool((ctx.get("block") or {}).get("source") or spec.get("of")))
                     svg = (diagrams.render(spec, ctx.get("brand", "neutral"), f, "full", room=room) if "diagram" in spec else charts.chart(spec, ctx.get("brand", "neutral"), f, "full", lang=ctx.get("lang", "en")))
                     h = float(re.search(r'height="([\d.]+)mm"', svg).group(1))
                 except Exception:
@@ -699,6 +700,8 @@ def check_block(it, tpl, tname, orient, ctx, issues):
     ctx["src"] = (it.line + 1, getattr(it, "src", "").split("\n"))
     ctx["variant_size"] = int(it.variant[0]) if it.type == "matrix" and it.variant else None
     check_mapping(it.data, fields, "", ctx, issues, it.line, it.type, extra, keys=it.keys)
+    if it.type == "table" and isinstance(it.data.get("rows"), list) and str(it.data.get("of", "")).isdigit() and int(it.data["of"]) < len(it.data["rows"]):
+        issues.append(Issue(it.keys.get("of", it.line), it.type, f"`of: {it.data['of']}`, and the table shows {len(it.data['rows'])} rows", f"give how many there are in all, {len(it.data['rows'])} or more, or leave it out"))
     if it.type == "table": check_table_page(it, ctx, issues)
     if it.type == "image" and ctx.get("orientation") == "landscape" and it.data.get("caption") and isinstance(it.data.get("image"), str):
         src = os.path.join(ctx["dir"], it.data["image"])

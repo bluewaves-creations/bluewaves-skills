@@ -28,7 +28,7 @@ scores the author's numbers: Griffe checks that they agree and never computes on
     risks:
       - { label: Sole source, score: 16, area: Decide, change: 7, owner: Buying, control: weak, highlight: true }
 """
-import itertools, math, os, re, sys
+import html, itertools, math, os, re, sys
 CORE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CORE)
 from words import count
 import scale, charts, words, brand as brands
@@ -195,19 +195,21 @@ def axes(spec, w):
     return str(said.get("x") or w["likelihood"]), str(said.get("y") or w["impact"])
 
 
-def says(spec, lang="en"):
-    """what a page with this map prints whatever its layout, by which the audit knows the map's charcoal"""
-    return [*axes(spec, words.drawn(lang)), *(str(r["label"]) for r in spec["risks"])]
+def says(svg):
+    """every text of a drawn map, by which the audit knows the page its charcoal may stand on"""
+    return [html.unescape(t) for t in re.findall(r"<text[^>]*>([^<]+)</text>", svg)]
 
 
 def terrain(spec, p):
-    """every cell one size, always. The names stand in the cells while the fullest holds them; else, and always on a
-    slide, a dot stands for each risk and the names are listed beside the map (under it on a phone)"""
+    """every cell one size, always. The names stand in the cells while the fullest holds them; else a dot stands for
+    each risk, the cell prints its score, and the names are listed by score beside the map (under it on a phone)"""
     xs, ys, areas = ([str(v) for v in spec[k]] for k in ("x", "y", "areas"))
     grid = [[cell(v) for v in row] for row in spec["cells"]]; tone = {a: p.tones[k] for k, a in enumerate(reversed(areas))}
     held = {}
     for r in spec["risks"]: held.setdefault((3 - ys.index(str(r["y"])), xs.index(str(r["x"]))), []).append(r)
-    if not p.slide:
+    if p.slide:
+        if whole(p, xs, ys, areas, grid, held, tone, spec.get("axes") and axes(spec, p.w)): return p.svg(p.tall)
+    else:
         s = p.sizes
         for z, zl in dict.fromkeys([(p.z, p.zs), (s["small"], s["small" if p.fmt == "pocket" else "caption"])]):
             if inside(p, z, zl, xs, ys, areas, grid, held, tone, axes(spec, p.w)): return p.svg(p.tall)
@@ -253,10 +255,7 @@ def inside(p, z, zl, xs, ys, areas, grid, held, tone, named):
     for j in range(4):
         base = Y[j] + top + CAP * zl; p.text(0, base, ys[3 - j], p.muted, size=zl)
         for i in range(4):
-            score, a = grid[j][i]; on = tone[a]; dark = on == p.fg; ink = p.bg if dark else p.fg
-            quiet = (p.quiet_dark if dark else p.muted if on == p.bg else p.soft if brands.ratio(p.soft, on) >= 4.5 else p.fg) or ink
-            rs = said.get((j, i), []); hot = any(r.get("highlight") for r, _ in rs); red = p.accent_dark if dark else p.accent_text
-            if not red or brands.ratio(red, on) < 4.5: red = ink   # where the accent cannot be read, the weight alone says it
+            score, a = grid[j][i]; ink, quiet, red = inks(p, tone[a]); rs = said.get((j, i), []); hot = any(r.get("highlight") for r, _ in rs)
             p.text(X[i] + pad, base, p.show(score), red if hot else quiet, strong=hot, size=zl)
             if (j, i) in first: p.text(X[i] + pad + p.width(p.show(score), zl, hot) + 0.55 * zl, base, first[(j, i)], quiet, size=zl)
             y = base + lead + CAP * z
@@ -270,17 +269,65 @@ def inside(p, z, zl, xs, ys, areas, grid, held, tone, named):
     return True
 
 
+def inks(p, on):
+    """on one of the map's tones: the ink of a name, the quieter ink of an area, and the accent, or the ink where the accent cannot be read"""
+    dark = on == p.fg; ink = p.bg if dark else p.fg; red = p.accent_dark if dark else p.accent_text
+    quiet = (p.quiet_dark if dark else p.muted if on == p.bg else p.soft if brands.ratio(p.soft, on) >= 4.5 else p.fg) or ink
+    return ink, quiet, red if red and brands.ratio(red, on) >= 4.5 else ink
+
+
+def whole(p, xs, ys, areas, grid, held, tone, named):
+    """a slide's map across the page: each name in its cell, two lines a cell at most, the levels along both sides, each
+    area in one of its free cells. Draws nothing, and says so, when a name or an area has no such place. The two axes
+    are named when the author names them: the levels say the rest"""
+    z = p.z; pad = 0.5 * z; x0 = p.column(max(p.width(y) for y in ys), 2); cw = (p.W - x0) / 4; wide = cw - 2 * pad; under = (1.3 + (1.35 if named else 0) + FOOT) * z; ch = (p.room - under) / 4; said, at = {}, {}
+    if any(p.width(x) > wide for x in xs): return False
+    for c, rs in held.items():
+        said[c] = [(l, bool(r.get("highlight"))) for r in rs for l in charts.wrap(str(r["label"]), wide, z, p.mb if r.get("highlight") else p.m)]
+        if len(said[c]) > 2 or any(p.width(l, strong=h) > wide for l, h in said[c]) or len(rs) > 1 and len(said[c]) != len(rs): return False
+    for a in areas:
+        cells = [(j, i) for j in range(4) for i in range(4) if grid[j][i][1] == a]; free = [c for c in cells if c not in held] or [c for c in cells if len(said[c]) == 1]   # an area without a free cell is named over a name of one line
+        if cells and (not free or p.width(a) > wide): return False
+        if cells: at[min(free)] = a
+    if ch < (1.6 + 1.2 * (max(len(said.get(c, ())) + (c in at) for c in {*said, *at}) - 1)) * z: return False
+    X = [x0 + k * cw for k in range(5)]; Y = [k * ch for k in range(5)]; ground(p, areas, grid, tone, X, Y); before = p.inked
+    for j in range(4):
+        mid = Y[j] + ch / 2 + CAP * z / 2; p.text(0, mid, ys[3 - j], p.muted)
+        for i in range(4):
+            ink, quiet, red = inks(p, tone[grid[j][i][1]]); ls = said.get((j, i), [])
+            ls = ([(at[(j, i)], False, quiet)] if (j, i) in at else []) + [(l, h, red if h else ink) for l, h in ls]
+            for k, (l, h, c) in enumerate(ls): p.text(X[i] + pad, mid + (k - (len(ls) - 1) / 2) * 1.2 * z, l, c, strong=h)
+    foot = Y[4] + 1.3 * z
+    for i, x in enumerate(xs): p.text(X[i] + pad, foot, x, p.muted)
+    if named: foot += 1.35 * z; axis(p, x0 + pad, foot, named[0], False, z); axis(p, p.W - pad, foot, named[1], True, z, end=True)
+    p.tall = foot + FOOT * z; p.inked = before   # (the names stand on the map's own shapes, not on the paper)
+    return True
+
+
+def places(order, grid, xs, ys):
+    """what the list says beside each cell's risks: its area, and where two cells share a score, the level that tells them apart"""
+    out = {}
+    for c in order:
+        same = [d for d in order if grid[d[0]][d[1]][0] == grid[c[0]][c[1]][0]]; by = [xs[c[1]]] if len({i for _, i in same}) == len(same) else [ys[3 - c[0]]] if len({j for j, _ in same}) == len(same) else [ys[3 - c[0]], xs[c[1]]]
+        low = [w[:1].lower() + w[1:] if w[1:] == w[1:].lower() else w for w in by]
+        out[c] = ", ".join([grid[c[0]][c[1]][1]] + (low if len(same) > 1 else []))
+    return out
+
+
 def beside(p, xs, ys, areas, grid, held, tone, named):
-    """a dot a risk on the map, and the list: each name whole on its line, ranked by score and then as the map is read, a score once a
-    cell and an area once"""
+    """a dot a risk on the map, under or beside its cell's score, and the list: each name whole on its line, ranked by
+    score and then as the map is read, a score once a cell and an area once"""
     z = p.z; zl = p.zs; phone = p.fmt == "pocket"
     for r in (r for rs in held.values() for r in rs):
         if str(r["label"]).strip() == "": raise Refused("a risk without a name → give it one")
     order = sorted(held, key=lambda c: (-grid[c[0]][c[1]][0], c)); n = sum(map(len, held.values()))
     # the list, measured: scores, names, areas
     xl = 0 if phone else (4 if p.slide else 5 if p.slot == "full" else 3) * p.pitch
-    figures = max(p.width(p.show(grid[j][i][0]), z, True) for j, i in order); xn = xl + figures + 0.6 * z
-    far = max(p.width(a, zl) for a in {grid[j][i][1] for j, i in order}); left = p.W - far - 0.9 * z - xn
+    place = places(order, grid, xs, ys); figures = max(p.width(p.show(grid[j][i][0]), z, True) for j, i in order); xn = xl + figures + 0.6 * z
+    longest = max(p.width(r["label"], z, bool(r.get("highlight"))) for rs in held.values() for r in rs)
+    if phone and xn + longest + 0.6 * z + max(p.width(a, zl) for a in place.values()) > p.W: place = {c: a.split(", ", 1) if len(held[c]) > 1 else [a] for c, a in place.items()}   # a phone may say the level under the area
+    else: place = {c: [a] for c, a in place.items()}
+    far = max(p.width(l, zl) for a in place.values() for l in a); left = p.W - far - (0.6 if phone else 0.9) * z - xn
     for r in (r for rs in held.values() for r in rs):
         w = p.width(r["label"], z, bool(r.get("highlight")))
         if w > left: raise Refused(f"“{r['label']}” is too long for one line beside the map on {p.fmt} → shorten it to about {p.letters(r['label'], left, z)} letters")
@@ -297,17 +344,25 @@ def beside(p, xs, ys, areas, grid, held, tone, named):
     if len(order) > 1: gap = min(gap, (room - tall(n, 1, 0)) / (len(order) - 1))
     if tall(n, len(order), max(gap, 0.15 * z)) > room + 0.1:
         fits = next((k for k in range(n - 1, 0, -1) if tall(k, min(k, len(order)), 0.15 * z) <= room), 0)
-        raise Refused(f"{n} risks are too many to list {'under' if phone else 'beside'} the map on {p.fmt}: its place holds {fits} → keep {fits}, or leave out the source line if there is one")
+        raise Refused(f"{n} risks are too many to list {'under' if phone else 'beside'} the map on {p.fmt}: its place holds {fits} → keep {fits}, or leave out the line under it if there is one")
     gap = max(gap, 0.15 * z); listed = tall(n, len(order), gap)
     # the map
     mw = p.W if phone else xl - p.gutter; cw = mw / 4; ch = min((0.6 if phone else 0.87) * cw, (p.room - under - (listed + 1.4 * z if phone else 0)) / 4)
     if ch < 15: raise Refused(f"the map has no room on {p.fmt} → give it a page of its own")
     X = [k * cw for k in range(5)]; Y = [k * ch for k in range(5)]; ground(p, areas, grid, tone, X, Y)
     for (j, i), rs in held.items():
-        m = len(rs); across = 3 if m <= 6 else 4; r = min(0.1 * min(cw, ch * 1.15), 0.4 * z) * (1 if m <= 6 else 0.72); by = 3.1 * r; rows = math.ceil(m / across)
+        m = len(rs); most = min(0.1 * min(cw, ch * 1.15), 0.4 * z)
+        ink, _, red = inks(p, tone[grid[j][i][1]]); hot = any(x.get("highlight") for x in rs); score = p.show(grid[j][i][0]); pad = 0.5 * zl
+        size = lambda k, r=1: (2.6 + (k - 1) * 2.7) * r; beyond = figures * zl / z + 0.45 * zl; low = (CAP + 0.4) * zl
+        # the dots under the score, or beside it where the cell is low: in the rows that keep them largest, three across when they can
+        r, under_, back = max((round(min(most, (cw - pad - 0.35 * zl - (0 if u else beyond)) / size(min(m, a)), (ch - 0.9 * zl - low if u else ch - 0.5 * zl) / size(math.ceil(m / a))), 2), u, -a) for u in (True, False) for a in range(3, 7))
+        across = -back; rows = math.ceil(m / across)
+        if under_: base = Y[j] + (ch - low - size(rows, r)) / 2 + CAP * zl; left = X[i] + pad; mid = base + 0.4 * zl + size(rows, r) / 2
+        else: mid = (Y[j] + Y[j + 1]) / 2; base = mid + CAP * zl / 2; left = X[i] + pad + beyond
+        by = 2.7 * r; p.text(X[i] + pad, base, score, red if hot else ink, strong=hot, size=zl)
         for k, x in enumerate(sorted(rs, key=lambda x: not x.get("highlight"))):
-            q, c = divmod(k, across); inrow = min(across, m - q * across)
-            p.dot((X[i] + X[i + 1]) / 2 + (c - (inrow - 1) / 2) * by, (Y[j] + Y[j + 1]) / 2 + (q - (rows - 1) / 2) * by, 1.3 * r if x.get("highlight") else r, p.accent if x.get("highlight") else p.bg if tone[grid[j][i][1]] == p.fg else p.fg)
+            q, c = divmod(k, across)
+            p.dot(left + 1.3 * r + c * by, mid + (q - (rows - 1) / 2) * by, 1.3 * r if x.get("highlight") else r, p.accent if x.get("highlight") else p.bg if tone[grid[j][i][1]] == p.fg else p.fg)
     for a in areas:   # an area without a risk is not in the list: it says its name in itself, where it has the room
         if any(grid[j][i][1] == a for j, i in held): continue
         runs = [(sum(1 for _ in itertools.takewhile(lambda q: grid[j][q][1] == a, range(i, 4))), -j, -i) for j in range(4) for i in range(4) if grid[j][i][1] == a]
@@ -318,7 +373,9 @@ def beside(p, xs, ys, areas, grid, held, tone, named):
     for j, i in order:
         score, a = grid[j][i]; rs = sorted(held[(j, i)], key=lambda x: not x.get("highlight")); hot = bool(rs[0].get("highlight"))
         p.text(xl + figures, y, p.show(score), p.accent_text if hot else p.fg, "end", strong=True, size=z)
-        if a != told: p.text(p.W if flush else xa, y, a, p.muted, "end" if flush else "start", size=zl); told = a
+        if place[(j, i)] != told:
+            told = place[(j, i)]
+            for k, l in enumerate(told): p.text(p.W if flush else xa, y + k * step, l + "," * (k < len(told) - 1), p.muted, "end" if flush else "start", size=zl)
         for x in rs: p.text(xn, y, x["label"], strong=bool(x.get("highlight")), size=z); y += step
         y += gap
     H = max(top + listed, foot + FOOT * zl)
@@ -337,7 +394,7 @@ def drift(spec, p):
     left, right = x0 + max(edge, R), p.W - max(edge, R); X = lambda v: left + (v - lo) / (hi - lo) * (right - left)
     head = 2 * z; n = len(risks); room = p.room - head - (0.36 + FOOT) * z
     step = min(room / (n + 0.3), (3.2 if p.slide else 2.6 if p.fmt == "pocket" else 2.1) * z)   # the scale stands 1.3 rows under the last
-    if step < 1.4 * z: raise Refused(f"{n} rows are too tight on {p.fmt} → keep {max(2, int(room / (1.4 * z) - 0.3))}, or leave out the source line if there is one")
+    if step < 1.4 * z: raise Refused(f"{n} rows are too tight on {p.fmt} → keep {max(2, int(room / (1.4 * z) - 0.3))}, or leave out the line under it if there is one")
     Y = lambda k: head + k * step
     act = spec.get("act"); wide = 2.0 if p.slide else 1.0; clear = 0.35 * z + R
     taken = [[] for _ in risks]   # what each row holds already: (from, to)
@@ -482,7 +539,7 @@ def ledger(spec, p, air=1.0):
     step = min(loose, (p.room - fixed) / gaps) if gaps else loose
     if not two and 0 < step - 1.95 * z < 0.13 * z: step = 1.95 * z   # an area's name and its rows step alike, or clearly not
     drop = step if not two and 0 < 1.95 * z - step < 0.13 * z else 1.95 * z
-    if step < entry + 0.7 * z: raise Refused(f"{max(tall)} risks in one column are too tight on {p.fmt} → keep {max(1, int((p.room - fixed) / len(bands) / (entry + 0.7 * z)) + 1)} a column, or leave out the source line if there is one")
+    if step < entry + 0.7 * z: raise Refused(f"{max(tall)} risks in one column are too tight on {p.fmt} → keep {max(1, int((p.room - fixed) / len(bands) / (entry + 0.7 * z)) + 1)} a column, or leave out the line under it if there is one")
     y0 = 0
     for b, t in zip(bands, tall):
         for k, a in enumerate(b):

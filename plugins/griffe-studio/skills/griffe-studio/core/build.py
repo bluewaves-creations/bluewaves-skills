@@ -185,7 +185,7 @@ def flow(text, draw):
             if len(kids) == 1 and kids[0].type == "image":
                 im = kids[0]
                 blocks.append({"t": "figure", "pic": draw(im.attrs["src"], "column"), "alt": plain(im.content),
-                               "caption": tie(im.content), "source": plain(im.attrs.get("title") or "")})
+                               "caption": tie(im.content), "source": under(draw.__self__.shown(im.attrs["src"]), plain(im.attrs.get("title") or ""))})
             elif blocks and blocks[-1]["t"] in ("table", "records") and body.content.startswith("Source:"): blocks[-1]["source"] = plain(body.content)   # where a table's figures come from, under it
             else:
                 blocks.append({"t": "p", "runs": inline(body)})
@@ -301,11 +301,17 @@ class Pictures:
             dst = os.path.join(self.out, "assets", f"{base}-{self.fmt}-{slot}.svg")
             open(dst, "w", encoding="utf-8").write(svg); self.drawn(rel, svg, dst)
             w, h = (float(x) for x in re.search(r'width="([\d.]+)mm" height="([\d.]+)mm"', svg).groups())
-            says = {"map": risk.says(spec, self.lang)} if spec.get("diagram") == "terrain" else {}   # the audit lets charcoal stand on the page that says these
+            says = {"map": risk.says(svg)} if spec.get("diagram") == "terrain" else {}   # the audit lets charcoal stand on the page that says these
             return {**says, "src": self.rel(dst), "w": w, "h": h, "top": ink_top(dst, metrics.font(brands.load(self.name).file("text")).cap)}
         if rel.lower().endswith(".svg"): return self.ready(rel, base, slot, room or height)
         if slot == "column": return framed(self, self.photo(rel), self.fmt, charts.slot_width(self.fmt, slot), scale.field(self.fmt))   # in running text
         return self.photo(rel)
+
+    def shown(self, rel):
+        """“10 of 50 shown”, when the drawing's author says how many there are in all (`of:`); Griffe counts the ten"""
+        if not rel.lower().endswith((".yaml", ".yml")): return ""
+        spec = yaml.safe_load(open(os.path.join(self.src, rel), encoding="utf-8"))
+        return W.words(self.lang)["shown"].format(diagrams.held(spec), spec["of"]) if spec.get("of") else ""
 
     def ready(self, rel, base, slot, room):
         """a ready-made drawing, placed as it was drawn: at the size it gives in mm when its place holds that, else as
@@ -370,6 +376,11 @@ KINDS = {k: None for k in ("cover title contents first divider feature back text
 NAMED = dict(appendix="appendix", actions="next")   # the two pages that say what they are; a brief, a letter, a memo and a handout say their kind
 
 
+def under(*said):
+    """the parts of a line under a drawing or a table, each a sentence: “10 of 50 shown. Source: risk register, 2026”"""
+    return ". ".join(s.rstrip(".") if i < len(said) - 1 and said[-1] else s for i, s in enumerate(said) if s)
+
+
 def pages(front, items, pics, fmt):
     slide, pocket = fmt == "s169", fmt == "pocket"
     lang = front.get("lang", "en"); t = W.words(lang); human_date = lambda iso: W.human_date(iso, lang)
@@ -377,6 +388,7 @@ def pages(front, items, pics, fmt):
     inner = sd["width"] - 2 * sd["margin"]; field = sd["height"] - sd["hang"] - sd["bottom"]   # the type area's width and the room under a head (mm)
     line = lambda role: sd["sizes"][role] * sd["lh"][role] / MM
     is_drawing = lambda rel: rel.lower().endswith((".yaml", ".yml", ".svg"))
+    sourced = lambda d: f"{t['source']}: {tie(d['source'])}" if d.get("source") else ""
     sections = [{"n": f"{i + 1:02d}", "title": tie(x.data["title"]), "lead": tie(x.data.get("lead", ""))}
                 for i, x in enumerate(x for x in items if not isinstance(x, document.Flow) and x.type == "divider")]
     out, dividers, thin, section = [], 0, False, ""
@@ -412,13 +424,14 @@ def pages(front, items, pics, fmt):
             def one(rel, slot, room, width=inner):
                 if not is_drawing(rel): return framed(pics, pics.photo(rel), fmt, width, room)
                 return pics.draw(rel, slot, height=room) if slide else pics.draw(rel, slot, height=room if slot == "full" and d.get("variant") == "pair" else None, room=room)
+            shown = ""
             if d.get("variant") == "pair":
-                room = scale.room(fmt, bool(d.get("source")), pair=True)
+                room = scale.room(fmt, bool(d.get("source")), pair=True); told = lambda f: under(tie(f.get("caption", "")), pics.shown(f["image"]))
                 half = (inner - sd["gutter"]) / 2
-                figs = [{"pic": one(f["image"], "half" if slide else "full", room, half if slide else inner), "alt": plain(f.get("alt", "")), "caption": tie(f.get("caption", ""))} for f in d["figures"]]
+                figs = [{"pic": one(f["image"], "half" if slide else "full", room, half if slide else inner), "alt": plain(f.get("alt", "")), "caption": told(f)} for f in d["figures"]]
             else:
-                figs = [{"pic": one(d["image"], "full", scale.room(fmt, bool(d.get("source")))), "alt": plain(d.get("alt", "")), "caption": ""}]
-            p.update(figures=figs, source=tie(d.get("source", "")), variant=d.get("variant", "single"))
+                shown = pics.shown(d["image"]); figs = [{"pic": one(d["image"], "full", scale.room(fmt, bool(d.get("source") or shown))), "alt": plain(d.get("alt", "")), "caption": ""}]
+            p.update(figures=figs, source=under(shown, sourced(d)), variant=d.get("variant", "single"))
         elif k == "image":
             ph = pics.photo(d["image"]); wide = ph["ratio"] > 1.01
             if slide: ph = pics.need(dict(ph, w=sd["width"], h=sd["height"]) if wide else dict(ph, w=sd["height"] * 4 / 5, h=sd["height"]), sd["width"] if wide else sd["height"] * 4 / 5, sd["height"])
@@ -445,7 +458,7 @@ def pages(front, items, pics, fmt):
         elif k == "table":
             cols = [plain(c) for c in d["columns"]]; rows = [[plain(c) for c in r] for r in d["rows"]]
             p.update(columns=cols, rows=rows, numeric=[figures([r[c].strip() or "0" for r in rows if c < len(r)], NUMERIC) for c in range(len(cols))], records=d.get("records") == "true", form=balance.record_form(cols, rows, fmt, pics.name) if d.get("records") == "true" else None,
-                     cards=pocket and as_cards(rows, len(cols)), source=tie(d.get("source", "")))
+                     cards=pocket and as_cards(rows, len(cols)), source=under(t["shown"].format(len(rows), d["of"]) if d.get("of") else "", sourced(d)))
         elif k == "list":
             p["items"] = [{"meta": plain(x.get("meta", "")), "title": tie(x["title"]), "text": tie(x.get("text", ""))} for x in d["items"]]
         elif k == "exercise":
@@ -482,7 +495,7 @@ def pages(front, items, pics, fmt):
             if d.get("variant") == "glossary": p["blocks"].append({"t": "terms", "items": [{"term": plain(x["term"]), "definition": tie(x["definition"])} for x in d["terms"]]})
         elif k == "text":
             p.update(text=runs(d["text"]), pic=pics.draw(d["exhibit"]["image"], "exhibit") if d.get("exhibit") else None,
-                     alt=plain((d.get("exhibit") or {}).get("alt", "")), caption=tie((d.get("exhibit") or {}).get("caption", "")))
+                     alt=plain((d.get("exhibit") or {}).get("alt", "")), caption=under(tie((d.get("exhibit") or {}).get("caption", "")), pics.shown((d.get("exhibit") or {}).get("image", ""))))
         elif k == "numbers":
             p["items"] = [{"value": plain(x["value"]), "label": tie(x["label"]), "source": plain(x.get("source", ""))} for x in d["items"]]
         elif k == "steps":
@@ -500,7 +513,7 @@ def pages(front, items, pics, fmt):
             ex = d.get("exhibit")
             p.update(client=plain(d.get("client", "")), parts=[(t["context"], tie(d["context"])), (t["action_taken"], tie(d["action"])), (t["result"], tie(d["result"]))],
                      pic=pics.draw(ex["image"], "exhibit") if ex else None, alt=plain((ex or {}).get("alt", "")),
-                     caption=tie((ex or {}).get("caption", "")), source=plain((ex or {}).get("source", "")))
+                     caption=tie((ex or {}).get("caption", "")), source=under(pics.shown((ex or {}).get("image", "")), plain((ex or {}).get("source", ""))))
         elif k == "profiles":
             p["people"] = [{"name": plain(x["name"]), "role": plain(x.get("role", "")), "bio": tie(x.get("bio", "")),
                             "photo": pics.need(pics.photo(x["image"], 60), *((18, 22.5) if pocket else (43.5, 54.4) if slide else (41.6, 52))) if x.get("image") else None,
@@ -702,8 +715,8 @@ The PDFs are written to build/ beside the document. Each format prints one line,
   ✗  the build stops here: the page cannot hold its content, a drawing or a photograph failed its gate, or the
      audit found a fault. Each line names the page and what to change (the copy, the template, the picture).
   ·  copy: a short text that sets with a short line. The PDF is written; reword the text to make it clean.
-  ·  remark: a label that says what the title says, or only what kind of page it is, by its line in the document.
-     Allowed; read it once more.
+  ·  remark: a label that says what the title says, or only what kind of page it is; a title that names another row
+     than the red one, or counts more cells than are red. By its line in the document. Allowed; read it once more.
   ·  thin: a page that uses little of its field, or carries only the end of the text before it. Allowed; accept one for
      good with `thin: <why>` on its block, or on the block the text follows.
 A document the validator refuses is not built: each issue is printed with its line and its fix.

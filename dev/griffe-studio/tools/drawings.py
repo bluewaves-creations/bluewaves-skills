@@ -121,7 +121,8 @@ def findings(svg, brand="neutral", slide=False):
         if slide and kind == "start":
             g = scale.geometry("s169"); pitch = (g["col"] + g["gutter"]) * 72 / 25.4
             line = lambda x: abs(x - round(x / pitch) * pitch) <= 0.75
-            inner = {q[0] for a in areas if line(min(q[0] for s in a for q in s)) and line(max(q[0] for s in a for q in s)) for s in a for q in s}   # an area that stands on two column lines may divide the space between them
+            gutter = g["gutter"] * 72 / 25.4; shape = [q[0] for a in areas for s in a for q in s]; filled = shape and line(min(shape)) and (line(max(shape)) or line(max(shape) + gutter))
+            inner = set(shape) if filled else set()   # areas that together fill whole columns may divide the space between them
             on = lambda x: line(x) or any(abs(x - v) < EVEN for v in inner)
             starts = [t.edge for t in run] + [min(t.x0 for t in texts if t.anchor == "end" and abs(t.x1 - e) < EVEN) for e in {t.x1 for t in texts if t.anchor == "end"}] + [x for s, _ in lines for x in (s[0][0], s[1][0])] + [q[0] for a in areas for s in a for q in s] + [x - r for x, _, r in dots]
             for x in sorted({round(t.edge, 1) for t in held if not carried(t)}):

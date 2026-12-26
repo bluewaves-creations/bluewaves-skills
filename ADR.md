@@ -566,3 +566,32 @@ of a map is larger, so that it holds in grey; a column of scores with one word i
   optional, a page without one was no longer measured for its hang line or its fill.
 - **A document in `pt-PT` did not build at all**: the typesetter takes a language and a region
   apart. Found by the label's test, which builds in the three languages; fixed with it.
+
+## 2026-12-26 — griffe-studio 27.4.0, the map, what is missing, what is red [C115] [C116] [C117] [C118] [C119] [C120] [C121]
+
+- **On a slide a map prints its names when every cell's names fit in two lines; else every risk is a
+  dot.** Rejected: names in some cells and dots in others, two ways to read one map. A short name
+  earns its place there, and the guide says so.
+- **Two cells with one score take a level's word in the list** ("Decide, likely"). Rejected: numbers
+  in the dots, which are a legend.
+- **"10 of 50 shown" is a line under the drawing, before its source.** The author gives the 50 in the
+  drawing's file or on the table's page; Griffe counts the 10. A pipe table in running text has no
+  field of its own: its `Source:` line says it in the author's words.
+- **A level over time refuses what it cannot set at true distance** and says which two dates are too
+  close. Rejected: moving a date to make room, which would lie. Without `at` the steps are equal.
+- **On a phone the line of time runs down the page**, with its ticks. The approved study had none
+  there; C119 asks for a tick wherever a report changes nothing.
+- **Several red cells hold one level, in one row or one column.** Two levels, or cells scattered over
+  rows and columns, are two messages and are refused.
+- **The remark on counts speaks for tables of levels alone** (C121 narrowed). Every other drawing
+  takes one red mark, so a title that counts three sites could never satisfy it, and "four months
+  late" or "a 3% chance" would set it off. Tried on the samples' pages: it speaks on three, rightly
+  on two (a title counting two over one red cell), wrongly on one (a title that weighs the red row
+  against another by name).
+- **A bar chart reserved its figures' room in regular weight and set the red one in medium**: "14 days"
+  ran out of a full-width drawing, and the build stopped. Older than this release; found by C117's test.
+- **A refusal's advice is tried before it is given, for a number of risks too**: "keep 9" was refused
+  again when nine long names overfilled the list; and a name was told a length longer than its own.
+- **The cases of this release in tests and guide are written anew**, as C108 asks. The jury's samples,
+  26 subjects on paper, slide and phone, stay out of the repo. On a phone two of them must be
+  shortened by hand (Measure past three parts, names past their line): C122 says so.

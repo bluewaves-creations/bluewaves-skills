@@ -125,7 +125,7 @@ def curve(spec, p):
     items, limit, z = spec["items"], spec["limit"], p.z; unit = spec.get("unit", ""); w = 1.0 if p.slide else 0.6; R = 0.28 * z; lead = 1.2 * z; gap = R + 0.45 * z; xu = spec["x"].get("unit") or ""
     here = next(i for i in items if i["at"] == limit["at"]); a, b = items[0]["at"], items[-1]["at"]; two = items[0].get("plan") is not None; hi = max(max(i["value"], i.get("plan") or 0) for i in items); hi = max(hi, limit["value"])
     foot = 2.0 * z + FOOT * z; top = 0.3 * z; tall = min(p.room - top - foot, p.W * (1 if p.slide else 0.55 if p.fmt != "pocket" else 1.15)); base = top + tall
-    if tall < 9 * z: raise Refused(f"the lines have {tall / 2.835:.0f} mm on {p.fmt} → give the chart a page of its own, or leave out the source line if there is one")
+    if tall < 9 * z: raise Refused(f"the lines have {tall / 2.835:.0f} mm on {p.fmt} → give the chart a page of its own, or leave out the line under it if there is one")
     X = lambda v: (v - a) / (b - a) * p.W; Y = lambda v: base - v / hi * tall; x = X(limit["at"]); runs = [[(X(i["at"]), Y(i[k])) for i in items] for k in ["value"] + ["plan"] * two]
     def high(run, q):
         (x1, y1), (x2, y2) = next(((s, t) for s, t in zip(run, run[1:]) if s[0] <= q <= t[0]), run[-2:]); return y1 + (y2 - y1) * (q - x1) / (x2 - x1)
@@ -306,7 +306,7 @@ def line(spec, p, joined=False):
     if hi == lo: raise Refused("a line that never moves → say it in a sentence")
     top = (len(title) * lead + 0.9 * z if title else 0) + (1.4 * z if limit and limit["value"] > hi - (hi - lo) * 0.12 else 0.6 * z); foot = (1.9 if zero else 2.4) * z + FOOT * z
     tall = min(p.room - top - foot, p.W * (0.55 if not p.slide else 1)); base = top + tall
-    if tall < 6 * z: raise Refused(f"the lines have {tall / 2.835:.0f} mm on {p.fmt} → give the chart a page of its own, or leave out the source line if there is one")
+    if tall < 6 * z: raise Refused(f"the lines have {tall / 2.835:.0f} mm on {p.fmt} → give the chart a page of its own, or leave out the line under it if there is one")
     X = lambda k: x0 + (right - x0) * k / (n - 1); Y = lambda v: base - (v - lo) / (hi - lo) * tall
     for j, l in enumerate(title): p.text(0, CAP * z + 0.3 + j * lead, l, strong=True)
     draw = lambda vs, c, wide: p.out.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="{}" stroke-linejoin="round"/>'.format(" ".join(f"{X(k):.2f},{Y(v):.2f}" for k, v in enumerate(vs)), c, wide))

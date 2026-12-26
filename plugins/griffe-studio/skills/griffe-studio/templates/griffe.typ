@@ -1091,7 +1091,7 @@
 // an exhibit with a page to itself: one drawing or photograph, or a pair (side by side on a slide, one over the other
 // on a page). Each was drawn or framed for the room it has here
 #let figure-page(p) = {
-  let src = if p.source != "" { v(0.75 * u); tx("caption", T.source + ": " + p.source, fill: c.muted) }
+  let src = if p.source != "" { v(0.75 * u); tx("caption", p.source, fill: c.muted) }
   // a pair on a phone: one drawing a page when both do not fit one
   if pocket and p.variant == "pair" {
     flowing(lab: p.label, title: p.title, paged(gap: 1.5 * u, p.figures.enumerate().map(((i, f)) => item({
@@ -1169,7 +1169,7 @@
 }
 #let table-page(p) = {
   let role = if p.columns.len() >= 6 and not slide { "caption" } else { "small" }
-  let said = if p.source != "" { T.source + ": " + p.source } else { "" }
+  let said = p.source
   let src = if said != "" { tx("caption", said, fill: c.muted) }
   if p.at("records", default: false) {
     let all = records(p.columns, p.rows, p.form, source: src)

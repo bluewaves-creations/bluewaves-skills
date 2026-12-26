@@ -79,7 +79,7 @@ def render(spec, brand="neutral", fmt="a4", slot="full", room=None, lang="en"):
         last = max((tall[-1] - 1) / 2 * lead + (0.36 + FOOT) * z, 1.1 * z if phone else 0); tight = (2.0 if phone else 1.6) * z + (max(tall) - 1) * lead
         more = 1.4 if notes else 0; low = 1.35 * z * max(0, len(notes) - 1); step = min((p.room - low - head - last + 0.36 * z) / (n + more), max((2.0 if p.slide else 2.7) * z, tight))
         if step < tight and max(map(len, said)) > 1 and step >= 1.6 * z: why = p.longest([(r["label"], hot(r)) for r in rows], least); continue
-        if step < tight: why = f"{n} rows are too tight on {fmt} → keep {max(2, int((p.room - head - last) / tight - more))}, or leave out the source line if there is one"; continue
+        if step < tight: why = f"{n} rows are too tight on {fmt} → keep {max(2, int((p.room - head - last) / tight - more))}, or leave out the line under it if there is one"; continue
         break
     else: raise Refused(why or f"the parts have no room on {fmt} → shorten the names, or keep fewer parts")
     Y = lambda k: head - 0.36 * z + (k + 1) * step + (tall[0] - 1) / 2 * lead * (step < 2 * z + (max(tall) - 1) * lead); u = bar / top; thick = 0.26 * z

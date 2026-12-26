@@ -39,6 +39,23 @@ def measured(spec):
     return next((m for m in (risk, levels, parts, span, paths, stair, strata, ranges, limits) if spec["diagram"] in m.KINDS), None)
 
 
+COUNTED = ("risks", "rows", "lanes", "themes", "calls", "names", "branches", "items")   # what a drawing shows some of
+
+
+def held(spec):
+    """how many a drawing shows of what it counts, or None when it counts nothing"""
+    if spec.get("diagram") == "stair": return len(spec["levels"]) if isinstance(spec.get("levels"), list) else None
+    return next((len(spec[k]) for k in COUNTED if isinstance(spec.get(k), list)), None)
+
+
+def of(spec):
+    """what is wrong with `of:`, how many there are in all"""
+    if "of" not in spec: return []
+    n, of = held(spec), spec["of"]
+    if n is None: return ["`of` says how many there are in all, and this drawing counts nothing → remove it"]
+    return [] if isinstance(of, int) and not isinstance(of, bool) and of >= n else [f"`of: {of}`, and the drawing shows {n} → give how many there are in all, {n} or more, or leave it out"]
+
+
 def validate(spec):
     e = []; kind = spec.get("diagram")
     if measured(spec): return measured(spec).validate(spec)
@@ -70,10 +87,17 @@ LENGTH = re.compile(r"^“(.+?)” .*?to about (\d+) letters")
 def proven(spec, why, draw):
     """a refusal that says how long a name may be is tried before it is said: the name is cut to that length and drawn
     again, and a shorter length is given while the drawing still refuses it"""
+    many = re.search(r"its place holds (\d+) → keep \1", why)
+    if many and isinstance(spec.get("risks"), list):   # as many as it holds, tried too: that many long names may still be too much text
+        for k in range(int(many[1]), 1, -1):
+            try: draw(dict(spec, risks=spec["risks"][:k]))
+            except Refused: continue
+            return why.replace(many[0], f"its place holds {k} → keep {k}")
+        return why
     said = LENGTH.search(why)
     if not said: return why
     def cut(v, name, to): return to if isinstance(v, str) and v == name else {k: cut(x, name, to) for k, x in v.items()} if isinstance(v, dict) else [cut(x, name, to) for x in v] if isinstance(v, list) else v
-    name, most = said[1], int(said[2])
+    name, most = said[1], min(int(said[2]), len(said[1]) - 1)
     for _ in range(20):
         short = name[: int(most * 0.95)].rstrip()
         try: draw(cut(spec, name, short))

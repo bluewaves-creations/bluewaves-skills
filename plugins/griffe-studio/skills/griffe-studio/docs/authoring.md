@@ -354,7 +354,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
     - { label: Port strike, score: 8, area: Act, owner: Logistics }
   ```
 
-  The levels, the areas and the scores are yours. Griffe checks that they agree and never computes one: a higher score cannot stand in a calmer area, and a risk that gives its `score` or `area` on a map must match its cell. A map shows a choice: past 12 risks, keep those the reader must decide on, or make one map per subject; the full register is a table or a spreadsheet. A ledger prints a control when it is weak, because that is the one to act on, and says a control nobody assessed when others were: beside the risk, or, when most were not, in one line under the ranking while the few that were each say theirs (a slide says how many were not). Silence means the control is there. Every cell of a map is the same size. On paper the names stand in their cells while the fullest cell holds them; when it cannot, and always on a slide or most often on a phone, each risk is a dot on the map and its name stands whole in a ranked list beside it, or under it on a phone. You choose nothing: write the names as people say them. On a slide each form takes a `figure` page, and a map over a source line lists 8 risks instead of 10.
+  The levels, the areas and the scores are yours. Griffe checks that they agree and never computes one: a higher score cannot stand in a calmer area, and a risk that gives its `score` or `area` on a map must match its cell. A map shows a choice: past 12 risks, keep those the reader must decide on, or make one map per subject; the full register is a table or a spreadsheet. A ledger prints a control when it is weak, because that is the one to act on, and says a control nobody assessed when others were: beside the risk, or, when most were not, in one line under the ranking while the few that were each say theirs (a slide says how many were not). Silence means the control is there. Every cell of a map is the same size. The names stand in their cells while the fullest cell holds them: on a slide the map then takes the page's width, with two lines of names in a cell at most. When a cell cannot hold them, each risk is a dot, its cell prints its score, and the names stand whole in a list ranked by score beside the map, or under it on a phone; where two cells share a score, the list adds a level (“Decide, likely”). You choose nothing: write the names as people say them. On a slide a short name earns its place on the map: “Late audits” stands there, “Audits that close late every spring” sends every name to the list. Each form takes a `figure` page on a slide, and a map with a list over a source line holds 8 risks instead of 10.
 - **A table of levels is a form too.** Things by criteria, one word a cell: where is the work? The weakest level is set in medium ink, the next in ink, the others in grey, so the eye goes where it must.
 
   ```yaml
@@ -365,13 +365,15 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   empty: not reviewed yet                  # optional: what a row with nothing says
   never: no evening boat, so no night landing    # why a “–” stands in the table, said once under it
   rows:                                    # 2 to 12, 8 on a slide
-    - { label: Harbour, levels: [good, none, partial], highlight: Training }   # the one cell that matters
+    - { label: Harbour, levels: [good, none, partial], highlight: Training }   # the cell that matters
     - { label: North, levels: [partial, null, good] }                          # null: nobody has looked. An open dot and its words
     - { label: Quay, levels: [good, –, partial] }                              # –: it cannot happen there
     - { label: South }                                                         # nothing known: said once
   ```
 
   The two blanks are never one for the other, nor either for a level. `null`, `–`, `unseen` and `never` are written the same way in a `measure` and a `profile`; a profile says it in words alone, for on a scale an open dot would read as a score. Cells that hold sentences or figures are a table, not levels.
+
+  When the title counts two, two may be red: `highlight: [Policy, Training]` on one row, or the same criterion on several rows. The cells must hold the same level, in one row or in one column; anything else is refused, for a title says one thing.
 - **Parts of a total, and work in time,** are two more forms. A `measure` answers *where do the points come from*: parts side by side, each from its own zero, never stacked. A `span` answers *what happens when, and is it ready*: a heavy stroke is not ready, a thin one is ready or done, and the word says it too.
 
   ```yaml
@@ -491,6 +493,18 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
   ```
 
   ```yaml
+  diagram: stair             # each report at its true distance, by its day or its day and hour
+  unseen: no report          # optional: the words where nobody reported
+  levels:
+    - { label: Mon 06:40, at: 2026-11-23 06:40, value: 1 }
+    - { label: Mon 11:15, at: 2026-11-23 11:15, value: 1 }        # changes nothing: a tick on the line of time
+    - { label: Tue 05:30, at: 2026-11-24 05:30, value: null }     # never came: the line breaks there and says so
+    - { label: Tue 13:00, at: 2026-11-24 13:00, value: 5 }
+  ```
+
+  Give `at` to every date or to none: without it the steps are equal. On a phone the line of time runs down the page. `value: null` breaks the line in both.
+
+  ```yaml
   diagram: strata            # 2 to 10 themes, 6 on a slide, over 3 to 8 periods
   periods: [2024, 2025, 2026, 2027]        # years stand at their true distance: [2026, 2029, 2036] opens three years, then seven
   levels: [faint, present, strong, dominant]                  # your four words, from the weakest
@@ -565,7 +579,7 @@ Markdown outside the blocks is body text. In portrait it flows across as many pa
 - **Lists:** bullet and numbered lists are allowed.
 - **Slides hold fewer words than pages.** Slides are read across a room: nothing the audience reads is set below 20 pt, so many fields have a lower limit in landscape documents (the validator says "at most N on a slide"); `docs/pages.md` lists them. On slides, a chart takes at most 6 bars (5 in a pair, 4 beside text); a flow at most 4 steps; a cycle shows its steps without notes; a tree at most 3 branches of 2 leaves, branch labels of 3 words and leaves of 4; a diagram beside text at most 3 steps, without notes; a matrix is 2×2 or 3×3. Text beside an exhibit has a shorter limit than the same field without one ("beside an exhibit on a slide").
 - **One divider design per document.** Every section opens the same way: all `solid`, or all `image`.
-- **One accent per page.** In a matrix, mark the item the note talks about with `highlight: true`; it alone carries the accent. In a pair of charts, where the line chart carries the accent, mark the item the heading names in the other chart with `emphasis: true`: medium weight, no accent. Options take one `recommended: true`, and the two charts of a pair share one highlight.
+- **One accent per page.** In a matrix, mark the item the note talks about with `highlight: true`; it alone carries the accent. In a pair of charts, where the line chart carries the accent, mark the item the heading names in the other chart with `emphasis: true`: medium weight, no accent. Options take one `recommended: true`, and the two charts of a pair share one highlight. A table of levels may carry it in several cells when they are one message. The build remarks, and never stops, when a title names another row than the red one, or when a title over a table of levels counts more cells than are red.
 - **Line breaks in titles.** Griffe ties short words ("of", "in", "the") to the word after them, so a title never ends a line on one. You never type a line break.
 - **Portraits:** a `profiles` page shows at most 4 people with portraits, or 6 without.
 - **Never cite a page number in the text.** The same document builds in several formats, and pages move between them. Refer to what a page holds instead: "the first exercise", "the timeline".
@@ -574,6 +588,7 @@ Markdown outside the blocks is body text. In portrait it flows across as many pa
 - **Tables:** pipe tables with short cells, at most 12 words each. Longer entries belong on a `list` page. A paragraph directly after a table that starts with `Source:` is printed as the table's source line. Text columns share the width equally, and one whose longest word needs more takes it; when the words cannot stand side by side on a format, the check names the table and that format.
 - **A wide table is set as records.** Each row becomes an entry under its rule, named by its first column, with each value under its column's name. In running text, write `Layout: records` on its own line under the table; on a `table` page, `records: true` (10 columns at most; on a slide, three records of three values or two of six).
 - **A value that does not exist is written, never left blank.** In a table, `–`, or a word that says why: none, not known. A column of figures stays one. In a chart, leave the item out and say so in the source line.
+- **What was left out is said.** When a drawing or a table shows some of a longer list, write how many there are in all: `of: 50` in the drawing's YAML file, or on a `table` page. The line under it then opens with “10 of 50 shown”, before the source. Griffe counts the ten; a total lower than that is refused. A pipe table in running text says it in its `Source:` line, in your words.
 - **What you type is what is printed.** Griffe sets the quotes, the dashes (`--` and `---`) and the ellipsis (`...`), and nothing else: "Article 7(2)(c)", (r) and +- stay as written. Five signs are always there, ✓ ✗ ● → ↔: Griffe draws those a brand's typeface lacks, at that typeface's own stroke, and they stay characters of the PDF's text. Any other sign it lacks is refused with its line: say it in words.
 - **Not allowed:** raw HTML, `#` headings, `####` and deeper, and Mermaid blocks.
 - **Charts and diagrams are files.** Write them as YAML (see Images) and place them as inline figures, on `figure` pages or as exhibits. A ready-made SVG works too; a figure is always a file.

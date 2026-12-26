@@ -99,14 +99,14 @@ class Pen:
         """the drawing, H points tall. `row`: how far apart its rows stand, when a caption under it could pass for one more.
         `text`: words alone, without a mark, which are read as a page's text is. `words`: the part of it (x, y,
         width, height) that is a list beside a drawing, read as words, and `said`, the ink of its text"""
-        if H > self.room + 0.5: raise Refused(f"the drawing is {H / MM:.0f} mm tall on {self.fmt}, and its place holds {self.room / MM:.0f} mm → keep fewer rows, or leave out the source line if there is one")
+        if H > self.room + 0.5: raise Refused(f"the drawing is {H / MM:.0f} mm tall on {self.fmt}, and its place holds {self.room / MM:.0f} mm → keep fewer rows, or leave out the line under it if there is one")
         full = WORDS if text else FULL
         if words:
             of = words[2] * words[3]
-            if said > WORDS * of: raise Refused(f"the list beside the drawing is too full on {self.fmt}: text fills {said / of:.0%} of it, {WORDS:.0%} at most → keep fewer rows, or shorten the names")
+            if said > WORDS * of: raise Refused(f"the list beside the drawing is too full on {self.fmt}: text fills {said / of:.1%} of it, {WORDS:.0%} at most → keep fewer rows, or shorten the names")
             self.inked, area = self.inked - said, self.W * H - of
         else: area = self.W * H
-        if self.inked > full * area: raise Refused(f"text fills the drawing on {self.fmt}: {self.inked / area:.0%} of it, {full:.0%} at most → keep fewer rows, shorten the words, round the figures, or give it a page of its own")
+        if self.inked > full * area: raise Refused(f"text fills the drawing on {self.fmt}: {self.inked / area:.1%} of it, {full:.0%} at most → keep fewer rows, shorten the words, round the figures, or give it a page of its own")
         H = min(H + 0.2 * row, max(H, self.room)) if not self.slide else H
         kind = ' class="words"' if text else f' data-words="{" ".join(f"{v:.2f}" for v in words)}"' if words else ""
         return f'<svg xmlns="http://www.w3.org/2000/svg"{kind} width="{self.W / MM:.2f}mm" height="{H / MM:.2f}mm" viewBox="0 0 {self.W:.2f} {H:.2f}">' + "".join(self.out) + "</svg>"

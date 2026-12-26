@@ -621,10 +621,12 @@ Structured data in columns. In portrait it breaks across pages with repeated hea
 | `columns` | list | 2–8 items (≤ 4 landscape), each ≤ 4 words (≤ 2 landscape) | yes |
 | `rows` | list | 1–200 items (≤ 4 landscape), cells ≤ 12 words (≤ 2 landscape) | yes |
 | `records` | bool |  |  |
+| `of` | int | 1–1000000 |  |
 | `source` | text | ≤ 25 words (≤ 10 landscape) |  |
 
 - `rows`: one list per row, one cell per column; numbers are right-aligned automatically; – where there is no value
 - `records`: true sets a wide table as records: one entry under its rule, named by its first column, each value under its column's name
+- `of`: how many rows there are in all, when the table shows some of them: the line under it then opens with “10 of 50 shown”
 
 ````markdown
 ```griffe table

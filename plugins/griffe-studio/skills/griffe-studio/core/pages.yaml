@@ -219,6 +219,7 @@ table:
     columns: { type: list, required: true, items: { min: 2, max: 8, max_L: 4, max_records: 10, max_records_L: 7, instead: "split into two tables, or set it as records: `records: true`" }, of: { type: string, words: 4, words_L: 2 } }
     rows:    { type: list, required: true, items: { min: 1, max: 200, max_L: 4, instead: "split into slides of at most 4 rows" }, of: { type: list, of: { type: string, words: 12, words_L: 2 } }, help: "one list per row, one cell per column; numbers are right-aligned automatically; – where there is no value" }
     records: { type: bool, help: "true sets a wide table as records: one entry under its rule, named by its first column, each value under its column's name" }
+    of:      { type: int, min: 1, max: 1000000, help: "how many rows there are in all, when the table shows some of them: the line under it then opens with “10 of 50 shown”" }
     source:  { type: text, words: 25, words_L: 10 }
 
 timeline:

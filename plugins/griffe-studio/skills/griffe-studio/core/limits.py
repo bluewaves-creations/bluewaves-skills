@@ -77,7 +77,7 @@ def draw(rows, spec, p, over, air):
     trail = any(r.get("before") is not None for r in rows); note = p.w["open"].format(spec.get("since") or p.w["since"]); safe = f"{p.w['safer']} →"
     foot = drop + (2.1 if over else 2.3) * z; step = min((p.room - top - foot - FOOT * z) / (n - 1), ((3.7 if over else 2.2) if p.slide or over else 2.4) * z * air)
     least = (3.1 if over else 1.6) * z
-    if step < least: raise Refused(f"{n} rows are too tight on {p.fmt} → keep {max(2, int((p.room - top - foot - FOOT * z) / least) + 1)}, or leave out the source line if there is one")
+    if step < least: raise Refused(f"{n} rows are too tight on {p.fmt} → keep {max(2, int((p.room - top - foot - FOOT * z) / least) + 1)}, or leave out the line under it if there is one")
     Y = lambda k: top + k * step + drop; end = Y(n - 1) + 0.75 * z; fy = top + (n - 1) * step + foot; fy += max(0, min(0.7 * z, p.room - FOOT * z - fy))
     row = top + (n - 1) * step + (0.36 * z)   # the last name's line: words almost a row under it stand a whole row under it
     if abs(fy - row - step) < 0.12 * step and row + step + FOOT * z <= p.room: fy = row + step
