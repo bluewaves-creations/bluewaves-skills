@@ -11,7 +11,7 @@ span (core/levels.py, core/parts.py, core/span.py).
 `--sheets DIR` also writes the built pages as PNG, in colour and in grey, for the jury (docs/design-standard.md).
 `--only NAME` draws the cases whose name starts so, and nothing else. GRIFFE_BRANDS and GRIFFE_BRAND run it all in another brand.
 """
-import copy, os, re, sys, tempfile
+import itertools, copy, os, re, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]: print(__doc__.strip()); sys.exit(0)
 
@@ -280,5 +280,30 @@ def on_its_rule():
     print("\n".join(fails) if fails else f"ok: {n} limits at a point, each tick on its rule"); return bool(fails)
 
 
+def on_its_side():
+    """a figure's words stand on the side of the limit where its dot is: read before the drawing, they already say the truth"""
+    fails, n, refused = [], 0, 0; walk = lambda *v: [dict(label=f"Week {k + 1}", plan=q, **{"value" if k < len(v) - 2 else "expected": x}) for k, (x, q) in enumerate(zip(v, (9, 8.2, 7.6, 7.1, 6.8, 6.9, 7.4, 8)))]
+    falls = [("falls to its limit", (9, 8.4, 7.3, 6.1, 5.3, 4.8, 4.3, 3.8), 4.2), ("close over it", (9, 8.4, 7.3, 6.1, 5.3, 4.4, 4, 3.7), 4.2), ("far over it", (9, 8.8, 8.1, 7.6, 7, 6.4, 5.4, 4), 4.2), ("under it, back over", (9, 7, 5.6, 4.4, 3.7, 3.4, 4.1, 4.9), 4.2), ("rises to its limit", (2, 2.6, 3.3, 4.2, 4.9, 5.6, 6.6, 7.4), 6.2)]
+    for (name, values, limit), said, plan, fmt in itertools.product(falls, (None, "Spent", "In stock", "Counted sacks"), (True, False), ("a4", "letter", "pocket", "s169")):
+        spec = {"type": "line", "unit": "tons", "assumes": "at this pace", "limit": {"value": limit, "label": "Reserve"}, "items": walk(*values), **({"names": {"value": said}} if said else {})}; spec = spec if plan else plain(spec)
+        try: svg = diagrams.render(spec, "neutral", fmt, "full", room=scale.room(fmt))
+        except Refused as e: refused += 1; fails += [] if " → " in str(e) else [f"{name}, {said}, {fmt}: refused without its fix: {e}"]; continue
+        rule = next(float(l[0]) for l in re.findall(r'<line x1="[-\d.]+" y1="([-\d.]+)" x2="[-\d.]+" y2="([-\d.]+)" stroke="#28282D"', svg) if l[0] == l[1]); n += 1
+        words = [(float(y), t) for y, t in re.findall(r'<text x="[-\d.]+" y="([-\d.]+)"[^>]*font-weight="500" fill="#28282D"[^>]*>([^<]*)</text>', svg) if "Reserve" not in t and str(limit) not in t]
+        if not words: fails.append(f"{name}, {said}, {fmt}: the figure of the last point that happened is not there"); continue
+        if any((y < rule) != (values[5] > limit) for y, _ in words): fails.append(f"{name}, {said}, plan {plan}, {fmt}: “{' '.join(t for _, t in words)}” stands on the wrong side of the limit")
+        if said and said.lower().split()[-1] not in " ".join(t for _, t in words).replace("\u00a0", " "): fails.append(f"{name}, {said}, {fmt}: its name is gone, and nothing says so")
+    for v, q, fmt in itertools.product((3.2, 4.4, 4.8, 5.6), (5.4, 6.4, 8.8), ("a4", "pocket", "s169")):
+        spec = copy.deepcopy(LOSS); spec["items"][2].update(value=v, plan=q)
+        try: svg = diagrams.render(spec, "neutral", fmt, "full", room=scale.room(fmt))
+        except Refused: refused += 1; continue
+        ls = [[float(x) for x in re.findall(r'(?:x1|y1|x2|y2)="([-\d.]+)"', l)] for l in re.findall(r"<line [^>]*>", svg)]; tick = min((l for l in ls if l[1] == l[3]), key=lambda l: l[2] - l[0])[1]; n += 1
+        for x in (v, q):
+            y = next(float(y) - 0.36 * float(size) for y, size, t in re.findall(r'<text x="[-\d.]+" y="([-\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)</text>', svg) if t.startswith(f"{x}%"))
+            if (y < tick + 0.02) != (x > 5) and abs(y - tick) > 0.02: fails.append(f"a limit at a point, {v}% and {q}%, {fmt}: “{x}%” stands on the wrong side of the limit")
+    if n < 100: fails.append(f"only {n} drawings were read, {refused} refused: this check saw too little")
+    print("\n".join(fails) if fails else f"ok: {n} drawings, each figure on its own side of the limit; {refused} refused, with what to change"); return bool(fails)
+
+
 if __name__ == "__main__":
-    sys.exit(main(SPECS, wrong, PAGES) or on_its_rule())
+    sys.exit(main(SPECS, wrong, PAGES) or on_its_rule() or on_its_side())

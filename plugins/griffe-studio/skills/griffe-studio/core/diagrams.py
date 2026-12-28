@@ -44,6 +44,7 @@ COUNTED = ("risks", "rows", "lanes", "themes", "calls", "names", "branches", "it
 
 def held(spec):
     """how many a drawing shows of what it counts, or None when it counts nothing"""
+    if spec.get("diagram") == "calls": return sum(1 for _ in paths._walk(spec, "calls"))   # every role drawn, the one who starts included
     if spec.get("diagram") == "stair": return len(spec["levels"]) if isinstance(spec.get("levels"), list) else None
     return next((len(spec[k]) for k in COUNTED if isinstance(spec.get(k), list)), None)
 

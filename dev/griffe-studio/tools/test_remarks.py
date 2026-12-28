@@ -89,6 +89,9 @@ def left_out(lang, d):
         for r in res:
             said = " ".join(" ".join(p.get_text() for p in pymupdf.open(r["pdf"])).replace("\u00a0", " ").replace("\u202f", " ").split()); fails += [f"left out, {lang} {r['fmt']}: {s}" for s in r["stops"]]
             if said.count(SHOWN[lang][k]) != 2: fails.append(f"left out, {lang} {r['fmt']}: “{SHOWN[lang][k]}” stands {said.count(SHOWN[lang][k])} times, wanted under the drawing and under the table: {said[:300]}")
+    ring = {"diagram": "calls", "role": "Night porter", "calls": [{"role": "Fire desk"}, {"role": "Duty manager", "calls": [{"role": "Plumber"}, {"role": "Owner", "calls": [{"role": "Insurer"}]}]}]}
+    if diagrams.held(ring) != 6: fails.append(f"calls that lead to calls: {diagrams.held(ring)} counted, and 6 roles are drawn")
+    if not diagrams.of(dict(ring, of=5)): fails.append("a total of 5 over 6 roles drawn: nothing said")
     low = os.path.join(d, "low.md"); open(low, "w", encoding="utf-8").write(DOC.format(lang=lang).split("\n```griffe")[0] + LEFT.format(source="", of=1))
     if not any("the table shows 2 rows" in i.msg for i in document.check(low)): fails.append("a table of 2 rows with `of: 1` passes the check")
     for wrong, spec in (("a total under what is drawn", dict(bars, of=1)), ("a total in words", dict(bars, of="many")), ("a total on a flow", {"diagram": "flow", "of": 9, "steps": [{"label": "A"}, {"label": "B"}]})):

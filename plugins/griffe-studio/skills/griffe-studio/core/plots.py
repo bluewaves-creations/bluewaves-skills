@@ -145,7 +145,7 @@ def curve(spec, p):
         raise Refused(f"“{' '.join(ls)}” has no room beside the limit on {p.fmt} → shorten {what}, or leave out the highest points, so that the lines open by the limit")
     tick = Y(limit["value"]); boxes.append((x - 0.5 * z, x + 0.5 * z, tick, tick, 0.3 * z))
     for k, c, strong in [("value", p.accent_text, True)] + [("plan", p.fg, False)] * two:
-        y = Y(here[k]); said = f"{p.value(here[k], unit)} {spec['names'][k]}", (p.value(here[k], unit), str(spec["names"][k])); at = lambda deep, y=y: [(s, y + 0.36 * z - deep / 2 + v * z) for k in range(21) for v in (-k / 10, k / 10) for s in (1, -1)]
+        y = Y(here[k]); said = f"{p.value(here[k], unit)} {spec['names'][k]}", (p.value(here[k], unit), str(spec["names"][k])); at = lambda deep, y=y: [(s, y + 0.36 * z - deep / 2 + v * z) for k in range(21) for v in (-k / 10, k / 10) for s in (1, -1) if (y - deep / 2 + v * z <= tick) == (y <= tick)]   # the figure on its own side of the limit
         try: place([said[0]], strong, c, at, f"`names.{k}`")
         except Refused:
             if p.fmt != "pocket": raise
@@ -311,7 +311,7 @@ def line(spec, p, joined=False):
     for j, l in enumerate(title): p.text(0, CAP * z + 0.3 + j * lead, l, strong=True)
     draw = lambda vs, c, wide: p.out.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="{}" stroke-linejoin="round"/>'.format(" ".join(f"{X(k):.2f},{Y(v):.2f}" for k, v in enumerate(vs)), c, wide))
     if zero: p.line(x0, base, right, base, 0.6 * w, p.muted)
-    boxes = []   # the words set on the lines: none of them on another
+    boxes = []; deep = lambda ls: (len(ls) - 1) * lead   # the words set on the lines: none of them on another
     at = lambda vs, x: Y(vs[min(n - 2, int((x - x0) / (right - x0) * (n - 1)))] + (lambda q, k: (vs[k + 1] - vs[k]) * (q - k))((x - x0) / (right - x0) * (n - 1), min(n - 2, int((x - x0) / (right - x0) * (n - 1)))))
     def free(a, b, c, d): return all(not c < at(vs, a + (b - a) * q / 24) < d for vs in (act, plan or act) for q in range(25)) and not any(a < f and b > e and c < h and d > g for e, f, g, h in boxes)
     if joined: p.line(x0, Y(limit["value"]), right, Y(limit["value"]), w)
@@ -325,15 +325,20 @@ def line(spec, p, joined=False):
     draw(act[:now + 1], p.fg, 2.5 * w); p.dot(x0, Y(act[0]), 0.7 * R)
     if now < n - 1:   # what is expected: broken, from the last point that happened, whose figure stands by it
         p.broken([(X(k), Y(act[k])) for k in range(now, n)], 2.5 * w, p.accent); p.dot(X(now), Y(act[now]), 0.85 * R)
-        t = " ".join(x for x in (val(act[now]), str(said.get("value") or "").lower()) if x); wd = p.width(t, strong=True); xn, yn = X(now), Y(act[now]); rule = Y(limit["value"]) if limit else None
-        spots = [(a, f) for v in (0.65, 1.0, 1.4, 1.9, 2.5) for f in (yn - v * z, yn + (v + CAP) * z) for a in (xn - wd / 2, xn - wd, xn) if f - CAP * z > 0 and f < base - 0.3 * z and a >= x0 and a + wd <= right and not (rule is not None and f - (CAP + 0.3) * z < rule < f + 0.3 * z)]
-        spot = next((q for q in spots if free(q[0] - 0.2 * z, q[0] + wd + 0.2 * z, q[1] - (CAP + 0.3) * z, q[1] + 0.3 * z)), None)
-        if not spot: raise Refused(f"“{t}” has no room by the last point that happened on {p.fmt} → give the chart a page of its own, or leave out the plan")
-        p.text(*spot, t, strong=True)
+        says = [x for x in (val(act[now]), str(said.get("value") or "").lower()) if x]; t = " ".join(says); xn, yn = X(now), Y(act[now]); rule = Y(limit["value"]) if limit else None
+        def beside(ls):   # on the side of the limit where the point is: the words alone must already say the truth
+            wd = max(p.width(l, strong=True) for l in ls); more = deep(ls)
+            clear = lambda f: rule is None or (f + more + 0.3 * z <= rule if act[now] >= limit["value"] else f - (CAP + 0.3) * z >= rule)
+            spots = [(a, f) for v in (0.65, 1.0, 1.4, 1.9, 2.5) for f in (yn - v * z - more, yn + (v + CAP) * z) for a in (xn - wd / 2, xn - wd, xn) if f - CAP * z > 0 and f + more < base - 0.3 * z and a >= x0 and a + wd <= right and clear(f)]
+            return next((q for q in spots if free(q[0] - 0.2 * z, q[0] + wd + 0.2 * z, q[1] - (CAP + 0.3) * z, q[1] + more + 0.3 * z)), None)
+        ls = next((l for l in ([t], says) if beside(l)), None)   # its name under the figure where one line has no room
+        if not ls: raise Refused(f"“{t}” has no room by the last point that happened on {p.fmt} → " + ("shorten `names.value`, or leave it out" if len(says) > 1 and beside(says[:1]) else "give the chart a page of its own, or leave out the plan" if plan else "give the chart a page of its own, or a table"))
+        a, f = beside(ls)
+        for j, l in enumerate(ls): p.text(a, f + j * lead, l, strong=True)
     p.dot(right, Y(act[-1]), R, p.accent)
     p.text(x0 - 0.7 * R - 0.35 * z, Y(act[0]) + 0.36 * z, val(act[0]), p.muted, "end")
     # the figure of the line stands on its dot; the other words keep clear of it, each on its own side
-    tx = right + R + 0.6 * z; at = [act[-1]] + ([limit["value"]] if joined else []) + ([plan[-1]] if plan else []); deep = lambda ls: (len(ls) - 1) * lead
+    tx = right + R + 0.6 * z; at = [act[-1]] + ([limit["value"]] if joined else []) + ([plan[-1]] if plan else [])
     main = Y(act[-1]) + 0.36 * z; put = [(main, told[0])]; up, down = main, main + deep(told[0][0])
     for v, q in sorted(zip(at[1:], told[1:]), key=lambda t: abs(t[0] - act[-1])):
         own = Y(v) + 0.36 * z - deep(q[0]) / 2; above = min(own, up - 1.7 * z - deep(q[0])); below = max(own, down + 1.7 * z)   # half a line between two labels

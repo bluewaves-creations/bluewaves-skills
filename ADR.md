@@ -595,3 +595,17 @@ of a map is larger, so that it holds in grey; a column of scores with one word i
 - **The cases of this release in tests and guide are written anew**, as C108 asks. The jury's samples,
   26 subjects on paper, slide and phone, stay out of the repo. On a phone two of them must be
   shortened by hand (Measure past three parts, names past their line): C122 says so.
+
+## 2026-12-28 — Griffe Studio 27.4.1: two pages that said something false [C101, C117]
+
+From a room's review of 27.4.0.
+
+- **A figure's words stood on the wrong side of its limit.** The line chart kept "2.9 actual" from
+  touching the floor's rule, never from standing beyond it, so a phone showed 2.9 under a floor of
+  2.5. The larger Pocket text (C122) made it common; slides had it too, and so did the loss curve's
+  tick. Now the words stay on their dot's side, on two lines if need be, or the build refuses.
+- **`of:` on calls counted the first level alone**: "2 of 9 shown" over six roles, and a total under
+  what is drawn passed. It counts every role drawn, the one who starts included, as the limit of
+  2 to 12 roles does and as a reader would count them on the page.
+- **No remark when one size shows fewer people than another**: two sizes with different content are
+  two drawings in two files, and Griffe cannot know that one shortens the other. `of:` says it.
