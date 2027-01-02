@@ -80,6 +80,7 @@ def validate(spec):
         for r in _walk(spec, "calls"):
             if not str(r.get("role") or "").strip(): e.append("a role has no name → write `role: Site manager`"); continue
             _said(e, r["role"], r, "role", "within", "by", "if", "or")
+            if str(r.get("within") or "").strip(" .").lower() == "first": e.append(f"{r['role']}: `within: first` does not say whether they call or are called → write `first: true` for the one who makes the first call, or `within: first alert` for the one alerted first")
             for k in ("if", "or"):
                 if r.get(k) is None: continue
                 if not isinstance(r[k], str) or not r[k].strip(): e.append(f"{r['role']}: `{k}` needs its words → write `{'if: someone is hurt' if k == 'if' else 'or: First mate'}`, in quotes when they are yes, no or a number")
@@ -254,12 +255,12 @@ def steps(spec, p, air):
     return p.svg(y + FOOT * z, text=True)
 
 
-def _first(r): return r.get("first") is True or str(r.get("within") or "").strip().lower() == "first"
+def _first(r): return r.get("first") is True
 
 
 def _note(p, r, root, marked=False):
     """who calls first: the role the author marked, else the one everything starts from. The start has no delay to miss, and what is written of it is printed"""
-    starts = _first(r) or root and not marked; within = "" if _first(r) and not r.get("first") else str(r.get("within") or "")
+    starts = _first(r) or root and not marked; within = str(r.get("within") or "")
     how = ", ".join(x for x in (p.w["starts"] if starts else "", within or ("" if starts or root else p.w["undelayed"]), str(r.get("by") or "")) if x)
     cond = str(r.get("if") or ""); cond = f"s’{cond}" if p.w["when"] == "si {}" and cond.startswith(("il ", "ils ")) else p.w["when"].format(cond) if cond else ""
     return "\n".join(x for x in (cond, how, p.w["orelse"].format(r["or"]) if r.get("or") else "") if x)

@@ -296,7 +296,7 @@ def on_its_side():
     for v, q, fmt in itertools.product((3.2, 4.4, 4.8, 5.6), (5.4, 6.4, 8.8), ("a4", "pocket", "s169")):
         spec = copy.deepcopy(LOSS); spec["items"][2].update(value=v, plan=q)
         try: svg = diagrams.render(spec, "neutral", fmt, "full", room=scale.room(fmt))
-        except Refused: refused += 1; continue
+        except Refused as e: refused += 1; fails += [] if "as a table" in str(e) else [f"a limit at a point, {v}% and {q}%, {fmt}: refused without a way out that always works: {e}"]; continue
         ls = [[float(x) for x in re.findall(r'(?:x1|y1|x2|y2)="([-\d.]+)"', l)] for l in re.findall(r"<line [^>]*>", svg)]; tick = min((l for l in ls if l[1] == l[3]), key=lambda l: l[2] - l[0])[1]; n += 1
         for x in (v, q):
             y = next(float(y) - 0.36 * float(size) for y, size, t in re.findall(r'<text x="[-\d.]+" y="([-\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)</text>', svg) if t.startswith(f"{x}%"))

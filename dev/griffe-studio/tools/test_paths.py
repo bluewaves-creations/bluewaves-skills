@@ -82,6 +82,9 @@ def wrong():
     yield "a condition on the start", dict(diagram="calls", **{"if": "it rains"}, **role("A", calls=[role("B")])), "the one who starts"
     yield "a condition said twice", dict(diagram="calls", **role("A", calls=[dict(role("B"), **{"if": "if it rains"})])), "leave the word out"
     yield "a condition that is a yes", dict(diagram="calls", **role("A", calls=[dict(role("B"), **{"if": True})])), "needs its words"
+    for said in ("first", "First", " first. "):   # read as "calls first" under the one who is called: the opposite (C110)
+        yield f"alerted “{said}”", dict(diagram="calls", **role("Coordinator", calls=[role("Alert team", said), role("Board", "1 hour")])), "Alert team: `within: first` does not say whether they call or are called"
+    yield "the one who starts, “first”", dict(diagram="calls", **role("Coordinator", "first", calls=[role("Alert team", "first alert")])), "write `first: true`"
     yield "two who call first", dict(diagram="calls", first=True, **role("A", calls=[dict(role("B"), first=True)])), "more than one role calls first"
     yield "a long question", of(PATH, question="Is there anyone on the site who may be hurt?"), "more than 8 words"
     yield "a role without a name", of(CALLS, calls=[{"within": "15 min"}]), "a role has no name"

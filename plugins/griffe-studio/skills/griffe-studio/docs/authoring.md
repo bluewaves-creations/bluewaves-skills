@@ -448,7 +448,7 @@ The validator reads every value as text, so `yes`, `no`, `1.0`, `142` and `2026-
         - { role: Board, within: 2 hours, by: phone }
     - { role: Families’ line, if: someone is hurt, or: Duty nurse }   # called on a condition: a broken line. `or`: who stands in
     - { role: Safety officer }   # no `within`: “delay not set” is printed, never a guess
-                             # the role you start from “calls first”, unless another has `first: true`
+                             # the role you start from “calls first”, unless another has `first: true`; for the one alerted first, `within: first alert`
   ```
 
   ```yaml

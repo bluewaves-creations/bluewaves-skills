@@ -142,7 +142,7 @@ def curve(spec, p):
             x1 = x + gap if side > 0 else x - gap - wd
             if free(x1, x1 + wd, first - CAP * z, first + deep):
                 boxes.append((x1, x1 + wd, first - CAP * z, first + deep, 1.05 * z)); put.append((x + gap if side > 0 else x - gap, first, ls, c, strong, "start" if side > 0 else "end")); return first
-        raise Refused(f"“{' '.join(ls)}” has no room beside the limit on {p.fmt} → shorten {what}, or leave out the highest points, so that the lines open by the limit")
+        raise Refused(f"“{' '.join(ls)}” has no room beside the limit on {p.fmt} → shorten {what}, or leave out the highest points, so that the lines open by the limit; if neither helps, give the figures as a table")
     tick = Y(limit["value"]); boxes.append((x - 0.5 * z, x + 0.5 * z, tick, tick, 0.3 * z))
     for k, c, strong in [("value", p.accent_text, True)] + [("plan", p.fg, False)] * two:
         y = Y(here[k]); said = f"{p.value(here[k], unit)} {spec['names'][k]}", (p.value(here[k], unit), str(spec["names"][k])); at = lambda deep, y=y: [(s, y + 0.36 * z - deep / 2 + v * z) for k in range(21) for v in (-k / 10, k / 10) for s in (1, -1) if (y - deep / 2 + v * z <= tick) == (y <= tick)]   # the figure on its own side of the limit

@@ -609,3 +609,14 @@ From a room's review of 27.4.0.
   2 to 12 roles does and as a reader would count them on the page.
 - **No remark when one size shows fewer people than another**: two sizes with different content are
   two drawings in two files, and Griffe cannot know that one shortens the other. `of:` says it.
+
+## 2027-01-02 — Griffe Studio 27.4.2: a word read backwards, and advice that runs out [C110, C101]
+
+From a room's use of 27.4.1, and the factory's check of it.
+
+- **`within: first` is refused on calls, in any case.** Since 27.3.0 it was read as `first: true`, so a
+  role to be alerted first was printed as the one who "calls first", and the one who starts lost the
+  words. Rejected: printing "first" as written, which leaves the reader to guess the same thing. The
+  author writes `first: true`, or `within: first alert`. A file that used it changes one line.
+- **A loss curve without room for its words names a way out that always works**, a table. Shorter names
+  or fewer high points do not always open the lines; they stay the first advice, since they keep the drawing.
