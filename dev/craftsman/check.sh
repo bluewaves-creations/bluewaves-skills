@@ -24,19 +24,22 @@ for dir in "$plugin"/skills/*/; do
   [ -f "$s" ] || { err "$dir missing SKILL.md"; continue; }
   lines=$(wc -l < "$s" | tr -d ' ')
   [ "$lines" -le 70 ] || err "$s is $lines lines (budget 70)"
-  head -1 "$s" | grep -q '^---$' || err "$s missing frontmatter"
+  IFS= read -r first < "$s" || true
+  [ "$first" = '---' ] || err "$s missing frontmatter"
   base=$(basename "${dir%/}")
   grep -q "^name: $base\$" "$s" || err "$s frontmatter name must be '$base' (match directory)"
   grep -q "^license: Apache-2.0$" "$s" || err "$s license must be Apache-2.0 (match LICENSE, C11)"
   [ "$(grep -c '^---$' "$s")" -ge 2 ] || err "$s frontmatter is not closed"
   desc=$(awk '/^---$/{c++; next} c==1' "$s" \
     | awk '/^description:/{d=1; print; next} /^[a-zA-Z-]+:/{d=0} d')
-  printf '%s' "$desc" | grep -q 'Use when' \
+  # no pipe into grep -q or head: they stop reading early, and pipefail turns the writer's SIGPIPE into a false red
+  grep -q 'Use when' <<< "$desc" \
     || err "$s description must state triggers ('Use when …')"
-  if printf '%s' "$desc" | head -1 | grep -q '^description: *[>|-]*$'; then
+  first=${desc%%$'\n'*}
+  if grep -q '^description: *[>|-]*$' <<< "$first"; then
     dlen=$(printf '%s' "$desc" | tail -n +2 | tr -d '\n' | wc -c | tr -d ' ')
   else
-    dlen=$(printf '%s' "$desc" | head -1 | sed 's/^description: *//' | wc -c | tr -d ' ')
+    dlen=$(printf '%s' "$first" | sed 's/^description: *//' | wc -c | tr -d ' ')
   fi
   [ "$dlen" -le 1024 ] || err "$s description is $dlen chars (spec limit 1024)"
   for ref in "${dir}references/"*.md; do
@@ -59,7 +62,7 @@ for sk in $flow_skills; do
 done
 for dir in "$plugin"/skills/*/; do
   base=$(basename "${dir%/}")
-  echo "$flow_skills" | grep -qx "$base" \
+  grep -qx "$base" <<< "$flow_skills" \
     || err "$plugin/skills/$base exists but no Flow-table row routes to it"
 done
 
