@@ -620,3 +620,9 @@ From a room's use of 27.4.1, and the factory's check of it.
   author writes `first: true`, or `within: first alert`. A file that used it changes one line.
 - **A loss curve without room for its words names a way out that always works**, a table. Shorter names
   or fewer high points do not always open the lines; they stay the first advice, since they keep the drawing.
+
+## 2027-01-02 — Fusion 27.0.6: the image library's security fixes reach those who have it
+
+Fusion opens images its user did not make, and pillow 13.1.0 closes faults in doing so, one of them
+critical. An installed plugin moves only with its version, so a new lock alone would reach nobody.
+Nothing else changes: same commands, same output.
